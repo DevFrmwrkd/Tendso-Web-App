@@ -1,0 +1,7 @@
+{
+  "schemaVersion": 1,
+  "workflows": {
+    ".github/workflows/check-mobile.yml": "c5a456a9b5775dd0b6fffcfc6e5cf9ae6e719b7b",
+    ".github/workflows/check-templates.yml": "44cfffb73ffbdf44389f4a2d9725ccfc95161759"
+  }
+}
