@@ -25,7 +25,7 @@ The verifier removes inherited Git routing variables and blanks credential-like 
 
 ## Automatic application checks
 
-- Frontend build guard regressions: `node --test .ci/build-tendso-cases.mjs .ci/build-next-chunks-cases.mjs .ci/build-mobile-cases.mjs`
+- Frontend build guard regressions: `node --test .ci/build-tendso-cases.mjs .ci/build-next-chunks-cases.mjs .ci/build-mobile-cases.mjs .ci/dependency-watch-roots-cases.mjs`
 - Template guards: `npm run check:templates`
 - Web TypeScript: `npm run typecheck`
 - Web lint with reviewed existing-error baseline: `node .ci/check-lint-baseline.mjs`
@@ -107,3 +107,5 @@ The mobile helper pins the existing root and app preview/bundle recipes and reje
 The helper runs the normal `npm run mobile:bundle` command, so strict preview freshness still runs before Android and then iOS, with ordinary failure stopping the chain. Credential scrubbing, disabled dotenv/telemetry and controlled placeholder public URLs keep verification separate from live services. Source hashes and the original clean HEAD are verified after the build, a proof is recorded and only the fresh owned projection is removed. Local exports contain verification configuration; do not publish them as releases. Existing release/native validation remains separate.
 
 Both build helpers place their shared source cache outside enclosing package/lock/Git workspaces, every `node_modules` path and the original checkout. A drive-root workspace or a cache that is itself a workspace fails rather than allowing framework root inference to escape the exact source. Bounded blob materialization and unlink-first owned cleanup remain required.
+
+Metro also indexes physical root/app dependency folders when linked targets are outside its existing file-map coverage. Already covered normal installations retain their watch folders. The upstream resolver, native React origin and NativeWind configuration remain unchanged; the small helper lives inside the mobile app for native builds as well.

@@ -14,7 +14,8 @@
         "--test",
         ".ci/build-tendso-cases.mjs",
         ".ci/build-next-chunks-cases.mjs",
-        ".ci/build-mobile-cases.mjs"
+        ".ci/build-mobile-cases.mjs",
+        ".ci/dependency-watch-roots-cases.mjs"
       ]
     },
     {
