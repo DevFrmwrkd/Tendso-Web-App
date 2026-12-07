@@ -53,9 +53,13 @@ export function GiveawayPage() {
                     <Button href="/start" size="sm" onClick={requestFullPriceIntake}>
                         Get a website
                     </Button>
-                ) : (
+                ) : status?.open ? (
                     <Button href={claimHref} size="sm" onClick={() => rememberGiveaway(source)}>
                         Claim your website
+                    </Button>
+                ) : (
+                    <Button size="sm" disabled>
+                        Checking availability…
                     </Button>
                 ),
             }}
@@ -189,9 +193,13 @@ export function GiveawayPage() {
                             <Button href="/start" variant="dark" className="pb-gw-btn" onClick={requestFullPriceIntake}>
                                 Get it for {formatPHP(WEBSITE_PRICE)}
                             </Button>
-                        ) : (
-                            <Button href={claimHref} className="pb-gw-btn" onClick={() => rememberGiveaway(source)} aria-disabled={!status?.open}>
+                        ) : status?.open ? (
+                            <Button href={claimHref} className="pb-gw-btn" onClick={() => rememberGiveaway(source)}>
                                 Claim your free website
+                            </Button>
+                        ) : (
+                            <Button className="pb-gw-btn" disabled>
+                                Checking availability…
                             </Button>
                         )}
                     </div>
