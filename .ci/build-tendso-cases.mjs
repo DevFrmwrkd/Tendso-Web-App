@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
+import { createRequire } from 'node:module';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import test from 'node:test';
@@ -63,4 +64,60 @@ test('a future recipe change stops before the installer or compiler can execute'
     assert.equal(fs.existsSync(path.join(current.root, 'installer-ran')), false);
     assert.equal(fs.existsSync(path.join(current.root, '.next/args.json')), false);
   } finally { cleanup(current.root); }
+});
+const require = createRequire(import.meta.url);
+const { previewInputPath, previewSourceHash } = require('../scripts/build-affiliate-page-preview.cjs');
+
+test('preview dependency labels are stable across Windows drives, POSIX and pnpm storage', () => {
+  const expected = 'node_modules/react/cjs/react.production.js';
+  assert.equal(previewInputPath('D:\\deps\\node_modules\\react\\cjs\\react.production.js', 'C:\\repo', path.win32), expected);
+  assert.equal(previewInputPath('/store/node_modules/.pnpm/react@19/node_modules/react/cjs/react.production.js', '/repo', path.posix), expected);
+  assert.equal(previewInputPath('C:\\repo\\src\\entry.jsx', 'C:\\repo', path.win32), 'src/entry.jsx');
+  assert.equal(previewInputPath('/repo/src/entry.jsx', '/repo', path.posix), 'src/entry.jsx');
+  assert.throws(() => previewInputPath('/elsewhere/source.js', '/repo', path.posix), /outside the repository/);
+});
+
+test('plain and junction-installed inputs match while real source or dependency changes remain stale', () => {
+  const current = fs.mkdtempSync(path.join(os.tmpdir(), 'tendso-next-guard-preview-'));
+  const plain = path.join(current, 'plain'), linked = path.join(current, 'linked');
+  const installed = path.join(current, 'installed/node_modules/example');
+  const content = 'export const value = 1;\n';
+  for (const project of [plain, linked]) {
+    fs.mkdirSync(path.join(project, 'node_modules'), { recursive: true });
+    fs.writeFileSync(path.join(project, 'source.js'), content);
+  }
+  fs.mkdirSync(path.join(plain, 'node_modules/example')); fs.mkdirSync(installed, { recursive: true });
+  fs.writeFileSync(path.join(plain, 'node_modules/example/index.js'), content);
+  fs.writeFileSync(path.join(installed, 'index.js'), content);
+  fs.symlinkSync(installed, path.join(linked, 'node_modules/example'), process.platform === 'win32' ? 'junction' : 'dir');
+  const inputs = project => [path.join(project, 'source.js'), fs.realpathSync(path.join(project, 'node_modules/example/index.js'))]
+    .map(file => [file, fs.readFileSync(file)]);
+  try {
+    const initial = previewSourceHash(inputs(plain), plain);
+    assert.equal(previewSourceHash(inputs(linked).reverse(), linked), initial);
+    fs.writeFileSync(path.join(linked, 'source.js'), content + '// source changed\n');
+    assert.notEqual(previewSourceHash(inputs(linked), linked), initial);
+    fs.writeFileSync(path.join(linked, 'source.js'), content);
+    fs.writeFileSync(path.join(installed, 'index.js'), content + '// dependency changed\n');
+    assert.notEqual(previewSourceHash(inputs(linked), linked), initial);
+  } finally { cleanup(current); }
+});
+
+test('preview hash rejects colliding physical package instances instead of silently deduplicating', () => {
+  const current = path.resolve(os.tmpdir(), 'preview-collision');
+  for (const second of ['same', 'different']) {
+    assert.throws(() => previewSourceHash([
+      [path.join(current, 'one/node_modules/example/index.js'), Buffer.from('same')],
+      [path.join(current, 'two/node_modules/example/index.js'), Buffer.from(second)],
+    ], current), /Ambiguous preview dependency identity/);
+  }
+});
+
+test('preview text line endings are portable while binary asset changes remain significant', () => {
+  const current = path.resolve(os.tmpdir(), 'preview-lines');
+  const source = path.join(current, 'source.js'), asset = path.join(current, 'asset.png');
+  assert.equal(previewSourceHash([[source, Buffer.from('one\r\ntwo\r\n')]], current),
+    previewSourceHash([[source, Buffer.from('one\ntwo\n')]], current));
+  assert.notEqual(previewSourceHash([[asset, Buffer.from([13, 10])]], current),
+    previewSourceHash([[asset, Buffer.from([10])]], current));
 });

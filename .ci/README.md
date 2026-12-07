@@ -95,3 +95,7 @@ The reviewed build helper runs the Next CLI directly. On Windows when dependenci
 This repo-specific guard requires the existing committed build recipe to be exactly `cd astro-site-template && npm install --omit=dev && cd .. && next build`. Local verification executes only Next frontend compilation. The nested Astro installer and all lifecycle scripts stay outside verification. Any future recipe change requires review. Astro template runtime dependencies, when needed, require a separate locked setup. The production build recipe remains unchanged.
 
 The Windows source projection materializes committed Git blobs in bounded 8 MiB batches, streams larger individual assets with a 512 MiB per-file limit, and hashes files in 64 KiB chunks. The original exact-source proof and deployment-recipe guard remain required; no nested installer or deployment runs during verification.
+
+## Preview freshness portability
+
+The creator-page preview fingerprints logical `node_modules/<package>/<file>` input names, so plain and linked installations on different drives produce the same marker. Source/dependency bytes and the bundler version remain part of the hash; duplicate logical package inputs fail rather than silently sharing an identity. The generator itself remains a fingerprinted input. Real source or asset changes still require reviewed regeneration with `npm run mobile:preview:build`; never refresh the artifact merely to bypass a failure.
