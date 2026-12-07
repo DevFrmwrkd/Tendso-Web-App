@@ -2,7 +2,8 @@
   "schemaVersion": 1,
   "setup": [
     "Node 22 and npm ci using the unchanged root workspace lock. Mobile workspace dependencies must be installed.",
-    "No root build lifecycle is run because it performs nested npm install. Expo checks are local exports, never EAS/Convex deployments."
+    "No root build lifecycle is run because it performs nested npm install. Expo checks are local exports, never EAS/Convex deployments.",
+    "The reviewed lint baseline records 725 existing errors from unchanged main source. New/changed/duplicate errors and stale allowances fail; original npm run lint and ESLint rules stay unchanged. Existing warnings retain their severity."
   ],
   "steps": [
     {
@@ -31,11 +32,18 @@
       ]
     },
     {
-      "name": "Web lint",
-      "command": "npm",
+      "name": "Web lint with reviewed existing-error baseline",
+      "command": "node",
       "args": [
-        "run",
-        "lint"
+        ".ci/check-lint-baseline.mjs"
+      ]
+    },
+    {
+      "name": "Lint baseline regressions",
+      "command": "node",
+      "args": [
+        "--test",
+        ".ci/lint-baseline-cases.mjs"
       ]
     },
     {

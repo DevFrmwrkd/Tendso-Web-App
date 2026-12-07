@@ -27,7 +27,8 @@ The verifier removes inherited Git routing variables and blanks credential-like 
 - Frontend build guard regressions: `node --test .ci/build-tendso-cases.mjs .ci/build-next-chunks-cases.mjs`
 - Template guards: `npm run check:templates`
 - Web TypeScript: `npm run typecheck`
-- Web lint: `npm run lint`
+- Web lint with reviewed existing-error baseline: `node .ci/check-lint-baseline.mjs`
+- Baseline behavior tests: `node --test .ci/lint-baseline-cases.mjs`
 - Web unit tests: `npm run test:unit -- --runInBand`
 - Convex unit tests: `npm run test:convex -- --maxWorkers=1 --minWorkers=1`
 - Mobile TypeScript: `npm run mobile:typecheck`
@@ -36,6 +37,12 @@ The verifier removes inherited Git routing variables and blanks credential-like 
 - Next production build without installer lifecycle: `node .ci/build-next.mjs`
 
 Any live, browser, native-platform or release validation required by the changed area remains required separately. Preserve the hosted checks and release/deployment safeguards.
+
+## Existing lint debt
+
+Following the agreed baseline-and-block-new-errors rollout approach, `.ci/lint-baseline.json` records 725 existing errors (659 exact fingerprints) from main `3ef820093235c477a38ef75a3cb0ebd7c16ea9b2`. Native ESLint inspected 1,270 files and reported 451 warnings and no parser failures. Every allowed error belongs to one of 116 tracked files whose Git blob is unchanged from that main commit; no new CI finding is allowed. The six errors in `.astro` declarations are in already tracked main files, not transient build output.
+
+ESLint still runs its unchanged rules over the repository. New, changed or duplicate errors fail, and resolved errors require removal of their stale allowances. Fingerprints include exact source-line hashes, rule/message/columns and occurrence counts; a parser failure also fingerprints the full file. There is no refresh command. `npm run lint` remains strict and still reports the existing debt. Warnings retain their original non-blocking severity. This is an adoption baseline, not a claim that the application is lint-clean. All other profile gates, including strict TypeScript, tests and builds, remain required.
 
 ## Repository boundaries
 
