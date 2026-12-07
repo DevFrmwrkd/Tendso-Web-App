@@ -73,7 +73,10 @@
       "args": [
         "run",
         "mobile:typecheck"
-      ]
+      ],
+      "env": {
+        "NODE_OPTIONS": "--max-old-space-size=6144"
+      }
     },
     {
       "name": "Mobile unit tests",
@@ -83,7 +86,10 @@
         "mobile:test",
         "--",
         "--runInBand"
-      ]
+      ],
+      "env": {
+        "NODE_OPTIONS": "--max-old-space-size=6144"
+      }
     },
     {
       "name": "Mobile local bundles",
@@ -93,6 +99,7 @@
         "mobile:bundle"
       ],
       "env": {
+        "NODE_OPTIONS": "--max-old-space-size=6144",
         "EXPO_NO_TELEMETRY": "1",
         "EXPO_NO_DOTENV": "1",
         "EXPO_PUBLIC_CONVEX_URL": "https://placeholder.convex.cloud",

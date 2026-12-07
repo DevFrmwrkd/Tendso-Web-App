@@ -20,6 +20,7 @@ The verifier removes inherited Git routing variables and blanks credential-like 
 ## Setup
 
 - Node 22 and npm ci using the unchanged root workspace lock. Mobile workspace dependencies must be installed.
+- The three mobile checks use the existing hosted mobile job's 6 GiB V8 heap limit (`NODE_OPTIONS=--max-old-space-size=6144`); allow enough local memory and run them sequentially.
 - No root build lifecycle is run because it performs nested npm install. Expo checks are local exports, never EAS/Convex deployments.
 
 ## Automatic application checks
