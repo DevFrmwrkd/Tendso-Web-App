@@ -25,7 +25,7 @@ The verifier removes inherited Git routing variables and blanks credential-like 
 
 ## Automatic application checks
 
-- Frontend build guard regressions: `node --test .ci/build-tendso-cases.mjs .ci/build-next-chunks-cases.mjs`
+- Frontend build guard regressions: `node --test .ci/build-tendso-cases.mjs .ci/build-next-chunks-cases.mjs .ci/build-mobile-cases.mjs`
 - Template guards: `npm run check:templates`
 - Web TypeScript: `npm run typecheck`
 - Web lint with reviewed existing-error baseline: `node .ci/check-lint-baseline.mjs`
@@ -34,7 +34,7 @@ The verifier removes inherited Git routing variables and blanks credential-like 
 - Convex unit tests: `npm run test:convex -- --maxWorkers=1 --minWorkers=1`
 - Mobile TypeScript: `npm run mobile:typecheck`
 - Mobile unit tests: `npm run mobile:test -- --runInBand`
-- Mobile local bundles: `npm run mobile:bundle`
+- Mobile local bundles: `node .ci/build-mobile.mjs` (runs the unchanged `npm run mobile:bundle` chain)
 - Next production build without installer lifecycle: `node .ci/build-next.mjs`
 
 Any live, browser, native-platform or release validation required by the changed area remains required separately. Preserve the hosted checks and release/deployment safeguards.
@@ -99,3 +99,11 @@ The Windows source projection materializes committed Git blobs in bounded 8 MiB 
 ## Preview freshness portability
 
 The creator-page preview fingerprints logical `node_modules/<package>/<file>` input names, so plain and linked installations on different drives produce the same marker. Source/dependency bytes and the bundler version remain part of the hash; duplicate logical package inputs fail rather than silently sharing an identity. The generator itself remains a fingerprinted input. Real source or asset changes still require reviewed regeneration with `npm run mobile:preview:build`; never refresh the artifact merely to bypass a failure.
+
+## Mobile bundle portability
+
+The mobile helper pins the existing root and app preview/bundle recipes and rejects implicit pre/post lifecycle additions before running npm. On Windows when the mobile app and installed dependencies are on different drives, it reuses the exact committed-source projection on the dependency drive. Both root and app dependency/bin views are preserved, workspace aliases point at the projected current source, and the app keeps its own React context. No ignored environment files or stale generated inputs are copied; this repository's required Convex and preview modules are tracked.
+
+The helper runs the normal `npm run mobile:bundle` command, so strict preview freshness still runs before Android and then iOS, with ordinary failure stopping the chain. Credential scrubbing, disabled dotenv/telemetry and controlled placeholder public URLs keep verification separate from live services. Source hashes and the original clean HEAD are verified after the build, a proof is recorded and only the fresh owned projection is removed. Local exports contain verification configuration; do not publish them as releases. Existing release/native validation remains separate.
+
+Both build helpers place their shared source cache outside enclosing package/lock/Git workspaces, every `node_modules` path and the original checkout. A drive-root workspace or a cache that is itself a workspace fails rather than allowing framework root inference to escape the exact source. Bounded blob materialization and unlink-first owned cleanup remain required.

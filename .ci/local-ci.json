@@ -3,7 +3,8 @@
   "setup": [
     "Node 22 and npm ci using the unchanged root workspace lock. Mobile workspace dependencies must be installed.",
     "No root build lifecycle is run because it performs nested npm install. Expo checks are local exports, never EAS/Convex deployments.",
-    "The reviewed lint baseline records 725 existing errors from unchanged main source. New/changed/duplicate errors and stale allowances fail; original npm run lint and ESLint rules stay unchanged. Existing warnings retain their severity."
+    "The reviewed lint baseline records 725 existing errors from unchanged main source. New/changed/duplicate errors and stale allowances fail; original npm run lint and ESLint rules stay unchanged. Existing warnings retain their severity.",
+    "Windows cross-drive mobile bundles reuse the exact committed source projection, keeping app/root dependency contexts and normal preview, Android and iOS scripts. No ignored inputs or environment files are copied."
   ],
   "steps": [
     {
@@ -12,7 +13,8 @@
       "args": [
         "--test",
         ".ci/build-tendso-cases.mjs",
-        ".ci/build-next-chunks-cases.mjs"
+        ".ci/build-next-chunks-cases.mjs",
+        ".ci/build-mobile-cases.mjs"
       ]
     },
     {
@@ -93,10 +95,9 @@
     },
     {
       "name": "Mobile local bundles",
-      "command": "npm",
+      "command": "node",
       "args": [
-        "run",
-        "mobile:bundle"
+        ".ci/build-mobile.mjs"
       ],
       "env": {
         "NODE_OPTIONS": "--max-old-space-size=6144",

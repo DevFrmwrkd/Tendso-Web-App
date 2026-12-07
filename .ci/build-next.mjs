@@ -123,20 +123,38 @@ export function verifyProjection(projection) {
   }
 }
 
+const workspaceMarkers = ['package.json', 'package-lock.json', 'npm-shrinkwrap.json', 'pnpm-lock.yaml', 'pnpm-workspace.yaml', 'yarn.lock', 'bun.lock', 'bun.lockb', '.git'];
+const hasWorkspaceMarker = directory => workspaceMarkers.some(marker => {
+  try { lstatSync(join(directory, marker)); return true; }
+  catch (error) { if (error.code === 'ENOENT') return false; throw error; }
+});
+const withinModules = directory => directory.split(/[\\/]/).some(part => part.toLowerCase() === 'node_modules');
+
+function sourceSafeCacheParent(repositoryRoot, dependencyRoot) {
+  let selected = dirname(dependencyRoot);
+  // Check all ancestors: a package/lock/Git boundary can sit above plain folders.
+  // Keeping the fresh source outside the outermost boundary also prevents Next
+  // and Metro from discovering an unrelated dependency-install workspace.
+  for (let directory = dependencyRoot; ; directory = dirname(directory)) {
+    const parent = dirname(directory);
+    if (directory === repositoryRoot || withinModules(directory) || hasWorkspaceMarker(directory)) {
+      if (parent === directory) throw Error('Cannot project source outside a drive-root workspace.');
+      selected = parent;
+    }
+    if (parent === directory) break;
+  }
+  return realpathSync(selected);
+}
+
 export function createProjection(repo, sha, moduleDirectories, limits = {}) {
   if (!moduleDirectories.length) throw Error('Missing installed dependency directory.');
+  const repositoryRoot = realpathSync(repo);
   const dependencyRoot = realpathSync(moduleDirectories.at(-1).path);
-  // Next excludes dependency paths from source transforms. Keep projected source
-  // outside every node_modules segment, on the same physical dependency drive.
-  let cacheParent = dirname(dependencyRoot);
-  while (cacheParent.split(/[\\/]/).some(part => part.toLowerCase() === 'node_modules')) {
-    const parent = dirname(cacheParent);
-    if (parent === cacheParent) throw Error('Cannot find a source-safe cache beside installed dependencies.');
-    cacheParent = parent;
-  }
+  const cacheParent = sourceSafeCacheParent(repositoryRoot, dependencyRoot);
   const cache = join(cacheParent, '.local-ci-build-cache');
   if (!existsSync(cache)) mkdirSync(cache);
   if (lstatSync(cache).isSymbolicLink() || !lstatSync(cache).isDirectory() || !below(cacheParent, realpathSync(cache))) throw Error('Dependency cache must be a regular bounded directory.');
+  if (hasWorkspaceMarker(cache)) throw Error('Dependency cache must not contain workspace or Git markers.');
   const root = mkdtempSync(join(cache, `local-ci-build-${sha.slice(0, 12)}-`));
   const projection = { root, cache: realpathSync(cache), sha, files: [], links: [] };
   owned.set(root, projection);
@@ -156,8 +174,9 @@ export function createProjection(repo, sha, moduleDirectories, limits = {}) {
       mkdirSync(destination, { recursive: true });
       const link = (source, target, packageName) => {
         const actual = realpathSync(source);
-        const projected = workspaces.has(packageName) ? resolve(root, workspaces.get(packageName)) : below(repo, actual) ? resolve(root, relative(repo, actual)) : actual;
-        if ((workspaces.has(packageName) || below(repo, actual)) && !existsSync(projected)) throw Error('Workspace dependency does not bind to projected tracked source.');
+        const trackedLocal = below(repositoryRoot, actual) && !withinModules(actual);
+        const projected = workspaces.has(packageName) ? resolve(root, workspaces.get(packageName)) : trackedLocal ? resolve(root, relative(repositoryRoot, actual)) : actual;
+        if ((workspaces.has(packageName) || trackedLocal) && !existsSync(projected)) throw Error('Workspace dependency does not bind to projected tracked source.');
         if (!statSync(actual).isDirectory()) throw Error('Installed dependency entry must be a directory.');
         symlinkSync(projected, target, 'junction');
         projection.links.push(target);

@@ -1,12 +1,12 @@
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, realpathSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { dirname, join } from 'node:path';
+import { dirname, isAbsolute, join, relative, sep } from 'node:path';
 import { test } from 'node:test';
 import { cleanupProjection, createProjection, verifyProjection } from './build-next.mjs';
 
-function fixture(t) {
+function fixture(t, layout = {}) {
   const parent = realpathSync(tmpdir());
   const base = mkdtempSync(join(parent, 'brand-bounded-projection-'));
   t.after(() => {
@@ -14,8 +14,8 @@ function fixture(t) {
     assert.ok(base.includes('brand-bounded-projection-'));
     rmSync(base, { recursive: true, force: true, maxRetries: 3 });
   });
-  const repo = join(base, 'repo');
-  const modules = join(base, 'deps/node_modules');
+  const repo = join(base, layout.repo ?? 'repo');
+  const modules = join(base, layout.modules ?? 'deps/node_modules');
   mkdirSync(join(repo, 'public'), { recursive: true });
   mkdirSync(modules, { recursive: true });
   writeFileSync(join(repo, 'package.json'), '{"private":true,"scripts":{"build":"next build"}}\n');
@@ -30,7 +30,7 @@ function fixture(t) {
   git(['init', '-q']); git(['config', 'user.name', 'Bounded build fixture']);
   git(['config', 'user.email', 'bounded-build@example.invalid']); git(['config', 'core.autocrlf', 'false']);
   git(['add', 'package.json', 'public']); git(['commit', '-qm', 'committed binary assets']);
-  return { repo: realpathSync(repo), modules: realpathSync(modules), committed, sha: git(['rev-parse', 'HEAD']) };
+  return { base, git, repo: realpathSync(repo), modules: realpathSync(modules), committed, sha: git(['rev-parse', 'HEAD']) };
 }
 
 test('small forced batches and a streamed large blob preserve exact committed binary bytes', t => {
@@ -49,8 +49,53 @@ test('small forced batches and a streamed large blob preserve exact committed bi
 
 test('a blob beyond the explicit reviewed limit fails and cleans its fresh projection', t => {
   const { repo, modules, sha } = fixture(t);
+  const valid = createProjection(repo, sha, [{ path: modules, relative: '' }]);
+  const cache = valid.cache;
+  cleanupProjection(valid);
+  const before = readdirSync(cache).sort();
   assert.throws(() => createProjection(repo, sha, [{ path: modules, relative: '' }], { batchBytes: 512, maxBlobBytes: 1024 }), /large\.bin.*above the reviewed 1024-byte/);
-  const cache = join(dirname(modules), '.local-ci-build-cache');
-  assert.deepEqual(readdirSync(cache), []);
+  assert.deepEqual(readdirSync(cache).sort(), before);
   assert.equal(readFileSync(join(repo, 'public/large.bin')).length, 4096);
+});
+
+test('same-drive source stays clean outside nested package and outer lock boundaries', t => {
+  const fixtureData = fixture(t, {
+    repo: 'outer/plain/repo',
+    modules: 'outer/plain/repo/vendor/plain/installed/node_modules',
+  });
+  const { base, repo, modules, git } = fixtureData;
+  const outer = join(base, 'outer');
+  writeFileSync(join(outer, 'package-lock.json'), '{"lockfileVersion":3}\n');
+  writeFileSync(join(dirname(modules), 'package.json'), '{"private":true}\n');
+  writeFileSync(join(repo, '.gitignore'), 'vendor/\n.env\n');
+  writeFileSync(join(repo, '.env'), 'FIXTURE_ONLY_IGNORED_MARKER=not-a-credential\n');
+  writeFileSync(join(repo, 'package.json'), '{"private":true,"workspaces":["packages/*"]}\n');
+  const workspace = join(repo, 'packages/current');
+  mkdirSync(workspace, { recursive: true });
+  writeFileSync(join(workspace, 'package.json'), '{"name":"@example/current","version":"1.0.0"}\n');
+  const installed = join(modules, 'external');
+  mkdirSync(installed);
+  writeFileSync(join(installed, 'package.json'), '{"name":"external","version":"1.0.0"}\n');
+  writeFileSync(join(installed, 'index.js'), 'module.exports = 42;\n');
+  mkdirSync(join(modules, '@example'));
+  symlinkSync(workspace, join(modules, '@example/current'), 'junction');
+  git(['add', '.gitignore', 'package.json', 'packages']);
+  git(['commit', '-qm', 'tracked workspace with ignored installed dependencies']);
+  const sha = git(['rev-parse', 'HEAD']);
+  assert.equal(git(['status', '--porcelain']), '');
+  const projection = createProjection(repo, sha, [{ path: modules, relative: '' }]);
+  try {
+    const fromOuter = relative(outer, projection.cache);
+    assert.ok(fromOuter === '..' || fromOuter.startsWith('..' + sep) || isAbsolute(fromOuter), 'Cache is outside the outermost lock even across plain folders');
+    assert.equal(git(['status', '--porcelain']), '', 'Projection cache never dirties the original Git checkout');
+    assert.equal(existsSync(join(projection.root, '.env')), false);
+    assert.equal(realpathSync(join(projection.root, 'node_modules/external')), realpathSync(installed));
+    assert.equal(realpathSync(join(projection.root, 'node_modules/@example/current')), join(projection.root, 'packages/current'));
+    verifyProjection(projection);
+    writeFileSync(join(projection.root, 'package.json'), '{}\n');
+    assert.throws(() => verifyProjection(projection), /changed tracked source package.json/);
+  } finally { cleanupProjection(projection); }
+  assert.equal(existsSync(projection.root), false);
+  assert.equal(readFileSync(join(installed, 'index.js'), 'utf8'), 'module.exports = 42;\n');
+  assert.equal(git(['status', '--porcelain']), '');
 });
