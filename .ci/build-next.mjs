@@ -2,7 +2,7 @@
 // Build Next directly. Windows cross-drive dependencies use an exact committed projection.
 import { execFileSync, spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { existsSync, lstatSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, realpathSync, rmSync, statSync, symlinkSync, unlinkSync, writeFileSync } from 'node:fs';
+import { closeSync, existsSync, lstatSync, mkdirSync, mkdtempSync, openSync, readFileSync, readdirSync, readSync, realpathSync, rmSync, statSync, symlinkSync, unlinkSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { basename, dirname, isAbsolute, join, relative, resolve, sep, win32 } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -11,6 +11,82 @@ const owned = new Map();
 const git = (repo, args, options = {}) => execFileSync('git', ['--no-replace-objects', '-C', repo, ...args], { encoding: 'utf8', windowsHide: true, ...options });
 const below = (root, candidate) => { const value = relative(root, candidate); return value !== '..' && !value.startsWith(`..${sep}`) && !isAbsolute(value); };
 export const crossDrive = (project, dependency, platform = process.platform) => platform === 'win32' && win32.parse(project).root.toLowerCase() !== win32.parse(dependency).root.toLowerCase();
+const MAX_BATCH_BYTES = 8 * 1024 * 1024;
+const MAX_BLOB_BYTES = 512 * 1024 * 1024;
+
+function hashFile(filename) {
+  const hash = createHash('sha256');
+  const buffer = Buffer.allocUnsafe(64 * 1024);
+  const descriptor = openSync(filename, 'r');
+  try {
+    let length;
+    while ((length = readSync(descriptor, buffer, 0, buffer.length, null)) > 0) hash.update(buffer.subarray(0, length));
+    return hash.digest('hex');
+  } finally { closeSync(descriptor); }
+}
+
+function materializeBlobs(repo, projection, records, limits) {
+  const { batchBytes = MAX_BATCH_BYTES, maxBlobBytes = MAX_BLOB_BYTES } = limits;
+  if (!Number.isSafeInteger(batchBytes) || batchBytes < 128 || batchBytes > MAX_BATCH_BYTES || !Number.isSafeInteger(maxBlobBytes) || maxBlobBytes < 1 || maxBlobBytes > MAX_BLOB_BYTES) throw Error('Invalid bounded projection limits.');
+  const metadata = git(repo, ['cat-file', '--batch-check'], { input: records.map(record => record.id).join('\n') + '\n', maxBuffer: 8 * 1024 * 1024 }).trimEnd().split('\n');
+  if (metadata.length !== records.length) throw Error('Incomplete committed blob-size inventory.');
+  for (const [index, record] of records.entries()) {
+    const [id, type, sizeText] = metadata[index].split(' ');
+    const size = Number(sizeText);
+    if (id !== record.id || type !== 'blob' || !Number.isSafeInteger(size) || size < 0) throw Error('Invalid committed blob-size inventory.');
+    if (size > maxBlobBytes) throw Error(`Tracked blob ${record.path} is ${size} bytes, above the reviewed ${maxBlobBytes}-byte local projection limit.`);
+    record.size = size;
+    record.wireBytes = Buffer.byteLength(`${id} blob ${size}\n`) + size + 1;
+  }
+  projection.materialization = { batchLimitBytes: batchBytes, blobLimitBytes: maxBlobBytes, batches: 0, streamedBlobs: 0, maxBufferedBytes: 0 };
+  const recordFile = (record, filename) => {
+    if (statSync(filename).size !== record.size) throw Error('Truncated committed blob projection.');
+    projection.files.push({ path: record.path, sha256: hashFile(filename) });
+  };
+  const buffered = batch => {
+    if (!batch.length) return;
+    const blobs = git(repo, ['cat-file', '--batch'], { input: batch.map(record => record.id).join('\n') + '\n', encoding: null, maxBuffer: batchBytes });
+    if (blobs.length > batchBytes) throw Error('Committed blob batch exceeded its bounded buffer.');
+    projection.materialization.batches += 1;
+    projection.materialization.maxBufferedBytes = Math.max(projection.materialization.maxBufferedBytes, blobs.length);
+    let offset = 0;
+    for (const record of batch) {
+      const end = blobs.indexOf(10, offset);
+      const [id, type, lengthText] = blobs.subarray(offset, end).toString('utf8').split(' ');
+      const length = Number(lengthText);
+      if (end < offset || id !== record.id || type !== 'blob' || length !== record.size) throw Error('Invalid committed blob projection.');
+      const bytes = blobs.subarray(end + 1, end + 1 + length);
+      if (bytes.length !== length || blobs[end + 1 + length] !== 10) throw Error('Truncated committed blob projection.');
+      const filename = resolve(projection.root, record.path);
+      mkdirSync(dirname(filename), { recursive: true });
+      writeFileSync(filename, bytes, { flag: 'wx' });
+      recordFile(record, filename);
+      offset = end + 1 + length + 1;
+    }
+    if (offset !== blobs.length) throw Error('Unexpected trailing committed blob data.');
+  };
+  let batch = [];
+  let size = 0;
+  for (const record of records) {
+    if (record.wireBytes > batchBytes) {
+      buffered(batch); batch = []; size = 0;
+      const filename = resolve(projection.root, record.path);
+      mkdirSync(dirname(filename), { recursive: true });
+      const descriptor = openSync(filename, 'wx');
+      let result;
+      try {
+        result = spawnSync('git', ['--no-replace-objects', '-C', repo, 'cat-file', 'blob', record.id], { stdio: ['ignore', descriptor, 'pipe'], encoding: 'utf8', maxBuffer: 1024 * 1024, windowsHide: true });
+      } finally { closeSync(descriptor); }
+      if (result.error || result.signal || result.status !== 0) throw Error(`Could not stream committed blob ${record.path}.`);
+      projection.materialization.streamedBlobs += 1;
+      recordFile(record, filename);
+    } else {
+      if (size + record.wireBytes > batchBytes) { buffered(batch); batch = []; size = 0; }
+      batch.push(record); size += record.wireBytes;
+    }
+  }
+  buffered(batch);
+}
 
 function workspaceDirectories(projection) {
   const manifest = JSON.parse(readFileSync(join(projection.root, 'package.json'), 'utf8'));
@@ -43,11 +119,11 @@ export function verifyProjection(projection) {
   for (const entry of projection.files) {
     const filename = resolve(projection.root, entry.path);
     if (!below(projection.root, filename) || !lstatSync(filename).isFile()) throw Error('Projected tracked source was replaced or escaped.');
-    if (createHash('sha256').update(readFileSync(filename)).digest('hex') !== entry.sha256) throw Error(`Next changed tracked source ${entry.path}. Commit the required source/configuration update before pushing.`);
+    if (hashFile(filename) !== entry.sha256) throw Error(`Next changed tracked source ${entry.path}. Commit the required source/configuration update before pushing.`);
   }
 }
 
-export function createProjection(repo, sha, moduleDirectories) {
+export function createProjection(repo, sha, moduleDirectories, limits = {}) {
   if (!moduleDirectories.length) throw Error('Missing installed dependency directory.');
   const dependencyRoot = realpathSync(moduleDirectories.at(-1).path);
   // Next excludes dependency paths from source transforms. Keep projected source
@@ -72,21 +148,7 @@ export function createProjection(repo, sha, moduleDirectories) {
       if (type !== 'blob' || !['100644', '100755'].includes(mode) || path.split('/').some(part => part.toLowerCase() === '.git') || !below(root, resolve(root, path))) throw Error('Cross-drive projection requires regular tracked files inside the repository.');
       return { id, path };
     });
-    const blobs = git(repo, ['cat-file', '--batch'], { input: records.map(record => record.id).join('\n') + '\n', encoding: null, maxBuffer: 256 * 1024 * 1024 });
-    let offset = 0;
-    for (const record of records) {
-      const end = blobs.indexOf(10, offset);
-      const [id, type, lengthText] = blobs.subarray(offset, end).toString('utf8').split(' ');
-      const length = Number(lengthText);
-      if (end < offset || id !== record.id || type !== 'blob' || !Number.isSafeInteger(length) || length < 0) throw Error('Invalid committed blob projection.');
-      const bytes = blobs.subarray(end + 1, end + 1 + length);
-      if (bytes.length !== length || blobs[end + 1 + length] !== 10) throw Error('Truncated committed blob projection.');
-      const filename = resolve(root, record.path);
-      mkdirSync(dirname(filename), { recursive: true });
-      writeFileSync(filename, bytes);
-      projection.files.push({ path: record.path, sha256: createHash('sha256').update(bytes).digest('hex') });
-      offset = end + 1 + length + 1;
-    }
+    materializeBlobs(repo, projection, records, limits);
     const workspaces = workspaceDirectories(projection);
     for (const modules of moduleDirectories) {
       const destination = resolve(root, modules.relative, 'node_modules');
@@ -139,7 +201,7 @@ export function buildNext(projectRelative = '.', environment = process.env) {
   const sha = git(repo, ['rev-parse', 'HEAD']).trim();
   cleanHead(repo, sha);
   const manifest = JSON.parse(readFileSync(join(project, 'package.json'), 'utf8'));
-  // Preserve the reviewed deployment recipe while verifying only the frontend compiler locally.
+  // Compile Next only; keep the deployment recipe pinned without invoking its nested installer.
   if (manifest.scripts?.build !== 'cd astro-site-template && npm install --omit=dev && cd .. && next build') throw Error('Review the local build profile: the committed Tendso deployment recipe changed.');
   const require = createRequire(join(project, 'package.json'));
   const nextPackage = realpathSync(require.resolve('next/package.json'));
@@ -165,7 +227,7 @@ export function buildNext(projectRelative = '.', environment = process.env) {
     if (projection) {
       verifyProjection(projection);
       const receipt = join(projection.cache, `${basename(projection.root)}.proof.json`);
-      writeFileSync(receipt, JSON.stringify({ sha, project: relative(repo, project), sourceFiles: projection.files, sourceUnchanged: true, exitCode: result.status, signal: result.signal }, null, 2), { flag: 'wx' });
+      writeFileSync(receipt, JSON.stringify({ sha, project: relative(repo, project), sourceFiles: projection.files, materialization: projection.materialization, sourceUnchanged: true, exitCode: result.status, signal: result.signal }, null, 2), { flag: 'wx' });
       console.log(`[local build] Source proof: ${receipt}`);
     }
     cleanHead(repo, sha);

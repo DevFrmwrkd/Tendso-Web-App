@@ -10,7 +10,8 @@
       "command": "node",
       "args": [
         "--test",
-        ".ci/build-tendso-cases.mjs"
+        ".ci/build-tendso-cases.mjs",
+        ".ci/build-next-chunks-cases.mjs"
       ]
     },
     {
