@@ -24,7 +24,7 @@ The verifier removes inherited Git routing variables and blanks credential-like 
 
 ## Automatic application checks
 
-- Frontend build guard regressions: `node --test .ci/build-tendso-cases.mjs`
+- Frontend build guard regressions: `node --test .ci/build-tendso-cases.mjs .ci/build-next-chunks-cases.mjs`
 - Template guards: `npm run check:templates`
 - Web TypeScript: `npm run typecheck`
 - Web lint: `npm run lint`
