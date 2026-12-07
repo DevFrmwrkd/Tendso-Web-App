@@ -3,20 +3,39 @@
 Run affected checks after the final edit, before pushing. Install documented
 dependencies first. Never substitute production mutations or deployments for tests.
 
-## Repository checks
+## Automatic local verification
 
-- `npm run check:templates`
-- `npm run typecheck`
-- `npm test`
-- `npm run lint`
-- `npm run mobile:typecheck`
-- `npm run mobile:test -- --runInBand`
-- `npm run mobile:bundle`
+Run `node .ci/install-hooks.mjs` once in every checkout. The installer preserves existing custom hooks and Husky. If another hook manager is present, integrate `node .ci/verify-local.mjs --pre-push` into its pre-push hook while preserving its checks and stdin.
 
-Choose checks covering every affected area; docs-only edits can use diff/link
-checks. Record exact commands, results, tested commit and missing platform or
-environment coverage in the PR. Keep PRs draft while iterating, batch fixes,
-then push the tested commit and mark ready. Verify later commits the same way.
+After committing the intended changes, run:
+
+```sh
+node .ci/verify-local.mjs
+```
+
+The verifier checks the approved workflow inventory and runs every command in `.ci/local-ci.json` for the exact clean, committed HEAD being pushed. Missing tools, failed checks, another pushed revision, or tracked/untracked source changes stop the push. Checks do not install dependencies. Fix failures locally and record the tested SHA and results. Never bypass the hook. Tags and branch deletions retain their existing exemption. These are checkout-local hooks, not server-side merge rules.
+
+The verifier removes inherited Git routing variables and blanks credential-like deployment/provider environment values for child checks. Reviewed placeholder values are explicit in the profile. This is not a network sandbox, and frameworks may load their normal environment files. The reviewed verification commands must stay separate from deployment, provider calls and paid smoke tests.
+
+## Setup
+
+- Node 22 and npm ci using the unchanged root workspace lock. Mobile workspace dependencies must be installed.
+- No root build lifecycle is run because it performs nested npm install. Expo checks are local exports, never EAS/Convex deployments.
+
+## Automatic application checks
+
+- Frontend build guard regressions: `node --test .ci/build-tendso-cases.mjs`
+- Template guards: `npm run check:templates`
+- Web TypeScript: `npm run typecheck`
+- Web lint: `npm run lint`
+- Web unit tests: `npm run test:unit -- --runInBand`
+- Convex unit tests: `npm run test:convex -- --maxWorkers=1 --minWorkers=1`
+- Mobile TypeScript: `npm run mobile:typecheck`
+- Mobile unit tests: `npm run mobile:test -- --runInBand`
+- Mobile local bundles: `npm run mobile:bundle`
+- Next production build without installer lifecycle: `node .ci/build-next.mjs`
+
+Any live, browser, native-platform or release validation required by the changed area remains required separately. Preserve the hosted checks and release/deployment safeguards.
 
 ## Repository boundaries
 
@@ -36,23 +55,14 @@ Never refresh the list just to silence a failure. After review, record final
 staged blob IDs from `git ls-files --stage -- .github/workflows` in the same commit.
 
 These controls add no Actions workflow. Existing release/deploy entrypoints keep
-their behavior. This guard does not run app tests, install dependencies, deploy,
-start workflows or use GitHub credentials.
+their behavior. The standalone `.ci/check-workflows.mjs` command validates workflow policy only.
+The installed pre-push hook invokes `.ci/verify-local.mjs`, which also runs the
+repository-specific application checks. Neither command installs dependencies or
+deploys; the policy checker itself needs no app dependencies or GitHub credentials.
 
-## Install the local hook
+## Hook integration
 
-With Node 20+ and Git, run once per checkout:
-
-```sh
-node .ci/install-hooks.mjs
-```
-
-The installer changes only this repository and preserves existing custom hooks
-and hook managers. If it finds one, integrate
-`node .ci/check-workflows.mjs --pre-push` into its pre-push hook, preserving stdin
-for the ref-update list and its existing behavior. No global Git settings change.
-Hooks require installation in every contributor/agent checkout; they can be
-bypassed and are not a server-side merge requirement.
+See Automatic local verification above. Install the hook in every checkout. Existing hook managers and checks are preserved.
 
 ## Verify the policy
 
@@ -62,8 +72,14 @@ node --test .ci/check-workflows.test.mjs
 ```
 
 The first command checks committed HEAD and its committed policy;
-`--ref COMMIT` checks another commit. The hook checks every unique pushed branch
-commit, even when a different branch is checked out. Tags, branch deletions and
+`--ref COMMIT` checks another commit. The local verifier requires the pushed branch commit to be the exact checked-out
+HEAD in a clean checkout. It refuses a different branch or an old revision. Tags, branch deletions and
 empty updates skip the guard so release/cleanup operations keep working.
 Commit the reviewed policy with workflow changes before pushing. Fixture tests
 use disposable Git repositories and no hosted CI.
+
+## Next build portability
+
+The reviewed build helper runs the Next CLI directly. On Windows when dependencies are on another drive, it projects exact committed regular files onto that drive, binds workspace dependencies to that same source, checks every source hash after the build, and cleans only its newly created directory. It excludes ignored local environment files from that projection and refuses tracked source/configuration rewrites. It never installs, runs package lifecycle scripts, or deploys.
+
+This repo-specific guard requires the existing committed build recipe to be exactly `cd astro-site-template && npm install --omit=dev && cd .. && next build`. Local verification executes only Next frontend compilation. The nested Astro installer and all lifecycle scripts stay outside verification. Any future recipe change requires review. Astro template runtime dependencies, when needed, require a separate locked setup. The production build recipe remains unchanged.
