@@ -1200,19 +1200,6 @@
       "reason": "Existing ESLint finding in unchanged reviewed main 3ef820093235c477a38ef75a3cb0ebd7c16ea9b2. New/changed errors are not covered; remove this allowance when fixed."
     },
     {
-      "file": "lib/v2/creatorData.ts",
-      "rule": "react-hooks/set-state-in-effect",
-      "message": "Error: Calling setState synchronously within an effect can trigger cascading renders\n\nEffects are intended to synchronize state between React and external systems such as manually updating the DOM, state management libraries, or other platform APIs. In general, the body of an effect should do one or both of the following:\n* Update external systems with the latest state from React.\n* Subscribe for updates from some external system, calling setState in a callback function when external state changes.\n\nCalling setState synchronously within an effect body causes cascading renders that can hurt performance, and is not recommended. (https://react.dev/learn/you-might-not-need-an-effect).\n\nC:\\Users\\trish\\.codex\\worktrees\\local-ci-enforcement\\Tendso-Web-App\\lib\\v2\\creatorData.ts:199:13\n  197 |     useEffect(() => {\n  198 |         if (!input) {\n> 199 |             setCheck(previous => previous.status === \"idle\" && !previous.key ? previous : { status: \"idle\" });\n      |             ^^^^^^^^ Avoid calling setState() directly within an effect\n  200 |             return;\n  201 |         }\n  202 |         if (CREATORS_SAMPLE) return;",
-      "column": 13,
-      "endColumn": 21,
-      "sourceLineSha256": "1453ecb6b267f1527314a8246bcdd39b141b49646ebdeebfd45812108a31cb82",
-      "fatal": false,
-      "reviewedLine": 199,
-      "count": 1,
-      "id": "21c0970fa97ac36167cf95eb003e603efdbe46e6e355764ee42f49830cf405b6",
-      "reason": "Existing ESLint finding in unchanged reviewed main 3ef820093235c477a38ef75a3cb0ebd7c16ea9b2. New/changed errors are not covered; remove this allowance when fixed."
-    },
-    {
       "file": "app/api/generate-website/route.ts",
       "rule": "@typescript-eslint/no-explicit-any",
       "message": "Unexpected any. Specify a different type.",
@@ -1642,6 +1629,19 @@
       "reason": "Existing ESLint finding in unchanged reviewed main 3ef820093235c477a38ef75a3cb0ebd7c16ea9b2. New/changed errors are not covered; remove this allowance when fixed."
     },
     {
+      "file": "lib/v2/creatorData.ts",
+      "rule": "react-hooks/set-state-in-effect",
+      "message": "Error: Calling setState synchronously within an effect can trigger cascading renders\n\nEffects are intended to synchronize state between React and external systems such as manually updating the DOM, state management libraries, or other platform APIs. In general, the body of an effect should do one or both of the following:\n* Update external systems with the latest state from React.\n* Subscribe for updates from some external system, calling setState in a callback function when external state changes.\n\nCalling setState synchronously within an effect body causes cascading renders that can hurt performance, and is not recommended. (https://react.dev/learn/you-might-not-need-an-effect).\n\n<repo>/lib/v2/creatorData.ts:199:13\n  197 |     useEffect(() => {\n  198 |         if (!input) {\n> 199 |             setCheck(previous => previous.status === \"idle\" && !previous.key ? previous : { status: \"idle\" });\n      |             ^^^^^^^^ Avoid calling setState() directly within an effect\n  200 |             return;\n  201 |         }\n  202 |         if (CREATORS_SAMPLE) return;",
+      "column": 13,
+      "endColumn": 21,
+      "sourceLineSha256": "1453ecb6b267f1527314a8246bcdd39b141b49646ebdeebfd45812108a31cb82",
+      "fatal": false,
+      "reviewedLine": 199,
+      "count": 1,
+      "id": "2d1f833cd6c5aaf04555d5d39014397f753da150059da9e1c25130758e35a172",
+      "reason": "Existing ESLint finding in unchanged reviewed main 3ef820093235c477a38ef75a3cb0ebd7c16ea9b2. New/changed errors are not covered; remove this allowance when fixed."
+    },
+    {
       "file": "app/api/generate-website/route.ts",
       "rule": "@typescript-eslint/no-explicit-any",
       "message": "Unexpected any. Specify a different type.",
@@ -1993,6 +1993,19 @@
       "reason": "Existing ESLint finding in unchanged reviewed main 3ef820093235c477a38ef75a3cb0ebd7c16ea9b2. New/changed errors are not covered; remove this allowance when fixed."
     },
     {
+      "file": "app/notifications/_components/NotificationsDrawer.tsx",
+      "rule": "react-hooks/set-state-in-effect",
+      "message": "Error: Calling setState synchronously within an effect can trigger cascading renders\n\nEffects are intended to synchronize state between React and external systems such as manually updating the DOM, state management libraries, or other platform APIs. In general, the body of an effect should do one or both of the following:\n* Update external systems with the latest state from React.\n* Subscribe for updates from some external system, calling setState in a callback function when external state changes.\n\nCalling setState synchronously within an effect body causes cascading renders that can hurt performance, and is not recommended. (https://react.dev/learn/you-might-not-need-an-effect).\n\n<repo>/app/notifications/_components/NotificationsDrawer.tsx:148:9\n  146 |     useEffect(() => {\n  147 |         let current = true;\n> 148 |         setState({ status: \"loading\" });\n      |         ^^^^^^^^ Avoid calling setState() directly within an effect\n  149 |         void (async () => {\n  150 |             try {\n  151 |                 const details = await convex.query(api.notifications.getDetails, { id: notification._id });",
+      "column": 9,
+      "endColumn": 17,
+      "sourceLineSha256": "3e4a49c7c7b5b921bd5b27d199cf2ae9a8db95dff1309720cba5b543f8830297",
+      "fatal": false,
+      "reviewedLine": 148,
+      "count": 1,
+      "id": "3809e80a01008a41c18502823ab2a8a3c3619b71599f415a6ac7baf3a82afe8e",
+      "reason": "Existing ESLint finding in unchanged reviewed main 3ef820093235c477a38ef75a3cb0ebd7c16ea9b2. New/changed errors are not covered; remove this allowance when fixed."
+    },
+    {
       "file": "__tests__/v2/creatorPortalFrame.test.ts",
       "rule": "react/no-children-prop",
       "message": "Do not pass children as props. Instead, pass them as additional arguments to React.createElement.",
@@ -2068,6 +2081,19 @@
       "reviewedLine": 377,
       "count": 1,
       "id": "3ac5ec4e796b5c38b031fbabc9d66c176c2780b081795c6e2a41636944f5846a",
+      "reason": "Existing ESLint finding in unchanged reviewed main 3ef820093235c477a38ef75a3cb0ebd7c16ea9b2. New/changed errors are not covered; remove this allowance when fixed."
+    },
+    {
+      "file": "hooks/useOwnerAuth.ts",
+      "rule": "react-hooks/refs",
+      "message": "Error: Cannot access refs during render\n\nReact refs are values that are not needed for rendering. Refs should only be accessed outside of render, such as in event handlers or effects. Accessing a ref value (the `current` property) during render can cause your component not to update as expected (https://react.dev/reference/react/useRef).\n\n<repo>/hooks/useOwnerAuth.ts:26:41\n  24 |     const actor = user?.id ?? null;\n  25 |     const ownerMatches = !!actor && owner?.clerkId === actor;\n> 26 |     const currentActor = useRef(actor); currentActor.current = actor;\n     |                                         ^^^^^^^^^^^^^^^^^^^^ Cannot update ref during render\n  27 |     const eligible = account === null || !!account?.isDeleted || account?.status === 'deleted';\n  28 |     useEffect(() => {\n  29 |         if (attempted.current !== actor) setError(null);",
+      "column": 41,
+      "endColumn": 61,
+      "sourceLineSha256": "cd5717ddaeb2e8c11dc98daa6e9c8772f0ca23e952b9ea244ed03ade763faa55",
+      "fatal": false,
+      "reviewedLine": 26,
+      "count": 1,
+      "id": "3ae98235955feb897bc8851673ad9094b119fc7adb41dc86b64ea146ebda0225",
       "reason": "Existing ESLint finding in unchanged reviewed main 3ef820093235c477a38ef75a3cb0ebd7c16ea9b2. New/changed errors are not covered; remove this allowance when fixed."
     },
     {
@@ -3982,19 +4008,6 @@
       "reason": "Existing ESLint finding in unchanged reviewed main 3ef820093235c477a38ef75a3cb0ebd7c16ea9b2. New/changed errors are not covered; remove this allowance when fixed."
     },
     {
-      "file": "components/v2/creators/PortalUtilities.tsx",
-      "rule": "react-hooks/set-state-in-effect",
-      "message": "Error: Calling setState synchronously within an effect can trigger cascading renders\n\nEffects are intended to synchronize state between React and external systems such as manually updating the DOM, state management libraries, or other platform APIs. In general, the body of an effect should do one or both of the following:\n* Update external systems with the latest state from React.\n* Subscribe for updates from some external system, calling setState in a callback function when external state changes.\n\nCalling setState synchronously within an effect body causes cascading renders that can hurt performance, and is not recommended. (https://react.dev/learn/you-might-not-need-an-effect).\n\nC:\\Users\\trish\\.codex\\worktrees\\local-ci-enforcement\\Tendso-Web-App\\components\\v2\\creators\\PortalUtilities.tsx:34:9\n  32 |     useEffect(() => {\n  33 |         currentActor.current = actor;\n> 34 |         setOpenFor(null);\n     |         ^^^^^^^^^^ Avoid calling setState() directly within an effect\n  35 |         setError(null);\n  36 |         setSigningOut(false);\n  37 |         return () => { currentActor.current = null; };",
-      "column": 9,
-      "endColumn": 19,
-      "sourceLineSha256": "d38875c38043745b3d3e9296ae823bd4c9fb67d02d32ea8b1edfc463905e6e2a",
-      "fatal": false,
-      "reviewedLine": 34,
-      "count": 1,
-      "id": "6fe948b891d4d9e8cc3ce3b5e5a00241a8cbc207aa31bb349f917b709f9c98bb",
-      "reason": "Existing ESLint finding in unchanged reviewed main 3ef820093235c477a38ef75a3cb0ebd7c16ea9b2. New/changed errors are not covered; remove this allowance when fixed."
-    },
-    {
       "file": "app/api/generate-website/route.ts",
       "rule": "@typescript-eslint/no-explicit-any",
       "message": "Unexpected any. Specify a different type.",
@@ -4437,19 +4450,6 @@
       "reason": "Existing ESLint finding in unchanged reviewed main 3ef820093235c477a38ef75a3cb0ebd7c16ea9b2. New/changed errors are not covered; remove this allowance when fixed."
     },
     {
-      "file": "app/notifications/_components/NotificationsDrawer.tsx",
-      "rule": "react-hooks/set-state-in-effect",
-      "message": "Error: Calling setState synchronously within an effect can trigger cascading renders\n\nEffects are intended to synchronize state between React and external systems such as manually updating the DOM, state management libraries, or other platform APIs. In general, the body of an effect should do one or both of the following:\n* Update external systems with the latest state from React.\n* Subscribe for updates from some external system, calling setState in a callback function when external state changes.\n\nCalling setState synchronously within an effect body causes cascading renders that can hurt performance, and is not recommended. (https://react.dev/learn/you-might-not-need-an-effect).\n\nC:\\Users\\trish\\.codex\\worktrees\\local-ci-enforcement\\Tendso-Web-App\\app\\notifications\\_components\\NotificationsDrawer.tsx:148:9\n  146 |     useEffect(() => {\n  147 |         let current = true;\n> 148 |         setState({ status: \"loading\" });\n      |         ^^^^^^^^ Avoid calling setState() directly within an effect\n  149 |         void (async () => {\n  150 |             try {\n  151 |                 const details = await convex.query(api.notifications.getDetails, { id: notification._id });",
-      "column": 9,
-      "endColumn": 17,
-      "sourceLineSha256": "3e4a49c7c7b5b921bd5b27d199cf2ae9a8db95dff1309720cba5b543f8830297",
-      "fatal": false,
-      "reviewedLine": 148,
-      "count": 1,
-      "id": "7d33e56c8fd240fc4da65a0c8dd57f331f4b1ce0f1cc40da76bffccd3fec26d7",
-      "reason": "Existing ESLint finding in unchanged reviewed main 3ef820093235c477a38ef75a3cb0ebd7c16ea9b2. New/changed errors are not covered; remove this allowance when fixed."
-    },
-    {
       "file": "lib/astro-builder.ts",
       "rule": "@typescript-eslint/no-explicit-any",
       "message": "Unexpected any. Specify a different type.",
@@ -4512,6 +4512,19 @@
       "reviewedLine": 457,
       "count": 1,
       "id": "7f4fc41705bfe57c6561a1171fc8880f4db7ce4382b32e5c2b4a9878c46298cc",
+      "reason": "Existing ESLint finding in unchanged reviewed main 3ef820093235c477a38ef75a3cb0ebd7c16ea9b2. New/changed errors are not covered; remove this allowance when fixed."
+    },
+    {
+      "file": "lib/v2/useCreatorCodeConfirmation.ts",
+      "rule": "react-hooks/set-state-in-effect",
+      "message": "Error: Calling setState synchronously within an effect can trigger cascading renders\n\nEffects are intended to synchronize state between React and external systems such as manually updating the DOM, state management libraries, or other platform APIs. In general, the body of an effect should do one or both of the following:\n* Update external systems with the latest state from React.\n* Subscribe for updates from some external system, calling setState in a callback function when external state changes.\n\nCalling setState synchronously within an effect body causes cascading renders that can hurt performance, and is not recommended. (https://react.dev/learn/you-might-not-need-an-effect).\n\n<repo>/lib/v2/useCreatorCodeConfirmation.ts:23:13\n  21 |         if (candidate && (!matches(candidate, latest) || !allowed && !busy)) {\n  22 |             pending.current = null;\n> 23 |             setChoice(null);\n     |             ^^^^^^^^^ Avoid calling setState() directly within an effect\n  24 |         }\n  25 |         return () => { current.current = null; };\n  26 |     }, [actor, code, context, allowed, busy]);",
+      "column": 13,
+      "endColumn": 22,
+      "sourceLineSha256": "0a6422eafd6981dffb94606799d8b38af388a5caed8d582a959f628bd20b0b1c",
+      "fatal": false,
+      "reviewedLine": 23,
+      "count": 1,
+      "id": "7f93d6febcfa72045bb324fbfb5e5925fa2d3a12c85d5ba0e2a7b2f9209737ed",
       "reason": "Existing ESLint finding in unchanged reviewed main 3ef820093235c477a38ef75a3cb0ebd7c16ea9b2. New/changed errors are not covered; remove this allowance when fixed."
     },
     {
@@ -5373,6 +5386,19 @@
       "reason": "Existing ESLint finding in unchanged reviewed main 3ef820093235c477a38ef75a3cb0ebd7c16ea9b2. New/changed errors are not covered; remove this allowance when fixed."
     },
     {
+      "file": "components/v2/creators/PortalUtilities.tsx",
+      "rule": "react-hooks/set-state-in-effect",
+      "message": "Error: Calling setState synchronously within an effect can trigger cascading renders\n\nEffects are intended to synchronize state between React and external systems such as manually updating the DOM, state management libraries, or other platform APIs. In general, the body of an effect should do one or both of the following:\n* Update external systems with the latest state from React.\n* Subscribe for updates from some external system, calling setState in a callback function when external state changes.\n\nCalling setState synchronously within an effect body causes cascading renders that can hurt performance, and is not recommended. (https://react.dev/learn/you-might-not-need-an-effect).\n\n<repo>/components/v2/creators/PortalUtilities.tsx:34:9\n  32 |     useEffect(() => {\n  33 |         currentActor.current = actor;\n> 34 |         setOpenFor(null);\n     |         ^^^^^^^^^^ Avoid calling setState() directly within an effect\n  35 |         setError(null);\n  36 |         setSigningOut(false);\n  37 |         return () => { currentActor.current = null; };",
+      "column": 9,
+      "endColumn": 19,
+      "sourceLineSha256": "d38875c38043745b3d3e9296ae823bd4c9fb67d02d32ea8b1edfc463905e6e2a",
+      "fatal": false,
+      "reviewedLine": 34,
+      "count": 1,
+      "id": "9c83b1faf3ab1895fad1d7f1fb863a6ace018e94b388318b8f2dcbd255cc45b7",
+      "reason": "Existing ESLint finding in unchanged reviewed main 3ef820093235c477a38ef75a3cb0ebd7c16ea9b2. New/changed errors are not covered; remove this allowance when fixed."
+    },
+    {
       "file": "__tests__/editor/draftNormalization.test.ts",
       "rule": "@typescript-eslint/no-explicit-any",
       "message": "Unexpected any. Specify a different type.",
@@ -5721,19 +5747,6 @@
       "reviewedLine": 2,
       "count": 1,
       "id": "a5d68513018b46919f6573e688d8ee4a395e05304768d5437bc2dd5b2d1f0164",
-      "reason": "Existing ESLint finding in unchanged reviewed main 3ef820093235c477a38ef75a3cb0ebd7c16ea9b2. New/changed errors are not covered; remove this allowance when fixed."
-    },
-    {
-      "file": "components/landing/i18n.tsx",
-      "rule": "react-hooks/set-state-in-effect",
-      "message": "Error: Calling setState synchronously within an effect can trigger cascading renders\n\nEffects are intended to synchronize state between React and external systems such as manually updating the DOM, state management libraries, or other platform APIs. In general, the body of an effect should do one or both of the following:\n* Update external systems with the latest state from React.\n* Subscribe for updates from some external system, calling setState in a callback function when external state changes.\n\nCalling setState synchronously within an effect body causes cascading renders that can hurt performance, and is not recommended. (https://react.dev/learn/you-might-not-need-an-effect).\n\nC:\\Users\\trish\\.codex\\worktrees\\local-ci-enforcement\\Tendso-Web-App\\components\\landing\\i18n.tsx:55:51\n  53 |         try {\n  54 |             const saved = localStorage.getItem(STORAGE_KEY);\n> 55 |             if (saved === \"en\" || saved === \"tl\") setLangState(saved);\n     |                                                   ^^^^^^^^^^^^ Avoid calling setState() directly within an effect\n  56 |         } catch {\n  57 |             /* localStorage unavailable — stay on default */\n  58 |         }",
-      "column": 51,
-      "endColumn": 63,
-      "sourceLineSha256": "b93da2bd16270acd35c65c82256d043bc1820b2a7138cb631fbb527d0b7b6a41",
-      "fatal": false,
-      "reviewedLine": 55,
-      "count": 1,
-      "id": "a60616abc6ba0e3455df412fe43722635ac5c1e844a065755eb8a2b25962ce21",
       "reason": "Existing ESLint finding in unchanged reviewed main 3ef820093235c477a38ef75a3cb0ebd7c16ea9b2. New/changed errors are not covered; remove this allowance when fixed."
     },
     {
@@ -6101,19 +6114,6 @@
       "reason": "Existing ESLint finding in unchanged reviewed main 3ef820093235c477a38ef75a3cb0ebd7c16ea9b2. New/changed errors are not covered; remove this allowance when fixed."
     },
     {
-      "file": "hooks/useOwnerAuth.ts",
-      "rule": "react-hooks/refs",
-      "message": "Error: Cannot access refs during render\n\nReact refs are values that are not needed for rendering. Refs should only be accessed outside of render, such as in event handlers or effects. Accessing a ref value (the `current` property) during render can cause your component not to update as expected (https://react.dev/reference/react/useRef).\n\nC:\\Users\\trish\\.codex\\worktrees\\local-ci-enforcement\\Tendso-Web-App\\hooks\\useOwnerAuth.ts:26:41\n  24 |     const actor = user?.id ?? null;\n  25 |     const ownerMatches = !!actor && owner?.clerkId === actor;\n> 26 |     const currentActor = useRef(actor); currentActor.current = actor;\n     |                                         ^^^^^^^^^^^^^^^^^^^^ Cannot update ref during render\n  27 |     const eligible = account === null || !!account?.isDeleted || account?.status === 'deleted';\n  28 |     useEffect(() => {\n  29 |         if (attempted.current !== actor) setError(null);",
-      "column": 41,
-      "endColumn": 61,
-      "sourceLineSha256": "cd5717ddaeb2e8c11dc98daa6e9c8772f0ca23e952b9ea244ed03ade763faa55",
-      "fatal": false,
-      "reviewedLine": 26,
-      "count": 1,
-      "id": "b2872d1097c971017d34377470ce7d7caf0a8ed8e052b1cdf9a673270b10fc45",
-      "reason": "Existing ESLint finding in unchanged reviewed main 3ef820093235c477a38ef75a3cb0ebd7c16ea9b2. New/changed errors are not covered; remove this allowance when fixed."
-    },
-    {
       "file": "templates/NEO LAB/sections2.jsx",
       "rule": "react/no-unescaped-entities",
       "message": "`'` can be escaped with `&apos;`, `&lsquo;`, `&#39;`, `&rsquo;`.",
@@ -6410,19 +6410,6 @@
       "reviewedLine": 183,
       "count": 1,
       "id": "bb7935b3b78ec3b7b264e98478cc9da599f245b27b2526f6e3f5556a060d8226",
-      "reason": "Existing ESLint finding in unchanged reviewed main 3ef820093235c477a38ef75a3cb0ebd7c16ea9b2. New/changed errors are not covered; remove this allowance when fixed."
-    },
-    {
-      "file": "lib/v2/useCreatorCodeConfirmation.ts",
-      "rule": "react-hooks/set-state-in-effect",
-      "message": "Error: Calling setState synchronously within an effect can trigger cascading renders\n\nEffects are intended to synchronize state between React and external systems such as manually updating the DOM, state management libraries, or other platform APIs. In general, the body of an effect should do one or both of the following:\n* Update external systems with the latest state from React.\n* Subscribe for updates from some external system, calling setState in a callback function when external state changes.\n\nCalling setState synchronously within an effect body causes cascading renders that can hurt performance, and is not recommended. (https://react.dev/learn/you-might-not-need-an-effect).\n\nC:\\Users\\trish\\.codex\\worktrees\\local-ci-enforcement\\Tendso-Web-App\\lib\\v2\\useCreatorCodeConfirmation.ts:23:13\n  21 |         if (candidate && (!matches(candidate, latest) || !allowed && !busy)) {\n  22 |             pending.current = null;\n> 23 |             setChoice(null);\n     |             ^^^^^^^^^ Avoid calling setState() directly within an effect\n  24 |         }\n  25 |         return () => { current.current = null; };\n  26 |     }, [actor, code, context, allowed, busy]);",
-      "column": 13,
-      "endColumn": 22,
-      "sourceLineSha256": "0a6422eafd6981dffb94606799d8b38af388a5caed8d582a959f628bd20b0b1c",
-      "fatal": false,
-      "reviewedLine": 23,
-      "count": 1,
-      "id": "bbaccbf99a11c59e142ef3f439bfa7d327dd87ae5698397de07e4c66b0b7b05b",
       "reason": "Existing ESLint finding in unchanged reviewed main 3ef820093235c477a38ef75a3cb0ebd7c16ea9b2. New/changed errors are not covered; remove this allowance when fixed."
     },
     {
@@ -7567,6 +7554,19 @@
       "reviewedLine": 220,
       "count": 1,
       "id": "d7ffbfb7089eed617ec33547e3afff18d2c8256bd1138715df9a4bde38fecf96",
+      "reason": "Existing ESLint finding in unchanged reviewed main 3ef820093235c477a38ef75a3cb0ebd7c16ea9b2. New/changed errors are not covered; remove this allowance when fixed."
+    },
+    {
+      "file": "components/landing/i18n.tsx",
+      "rule": "react-hooks/set-state-in-effect",
+      "message": "Error: Calling setState synchronously within an effect can trigger cascading renders\n\nEffects are intended to synchronize state between React and external systems such as manually updating the DOM, state management libraries, or other platform APIs. In general, the body of an effect should do one or both of the following:\n* Update external systems with the latest state from React.\n* Subscribe for updates from some external system, calling setState in a callback function when external state changes.\n\nCalling setState synchronously within an effect body causes cascading renders that can hurt performance, and is not recommended. (https://react.dev/learn/you-might-not-need-an-effect).\n\n<repo>/components/landing/i18n.tsx:55:51\n  53 |         try {\n  54 |             const saved = localStorage.getItem(STORAGE_KEY);\n> 55 |             if (saved === \"en\" || saved === \"tl\") setLangState(saved);\n     |                                                   ^^^^^^^^^^^^ Avoid calling setState() directly within an effect\n  56 |         } catch {\n  57 |             /* localStorage unavailable — stay on default */\n  58 |         }",
+      "column": 51,
+      "endColumn": 63,
+      "sourceLineSha256": "b93da2bd16270acd35c65c82256d043bc1820b2a7138cb631fbb527d0b7b6a41",
+      "fatal": false,
+      "reviewedLine": 55,
+      "count": 1,
+      "id": "d8e58c7302fe0e95db3d47492e467da99eeb3fb1218423fc894a76206044851f",
       "reason": "Existing ESLint finding in unchanged reviewed main 3ef820093235c477a38ef75a3cb0ebd7c16ea9b2. New/changed errors are not covered; remove this allowance when fixed."
     },
     {

@@ -44,6 +44,8 @@ Following the agreed baseline-and-block-new-errors rollout approach, `.ci/lint-b
 
 ESLint still runs its unchanged rules over the repository. New, changed or duplicate errors fail, and resolved errors require removal of their stale allowances. Fingerprints include exact source-line hashes, rule/message/columns and occurrence counts; a parser failure also fingerprints the full file. There is no refresh command. `npm run lint` remains strict and still reports the existing debt. Warnings retain their original non-blocking severity. This is an adoption baseline, not a claim that the application is lint-clean. All other profile gates, including strict TypeScript, tests and builds, remain required.
 
+Diagnostic location lines use `<repo>/relative/path` so the reviewed findings match in different checkouts and operating systems. Only the reported file's absolute location line and physical CRLF line endings are normalized; diagnostic wording, code frames, unrelated paths, source hashes and occurrence counts remain exact. Eleven baseline regression cases cover portability and rejection of new or changed errors.
+
 ## Repository boundaries
 
 - Root build performs nested npm install --omit=dev then Next build; preserve deployment recipe and review lockfile behavior before changing it.

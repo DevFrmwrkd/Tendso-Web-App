@@ -12,6 +12,16 @@ const fingerprint = finding => JSON.stringify([
   finding.sourceLineSha256, finding.fatal ? finding.sourceFileSha256 : null,
 ]);
 
+// React's compiler diagnostics include the physical checkout path above their
+// code frame. Canonicalize only that location line; message/code content stays
+// exact, including any unrelated or inline paths.
+export function normalizeLintMessage(message, filename, file) {
+  const escape = value => value.replace(/[.*+?^{}$()|[\]\\]/g, '\\$&');
+  const absolute = filename.split(/[\\/]/).map(escape).join('[\\\\/]');
+  const location = new RegExp(`(^|\\n)([ \\t]*)${absolute}(?=:\\d+(?::\\d+)?[ \\t]*(?:\\n|$))`, /^[a-z]:[\\/]/i.test(filename) ? 'gi' : 'g');
+  return message.replace(/\r\n/g, '\n').replace(location, (_, start, indent) => `${start}${indent}<repo>/${file}`);
+}
+
 export function lintFindings(root, results) {
   if (!Array.isArray(results)) throw Error('ESLint did not return a result list.');
   const grouped = new Map();
@@ -26,7 +36,7 @@ export function lintFindings(root, results) {
     for (const message of errors) {
       const fatal = message.fatal === true || message.ruleId == null;
       const finding = {
-        file, rule: message.ruleId ?? '<parser>', message: message.message,
+        file, rule: message.ruleId ?? '<parser>', message: normalizeLintMessage(message.message, filename, file),
         column: message.column ?? 0, endColumn: message.endColumn ?? 0,
         sourceLineSha256: hash(lines[(message.line ?? 1) - 1] ?? ''),
         fatal, ...(fatal ? { sourceFileSha256: hash(source.replace(/\r\n/g, '\n')) } : {}),
