@@ -93,9 +93,9 @@ test('Metro integration retains upstream resolution, native React origin, source
   const upstream = (input, name, platform) => { calls.push({ input, name, platform }); return 'unchanged-result'; };
   const config = { projectRoot: app, watchFolders: [repo], cacheVersion: 'upstream-version', resolver: { resolveRequest: upstream, untouched: true } };
   let nativeWind;
-  const module = { exports: {} };
+  const configModule = { exports: {} };
   vm.runInNewContext(metroSource, {
-    module, __dirname: app,
+    module: configModule, __dirname: app,
     require: name => {
       if (name === 'expo/metro-config') return { getDefaultConfig: () => config };
       if (name === 'nativewind/metro') return { withNativeWind: (value, options) => { nativeWind = { value, options }; return value; } };
@@ -104,7 +104,7 @@ test('Metro integration retains upstream resolution, native React origin, source
       throw Error('Unexpected Metro dependency in fixture: ' + name);
     },
   });
-  assert.equal(module.exports, config);
+  assert.equal(configModule.exports, config);
   assert.equal(config.resolver.untouched, true); assert.equal(config.maxWorkers, 2);
   assert.ok(config.watchFolders.includes(rootModules)); assert.ok(config.watchFolders.includes(appModules));
   for (const suffix of ['convex/_generated', 'lib', 'components/editor']) assert.ok(config.watchFolders.includes(path.resolve(repo, suffix)));
