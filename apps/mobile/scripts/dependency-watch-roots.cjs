@@ -1,6 +1,7 @@
 'use strict';
 
 const { realpathSync } = require('node:fs');
+const { createHash } = require('node:crypto');
 const { createRequire } = require('node:module');
 const path = require('node:path');
 
@@ -41,4 +42,9 @@ function dependencyWatchRoots(appRoot, { projectRoot = appRoot, watchFolders = [
   return additions.length ? [...watchFolders, ...additions] : watchFolders;
 }
 
-module.exports = { dependencyWatchRoots };
+function sourceRootCacheVersion(appRoot, existingVersion) {
+  const identity = createHash('sha256').update(realpathSync(appRoot)).digest('hex');
+  return `${existingVersion ?? ''}:tendso-source-root:${identity}`;
+}
+
+module.exports = { dependencyWatchRoots, sourceRootCacheVersion };

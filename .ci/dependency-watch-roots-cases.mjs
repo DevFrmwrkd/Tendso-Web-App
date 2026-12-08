@@ -7,7 +7,9 @@ import vm from 'node:vm';
 import test from 'node:test';
 
 const require = createRequire(import.meta.url);
-const { dependencyWatchRoots } = require('../apps/mobile/scripts/dependency-watch-roots.cjs');
+const { dependencyWatchRoots, sourceRootCacheVersion } = require('../apps/mobile/scripts/dependency-watch-roots.cjs');
+const mobileRequire = createRequire(new URL('../apps/mobile/package.json', import.meta.url));
+const { default: getTransformCacheKey } = mobileRequire('metro/private/DeltaBundler/getTransformCacheKey');
 const metroSource = fs.readFileSync(new URL('../apps/mobile/metro.config.js', import.meta.url), 'utf8');
 
 function fixture(t) {
@@ -80,7 +82,7 @@ test('pnpm nested installs expose the outer physical store once and respect exis
   assert.equal(dependencyWatchRoots(app, { projectRoot: app, watchFolders }), watchFolders);
 });
 
-test('Metro integration retains upstream resolution, native React origin and NativeWind options', t => {
+test('Metro integration retains upstream resolution, native React origin, source cache identity and NativeWind options', t => {
   const { base, repo, app, react } = fixture(t);
   const rootModules = path.join(base, 'root-store/node_modules');
   const appModules = path.join(base, 'native-store/node_modules');
@@ -89,7 +91,7 @@ test('Metro integration retains upstream resolution, native React origin and Nat
   fs.symlinkSync(appModules, path.join(app, 'node_modules'), 'junction');
   const calls = [], context = { originModulePath: 'original-importer', marker: 42 };
   const upstream = (input, name, platform) => { calls.push({ input, name, platform }); return 'unchanged-result'; };
-  const config = { projectRoot: app, watchFolders: [repo], resolver: { resolveRequest: upstream, untouched: true } };
+  const config = { projectRoot: app, watchFolders: [repo], cacheVersion: 'upstream-version', resolver: { resolveRequest: upstream, untouched: true } };
   let nativeWind;
   const module = { exports: {} };
   vm.runInNewContext(metroSource, {
@@ -98,7 +100,7 @@ test('Metro integration retains upstream resolution, native React origin and Nat
       if (name === 'expo/metro-config') return { getDefaultConfig: () => config };
       if (name === 'nativewind/metro') return { withNativeWind: (value, options) => { nativeWind = { value, options }; return value; } };
       if (name === 'path') return path;
-      if (name === './scripts/dependency-watch-roots.cjs') return { dependencyWatchRoots };
+      if (name === './scripts/dependency-watch-roots.cjs') return { dependencyWatchRoots, sourceRootCacheVersion };
       throw Error('Unexpected Metro dependency in fixture: ' + name);
     },
   });
@@ -106,6 +108,7 @@ test('Metro integration retains upstream resolution, native React origin and Nat
   assert.equal(config.resolver.untouched, true); assert.equal(config.maxWorkers, 2);
   assert.ok(config.watchFolders.includes(rootModules)); assert.ok(config.watchFolders.includes(appModules));
   for (const suffix of ['convex/_generated', 'lib', 'components/editor']) assert.ok(config.watchFolders.includes(path.resolve(repo, suffix)));
+  assert.equal(config.cacheVersion, sourceRootCacheVersion(app, 'upstream-version'));
   assert.equal(config.resolver.resolveRequest(context, 'ordinary-package', 'android'), 'unchanged-result');
   assert.equal(calls[0].input, context);
   for (const name of ['react', 'react/jsx-runtime', 'react-dom/client']) {
@@ -114,7 +117,40 @@ test('Metro integration retains upstream resolution, native React origin and Nat
     assert.equal(calls.at(-1).input.marker, 42);
   }
   assert.equal(nativeWind.value, config);
+  assert.equal(nativeWind.value.cacheVersion, config.cacheVersion);
   assert.equal(nativeWind.options.input, path.join(app, 'global.css'));
   assert.equal(nativeWind.options.configPath, path.join(app, 'tailwind.config.js'));
   assert.equal(nativeWind.options.disableTypeScriptGeneration, true);
+});
+
+test('actual installed Metro cache keys isolate fresh roots whose relative dependency inputs collide', t => {
+  const { base, app } = fixture(t);
+  const other = path.join(base, 'fresh-sibling/apps/mobile');
+  fs.mkdirSync(other, { recursive: true });
+  const physicalContext = path.join(base, 'dependencies/node_modules/expo-router/_ctx.android.js');
+  assert.equal(path.relative(app, physicalContext), path.relative(other, physicalContext), 'Physical dependency-relative partial cache input is unchanged');
+  assert.notEqual(path.relative(path.dirname(physicalContext), path.join(app, 'app')),
+    path.relative(path.dirname(physicalContext), path.join(other, 'app')), 'The embedded router path contains the different projection name');
+  const transformer = path.join(base, 'stable-transformer.cjs');
+  fs.writeFileSync(transformer, 'module.exports={getCacheKey:()=>"same-transformer-input"};');
+  const key = (projectRoot, cacheVersion) => getTransformCacheKey({
+    projectRoot, cacheVersion, transformerConfig: {
+      transformerPath: transformer, transformerConfig: { globalPrefix: 'same-relative-options' },
+    },
+  });
+  assert.equal(key(app, 'upstream-version'), key(other, 'upstream-version'), 'Actual SDK key does not include its projectRoot option');
+  const first = sourceRootCacheVersion(app, 'upstream-version');
+  const second = sourceRootCacheVersion(other, 'upstream-version');
+  assert.notEqual(key(app, first), key(other, second), 'Source-root identity prevents reuse of another router transform');
+  assert.equal(key(app, first), key(app, sourceRootCacheVersion(app, 'upstream-version')), 'One source root retains ordinary caching');
+});
+
+test('source cache identity preserves the prior version and resolves source-root aliases', t => {
+  const { base, app } = fixture(t);
+  const alias = path.join(base, 'app-alias');
+  fs.symlinkSync(app, alias, 'junction');
+  const version = sourceRootCacheVersion(app, 'original-version');
+  assert.match(version, /^original-version:tendso-source-root:[a-f0-9]{64}$/);
+  assert.equal(sourceRootCacheVersion(alias, 'original-version'), version);
+  assert.notEqual(sourceRootCacheVersion(app, 'changed-upstream-version'), version);
 });
