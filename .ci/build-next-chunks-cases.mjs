@@ -4,6 +4,7 @@ import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, realpath
 import { tmpdir } from 'node:os';
 import { dirname, isAbsolute, join, relative, sep } from 'node:path';
 import { test } from 'node:test';
+import { createRequire } from 'node:module';
 import { cleanupProjection, createProjection, verifyProjection } from './build-next.mjs';
 
 function fixture(t, layout = {}) {
@@ -98,4 +99,70 @@ test('same-drive source stays clean outside nested package and outer lock bounda
   assert.equal(existsSync(projection.root), false);
   assert.equal(readFileSync(join(installed, 'index.js'), 'utf8'), 'module.exports = 42;\n');
   assert.equal(git(['status', '--porcelain']), '');
+});
+
+const { findRootDirAndLockFiles } = createRequire(import.meta.url)('next/dist/lib/find-root');
+function commonFixture(t) {
+  const item = fixture(t);
+  const { repo, modules, git } = item;
+  writeFileSync(join(repo, 'package.json'), '{"name":"fixture","private":true,"workspaces":["packages/*"]}\n');
+  writeFileSync(join(repo, 'package-lock.json'), '{"name":"fixture","lockfileVersion":3}\n');
+  writeFileSync(join(repo, '.gitignore'), '.env\n');
+  writeFileSync(join(repo, '.env'), 'IGNORED_FIXTURE=not-copied\n');
+  mkdirSync(join(repo, 'packages/current'), { recursive: true });
+  writeFileSync(join(repo, 'packages/current/package.json'), '{"name":"@example/current"}\n');
+  writeFileSync(join(repo, 'packages/current/source.js'), 'export const exact = true;\n');
+  git(['add', 'package.json', 'package-lock.json', '.gitignore', 'packages']); git(['commit', '-qm', 'reviewed common-root fixture']);
+  for (const name of ['package.json', 'package-lock.json']) writeFileSync(join(dirname(modules), name), readFileSync(join(repo, name)));
+  mkdirSync(join(modules, 'next')); writeFileSync(join(modules, 'next/package.json'), '{"name":"next","version":"16.1.1"}');
+  const stale = join(item.base, 'stale-workspace'); mkdirSync(stale); writeFileSync(join(stale, 'source.js'), 'stale');
+  mkdirSync(join(modules, '@example')); symlinkSync(stale, join(modules, '@example/current'), 'junction');
+  return { ...item, sha: git(['rev-parse', 'HEAD']) };
+}
+test('Next-only common scope resolves linked Next while project and workspace aliases keep exact tracked source', t => {
+  const { repo, modules, sha, git } = commonFixture(t);
+  for (const name of ['package.json', 'package-lock.json']) writeFileSync(join(dirname(modules), name), readFileSync(join(dirname(modules), name), 'utf8').replaceAll('\n', '\r\n'));
+  const projection = createProjection(repo, sha, [{ path: modules, relative: '' }], {}, 'next-common-root');
+  try {
+    const inferred = findRootDirAndLockFiles(projection.root);
+    assert.equal(inferred.rootDir, dirname(modules), 'Actual locked Next root inference encloses only this installation');
+    assert.notEqual(inferred.rootDir, projection.root, 'Filesystem root and application project remain distinct');
+    assert.ok(relative(inferred.rootDir, projection.root).startsWith('.local-ci-build-cache'));
+    assert.equal(realpathSync(join(projection.root, 'node_modules/next')), join(modules, 'next'));
+    assert.equal(realpathSync(join(projection.root, 'node_modules/@example/current')), join(projection.root, 'packages/current'));
+    assert.equal(readFileSync(join(projection.root, 'packages/current/source.js'), 'utf8'), 'export const exact = true;\n');
+    assert.equal(existsSync(join(projection.root, '.env')), false);
+    assert.ok(projection.commonWorkspace.markers.every(marker => marker.sha256 !== marker.committedLineHash), 'Physical CRLF is accepted without JSON canonicalization');
+    assert.equal(git(['status', '--porcelain']), ''); verifyProjection(projection);
+  } finally { cleanupProjection(projection); }
+  assert.equal(existsSync(projection.root), false); assert.equal(existsSync(join(modules, 'next/package.json')), true);
+});
+test('Next common-root rejects mismatched metadata, wider ancestry and escaping dependencies', t => {
+  for (const mode of ['manifest', 'lock', 'formatting', 'bare-cr', 'git-file', 'git-directory', 'ancestor', 'dependency']) {
+    const { base, repo, modules, sha } = commonFixture(t);
+    if (mode === 'manifest') writeFileSync(join(dirname(modules), 'package.json'), '{}');
+    if (mode === 'lock') writeFileSync(join(dirname(modules), 'package-lock.json'), '{}');
+    if (mode === 'formatting') writeFileSync(join(dirname(modules), 'package.json'), JSON.stringify(JSON.parse(readFileSync(join(repo, 'package.json'))), null, 2) + '\n');
+    if (mode === 'bare-cr') writeFileSync(join(dirname(modules), 'package-lock.json'), readFileSync(join(repo, 'package-lock.json'), 'utf8').replaceAll('\n', '\r'));
+    if (mode === 'git-file') writeFileSync(join(dirname(modules), '.git'), 'gitdir: task-fixture-only');
+    if (mode === 'git-directory') mkdirSync(join(dirname(modules), '.git'));
+    if (mode === 'ancestor') writeFileSync(join(base, 'package-lock.json'), '{}');
+    if (mode === 'dependency') { const outside = join(base, 'outside'); mkdirSync(outside); symlinkSync(outside, join(modules, 'escape'), 'junction'); }
+    assert.throws(() => createProjection(repo, sha, [{ path: modules, relative: '' }], {}, 'next-common-root'), /differs from committed|separate Git checkout|unrelated ancestor workspace|dependency escapes/);
+    const cache = join(dirname(modules), '.local-ci-build-cache');
+    if (existsSync(cache)) assert.deepEqual(readdirSync(cache), []);
+    assert.equal(existsSync(join(modules, 'next/package.json')), true);
+  }
+});
+test('Next root metadata drift fails source proof while the default mobile projection stays isolated', t => {
+  const { repo, modules, sha } = commonFixture(t);
+  const modulesList = [{ path: modules, relative: '' }];
+  const isolated = createProjection(repo, sha, modulesList);
+  try { assert.equal(isolated.commonWorkspace, undefined); assert.notEqual(dirname(isolated.cache), dirname(modules)); }
+  finally { cleanupProjection(isolated); }
+  const projection = createProjection(repo, sha, modulesList, {}, 'next-common-root');
+  try {
+    writeFileSync(join(dirname(modules), 'package-lock.json'), '{}');
+    assert.throws(() => verifyProjection(projection), /metadata changed/);
+  } finally { cleanupProjection(projection); }
 });

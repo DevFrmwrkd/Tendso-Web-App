@@ -116,6 +116,10 @@ function nextEnvironment(environment) {
 }
 
 export function verifyProjection(projection) {
+  for (const marker of projection.commonWorkspace?.markers ?? []) {
+    if (!lstatSync(marker.path).isFile() || hashFile(marker.path) !== marker.sha256)
+      throw Error('Next common-root installation metadata changed during verification.');
+  }
   for (const entry of projection.files) {
     const filename = resolve(projection.root, entry.path);
     if (!below(projection.root, filename) || !lstatSync(filename).isFile()) throw Error('Projected tracked source was replaced or escaped.');
@@ -146,17 +150,54 @@ function sourceSafeCacheParent(repositoryRoot, dependencyRoot) {
   return realpathSync(selected);
 }
 
-export function createProjection(repo, sha, moduleDirectories, limits = {}) {
+function markerLineHash(bytes) {
+  // Accept physical CRLF versus committed LF only; preserve every other byte.
+  const output = Buffer.allocUnsafe(bytes.length); let length = 0;
+  for (let index = 0; index < bytes.length; index++) {
+    if (bytes[index] === 13 && bytes[index + 1] === 10) continue;
+    output[length++] = bytes[index];
+  }
+  return createHash('sha256').update(output.subarray(0, length)).digest('hex');
+}
+
+function nextCommonWorkspace(repo, sha, dependencyRoot) {
+  const root = dirname(dependencyRoot);
+  if (basename(dependencyRoot) !== 'node_modules' || below(realpathSync(repo), root) || withinModules(root))
+    throw Error('Next common-root cache requires a separate physical installation workspace.');
+  try {
+    lstatSync(join(root, '.git'));
+    throw Error('Next common-root installation must not be a separate Git checkout.');
+  } catch (error) { if (error.code !== 'ENOENT') throw error; }
+  const markers = [];
+  for (const name of ['package.json', 'package-lock.json']) {
+    const filename = join(root, name);
+    if (!lstatSync(filename).isFile()) throw Error('Next common-root metadata must be regular files.');
+    const committed = git(repo, ['show', sha + ':' + name], { encoding: null, maxBuffer: 8 * 1024 * 1024 });
+    const committedLineHash = markerLineHash(committed);
+    if (markerLineHash(readFileSync(filename)) !== committedLineHash) throw Error('Next common-root installation differs from committed ' + name + '.');
+    markers.push({ path: filename, sha256: hashFile(filename), committedLineHash });
+  }
+  // A higher unrelated workspace would widen Next's automatic security root.
+  for (let current = dirname(root); ; current = dirname(current)) {
+    if (hasWorkspaceMarker(current)) throw Error('Next common-root cache has an unrelated ancestor workspace.');
+    if (dirname(current) === current) break;
+  }
+  return { root, markers };
+}
+
+export function createProjection(repo, sha, moduleDirectories, limits = {}, cacheMode = 'isolated') {
   if (!moduleDirectories.length) throw Error('Missing installed dependency directory.');
   const repositoryRoot = realpathSync(repo);
   const dependencyRoot = realpathSync(moduleDirectories.at(-1).path);
-  const cacheParent = sourceSafeCacheParent(repositoryRoot, dependencyRoot);
+  if (!['isolated', 'next-common-root'].includes(cacheMode)) throw Error('Unknown source projection cache mode.');
+  const commonWorkspace = cacheMode === 'next-common-root' ? nextCommonWorkspace(repo, sha, dependencyRoot) : undefined;
+  const cacheParent = commonWorkspace?.root ?? sourceSafeCacheParent(repositoryRoot, dependencyRoot);
   const cache = join(cacheParent, '.local-ci-build-cache');
   if (!existsSync(cache)) mkdirSync(cache);
   if (lstatSync(cache).isSymbolicLink() || !lstatSync(cache).isDirectory() || !below(cacheParent, realpathSync(cache))) throw Error('Dependency cache must be a regular bounded directory.');
   if (hasWorkspaceMarker(cache)) throw Error('Dependency cache must not contain workspace or Git markers.');
   const root = mkdtempSync(join(cache, `local-ci-build-${sha.slice(0, 12)}-`));
-  const projection = { root, cache: realpathSync(cache), sha, files: [], links: [] };
+  const projection = { root, cache: realpathSync(cache), sha, files: [], links: [], ...(commonWorkspace ? { commonWorkspace } : {}) };
   owned.set(root, projection);
   try {
     const records = git(repo, ['ls-tree', '-r', '-z', '--full-tree', sha]).split('\0').filter(Boolean).map(record => {
@@ -177,6 +218,7 @@ export function createProjection(repo, sha, moduleDirectories, limits = {}) {
         const trackedLocal = below(repositoryRoot, actual) && !withinModules(actual);
         const projected = workspaces.has(packageName) ? resolve(root, workspaces.get(packageName)) : trackedLocal ? resolve(root, relative(repositoryRoot, actual)) : actual;
         if ((workspaces.has(packageName) || trackedLocal) && !existsSync(projected)) throw Error('Workspace dependency does not bind to projected tracked source.');
+        if (commonWorkspace && !below(commonWorkspace.root, projected)) throw Error('Next dependency escapes its per-installation common root.');
         if (!statSync(actual).isDirectory()) throw Error('Installed dependency entry must be a directory.');
         symlinkSync(projected, target, 'junction');
         projection.links.push(target);
@@ -237,7 +279,7 @@ export function buildNext(projectRelative = '.', environment = process.env) {
         if (existsSync(installed)) modules.push({ path: realpathSync(installed), relative: relative(repo, directory) });
         if (directory === repo) break;
       }
-      projection = createProjection(repo, sha, modules);
+      projection = createProjection(repo, sha, modules, {}, 'next-common-root');
       cwd = resolve(projection.root, relative(repo, project));
       console.log(`[local build] Exact tracked ${sha} projected onto the installed dependency drive.`);
     }
@@ -246,7 +288,7 @@ export function buildNext(projectRelative = '.', environment = process.env) {
     if (projection) {
       verifyProjection(projection);
       const receipt = join(projection.cache, `${basename(projection.root)}.proof.json`);
-      writeFileSync(receipt, JSON.stringify({ sha, project: relative(repo, project), sourceFiles: projection.files, materialization: projection.materialization, sourceUnchanged: true, exitCode: result.status, signal: result.signal }, null, 2), { flag: 'wx' });
+      writeFileSync(receipt, JSON.stringify({ sha, project: relative(repo, project), sourceFiles: projection.files, materialization: projection.materialization, commonWorkspace: projection.commonWorkspace, sourceUnchanged: true, exitCode: result.status, signal: result.signal }, null, 2), { flag: 'wx' });
       console.log(`[local build] Source proof: ${receipt}`);
     }
     cleanHead(repo, sha);
