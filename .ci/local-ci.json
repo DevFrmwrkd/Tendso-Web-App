@@ -115,6 +115,7 @@
         ".ci/build-next.mjs"
       ],
       "env": {
+        "NODE_OPTIONS": "--max-old-space-size=4096",
         "NEXT_TELEMETRY_DISABLED": "1",
         "NEXT_PUBLIC_CONVEX_URL": "https://placeholder.convex.cloud",
         "SKIP_ENV_VALIDATION": "true",
