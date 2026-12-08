@@ -168,7 +168,12 @@ describe('business owner dashboard preview', () => {
             return OwnerShellView({ name: 'Alex Santos', children: createElement(SiteList, { sites: OWNER_PREVIEW_SITES }) });
         }
         const $ = load(renderToStaticMarkup(createElement(OwnerWorkspace)));
-        for (const href of ['/my-business', '/profile', '/knowledge', '/contact', '/my-business/preview-owner-draft', 'https://santos-store.example.com/']) {
+        for (const href of [
+            '/my-business/today', '/my-business', '/my-business/visits', '/my-business/notifications',
+            '/profile', '/help#ask', '/privacy-policy', '/terms-of-service', '/contact',
+            ...OWNER_PREVIEW_SITES.map(site => `/my-business/${site.submissionId}`),
+            'https://santos-store.example.com/',
+        ]) {
             expect($('a[href]').map((_, anchor) => $(anchor).attr('href')).get()).toContain(href);
         }
         expect($('a[href^="/admin/preview/owner"]').length).toBe(0);

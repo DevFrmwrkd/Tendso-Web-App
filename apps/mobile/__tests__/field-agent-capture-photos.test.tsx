@@ -83,6 +83,7 @@ const photoDraft = (items: unknown[], submissionId = 'draft-1') => ({ version: 1
 const copiedUri = (source: string) => mockFileCopy.mock.calls.find(call => call[0].from === source)?.[0].to;
 const screenReady = async () => {
   const screen = render(<SubmitPhotosScreen />);
+  await act(async () => { await Promise.resolve(); });
   await waitFor(() => expect(screen.getByText('Show us the shop')).toBeTruthy());
   if (screen.queryByRole('button', { name: 'Save reviewed photos' })) return screen;
   await waitFor(() => expect(screen.queryByRole('button', { name: 'Save changes' }) ?? screen.queryByRole('button', { name: 'Continue to interview' })

@@ -1,0 +1,131 @@
+{
+  "schemaVersion": 1,
+  "setup": [
+    "Node 22 and npm ci using the unchanged root workspace lock. Mobile workspace dependencies must be installed.",
+    "No root build lifecycle is run because it performs nested npm install. Expo checks are local exports, never EAS/Convex deployments.",
+    "The reviewed lint baseline records 725 existing errors from unchanged main source. New/changed/duplicate errors and stale allowances fail; original npm run lint and ESLint rules stay unchanged. Existing warnings retain their severity.",
+    "Windows cross-drive mobile bundles reuse the exact committed source projection, keeping app/root dependency contexts and normal preview, Android and iOS scripts. No ignored inputs or environment files are copied."
+  ],
+  "steps": [
+    {
+      "name": "Frontend build guard regressions",
+      "command": "node",
+      "args": [
+        "--test",
+        ".ci/build-tendso-cases.mjs",
+        ".ci/build-next-chunks-cases.mjs",
+        ".ci/build-mobile-cases.mjs",
+        ".ci/dependency-watch-roots-cases.mjs"
+      ]
+    },
+    {
+      "name": "Template guards",
+      "command": "npm",
+      "args": [
+        "run",
+        "check:templates"
+      ]
+    },
+    {
+      "name": "Web TypeScript",
+      "command": "npm",
+      "args": [
+        "run",
+        "typecheck"
+      ]
+    },
+    {
+      "name": "Web lint with reviewed existing-error baseline",
+      "command": "node",
+      "args": [
+        ".ci/check-lint-baseline.mjs"
+      ]
+    },
+    {
+      "name": "Lint baseline regressions",
+      "command": "node",
+      "args": [
+        "--test",
+        ".ci/lint-baseline-cases.mjs"
+      ]
+    },
+    {
+      "name": "Web unit tests",
+      "command": "npm",
+      "args": [
+        "run",
+        "test:unit",
+        "--",
+        "--runInBand"
+      ]
+    },
+    {
+      "name": "Convex unit tests",
+      "command": "npm",
+      "args": [
+        "run",
+        "test:convex",
+        "--",
+        "--maxWorkers=1",
+        "--minWorkers=1"
+      ]
+    },
+    {
+      "name": "Mobile TypeScript",
+      "command": "npm",
+      "args": [
+        "run",
+        "mobile:typecheck"
+      ],
+      "env": {
+        "NODE_OPTIONS": "--max-old-space-size=6144"
+      }
+    },
+    {
+      "name": "Mobile unit tests",
+      "command": "npm",
+      "args": [
+        "run",
+        "mobile:test",
+        "--",
+        "--runInBand"
+      ],
+      "env": {
+        "NODE_OPTIONS": "--max-old-space-size=6144"
+      }
+    },
+    {
+      "name": "Mobile local bundles",
+      "command": "node",
+      "args": [
+        ".ci/build-mobile.mjs"
+      ],
+      "env": {
+        "NODE_OPTIONS": "--max-old-space-size=6144",
+        "EXPO_NO_TELEMETRY": "1",
+        "EXPO_NO_DOTENV": "1",
+        "EXPO_PUBLIC_CONVEX_URL": "https://placeholder.convex.cloud",
+        "EXPO_PUBLIC_CLERK_PUBLISHABLE_KEY": "pk_test_bG9jYWwtY2kuaW52YWxpZCQ"
+      }
+    },
+    {
+      "name": "Next production build without installer lifecycle",
+      "command": "node",
+      "args": [
+        ".ci/build-next.mjs"
+      ],
+      "env": {
+        "NODE_OPTIONS": "--max-old-space-size=4096",
+        "NEXT_TELEMETRY_DISABLED": "1",
+        "NEXT_PUBLIC_CONVEX_URL": "https://placeholder.convex.cloud",
+        "SKIP_ENV_VALIDATION": "true",
+        "SENTRY_AUTH_TOKEN": "",
+        "SENTRY_DSN": "",
+        "NEXT_PUBLIC_SENTRY_DSN": "",
+        "PUBLIC_SENTRY_DSN": "",
+        "NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY": "pk_test_bG9jYWwtY2kuaW52YWxpZCQ",
+        "NEXT_PUBLIC_APP_URL": "http://127.0.0.1:3000"
+      }
+    }
+  ]
+}

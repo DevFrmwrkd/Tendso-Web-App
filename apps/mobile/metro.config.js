@@ -1,6 +1,7 @@
 const { getDefaultConfig } = require('expo/metro-config');
 const { withNativeWind } = require('nativewind/metro');
 const path = require('path');
+const { dependencyWatchRoots, sourceRootCacheVersion } = require('./scripts/dependency-watch-roots.cjs');
 
 // Expo SDK 54 discovers the npm workspace and configures Metro for it.
 const config = getDefaultConfig(__dirname);
@@ -14,6 +15,12 @@ config.watchFolders = [
     path.resolve(__dirname, '../../components/editor'),
   ]),
 ];
+// Linked package targets can live outside the workspace (including local build
+// projections). Index their physical dependency roots without changing resolution.
+config.watchFolders = dependencyWatchRoots(__dirname, config);
+// Router transforms embed this source root even when dependency-relative cache
+// inputs stay identical between fresh projections. Keep those transforms separate.
+config.cacheVersion = sourceRootCacheVersion(__dirname, config.cacheVersion);
 
 // Windows + Node 24 has been flaky during release bundles — jest-worker IPC
 // drops pipes under high parallelism, surfacing as "write UNKNOWN" errors
