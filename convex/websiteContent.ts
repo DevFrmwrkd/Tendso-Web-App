@@ -63,9 +63,8 @@ export const getDirectBySubmissionId = query({
 /**
  * Create or update website content
  */
-/** The `upsert` arguments, shared with the AI pipeline so both validate the same row. */
-export const websiteContentUpsertArgs = {
-    websiteId: v.id('generatedWebsites'),
+/** Content fields shared by admin saves and automated builds. */
+export const websiteContentFieldValidators = {
     // Business info
     businessName: v.string(),
     tagline: v.string(),
@@ -204,6 +203,8 @@ export const websiteContentUpsertArgs = {
         fontPairing: v.optional(v.string()),
     })),
 };
+
+export const websiteContentUpsertArgs = { websiteId: v.id('generatedWebsites'), ...websiteContentFieldValidators };
 
 export const upsert = mutation({
     args: websiteContentUpsertArgs,

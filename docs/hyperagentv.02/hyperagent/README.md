@@ -18,10 +18,7 @@ skill/
   scripts/*.py             prepare_inputs, build_edit_prompt, build_payload, push_to_convex, post_feedback
 build_skill_json.py        packages skill/ -> the importable Hyperagent JSON
 tendso-studio.skill.json   <- import THIS into Hyperagent (generated; re-run the packager after edits)
-convex/
-  hyperagent.ts            trigger + ingest + save (copy into your convex/)
-  http.additions.ts        the /hyperagent-callback route (paste into convex/http.ts)
-  submit.patch.md          the one-line swap in submissions.ts
+convex/                    historical URL-based integration examples
   env.example              required Convex env vars
 ```
 
@@ -38,17 +35,13 @@ convex/
 
 ## Deploy - Convex side
 
-1. Copy `convex/hyperagent.ts` into your `convex/` folder.
-2. Paste the route from `convex/http.additions.ts` into `convex/http.ts` (before `export default http;`).
-3. Apply the one-line swap in `convex/submissions.ts` (see `convex/submit.patch.md`).
-4. Set env vars (`convex/env.example`): `HYPERAGENT_WEBHOOK_URL`, `HYPERAGENT_WEBHOOK_TOKEN`, `TENDSO_CALLBACK_SECRET` (matching the skill).
-5. `npx convex deploy` (or your normal deploy).
+The active integration is in the repository’s [Studio functions](../../../convex/hyperagent.ts) and [HTTP routes](../../../convex/http.ts). Configure the existing Convex environment variables from `convex/env.example` and deploy the repository’s multipart-capable callback through the normal release process before updating the installed skill.
 
 ## Test the loop
 
 1. Submit a test business in the app (>=3 photos + a short interview).
 2. Watch the agent thread in Hyperagent: it runs `prepare_inputs` -> renders each slot at 1K -> writes copy -> `push_to_convex`.
-3. In Convex, confirm `generatedWebsites` for that submission has copy fields + `enhancedImages`, and `airtableSyncStatus = 'synced'`.
+3. Confirm the callback reports how many requested images Convex imported. Check `submissions.studioImageImport` and the stored `generatedWebsites.enhancedImages`. An acknowledgment that the callback was queued only confirms receipt.
 4. First runs may post a Slack card or two as recipes fill in (e.g., a new business type). Answer in Slack; the agent saves it as a Memory + adds it to the "Studio Recipes" doc, and won't ask again.
 
 ## Editing the skill
@@ -60,7 +53,7 @@ cd tendso/hyperagent
 python3 build_skill_json.py        # regenerates tendso-studio.skill.json
 ```
 
-Re-import the JSON in Hyperagent (or forking/update per their UI). The skill is built so a future switch from the built-in image tool to a Kie.ai/fal.ai script is a localized change to one script + the Step 3 call in `SKILL.md`.
+For an existing Hyperagent agent, update the installed skill in place so its credentials and agent assignment are preserved. Use the JSON import for new skill installations.
 
 ## Cost (typical)
 

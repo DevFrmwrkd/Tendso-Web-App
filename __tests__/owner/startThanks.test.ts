@@ -44,6 +44,7 @@ it('opens a saved receipt without looping when storage returns a fresh object on
     expect(output).toContain('owner@example.test');
     expect(output).toContain('Saved Shop');
     expect(output).toContain('₱4,999');
+    expect(output).toContain('We’re building your site.');
     expect(output).toContain('private preview');
     expect(errors.mock.calls.some(args => /cached|infinite|maximum update/i.test(String(args[0])))).toBe(false);
 });

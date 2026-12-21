@@ -131,6 +131,7 @@ import type * as scrape from "../scrape.js";
 import type * as seed_houseCreator from "../seed/houseCreator.js";
 import type * as settings from "../settings.js";
 import type * as storage from "../storage.js";
+import type * as studioDraft from "../studioDraft.js";
 import type * as submissions from "../submissions.js";
 import type * as transcription from "../transcription.js";
 import type * as unpublish from "../unpublish.js";
@@ -269,6 +270,7 @@ declare const fullApi: ApiFromModules<{
   "seed/houseCreator": typeof seed_houseCreator;
   settings: typeof settings;
   storage: typeof storage;
+  studioDraft: typeof studioDraft;
   submissions: typeof submissions;
   transcription: typeof transcription;
   unpublish: typeof unpublish;

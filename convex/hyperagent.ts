@@ -4,8 +4,8 @@
  * Replaces the Airtable AI step. Flow:
  *   submissions.submit()  →  triggerStudioRender (POST to the agent webhook)
  *   agent renders + writes copy  →  POST /hyperagent-callback (see http.additions.ts)
- *     →  ingestStudioResult (download images → Convex storage)
- *     →  saveStudioContent (write generatedWebsites)
+ *     →  ingestStudioResult (receive files or download images → Convex storage)
+ *     →  saveStudioContent (write generatedWebsites and queue eligible first drafts)
  *
  * Self-contained: does not depend on convex/airtable.ts, so Airtable can be removed.
  *
@@ -16,13 +16,16 @@
  *   R2_PUBLIC_URL             (already set) used to resolve photo paths
  */
 import { v } from 'convex/values';
-import { internalAction, internalMutation, internalQuery, mutation } from './_generated/server';
+import { internalAction, internalMutation, internalQuery, mutation, type ActionCtx } from './_generated/server';
 import { internal } from './_generated/api';
+import type { Id } from './_generated/dataModel';
 import { mergeEnhancedImages } from './lib/enhancedImages';
 import { requireAdmin } from './lib/auth';
 import { giveawayCanRender } from './lib/giveaway';
 import { aiPipelineEnabled } from '../lib/aiPipeline/config';
+import { imageInfo, MAX_BYTES } from '../lib/aiPipeline/qc';
 import { validCaptureDesignCode } from '../lib/captureDesign';
+import { studioDraftContent } from '../lib/studioDraftContent';
 
 // Tendso's fixed photo order → roles. Products only when hasProducts.
 const PHOTO_ROLES = ['headshot', 'interior_1', 'interior_2', 'exterior', 'product_1', 'product_2'];
@@ -44,6 +47,9 @@ export const getSubmissionForStudio = internalQuery({
 export const setSyncStatus = internalMutation({
     args: { submissionId: v.id('submissions'), status: v.string() },
     handler: async (ctx, args) => {
+        const submission = await ctx.db.get(args.submissionId);
+        // A fast callback can finish before the webhook request returns.
+        if (submission?.studioDraft && submission.airtableSyncStatus === 'synced') return;
         await ctx.db.patch(args.submissionId, { airtableSyncStatus: args.status });
     },
 });
@@ -193,10 +199,31 @@ const BUILDER_IMAGE_BASES = [
     'hero', 'portrait',
 ];
 
+type StoredImage = { url: string | null; storageId: Id<'_storage'>; sourceUrl: string };
+type StudioImageImport = { requested: number; imported: number };
+type StudioResult = {
+    submissionId: Id<'submissions'>;
+    content: unknown;
+    images: Record<string, unknown>;
+    unavailableImageCount?: number;
+};
+type StudioImportReceipt = {
+    status: 'imported' | 'image_import_partial' | 'image_import_failed' | 'ignored';
+    success: boolean;
+    imageImport: StudioImageImport;
+};
+
+const imageImportValidator = v.object({ requested: v.number(), imported: v.number() });
+
+function storedImages(images: unknown): Partial<StoredImage>[] {
+    if (!images || typeof images !== 'object') return [];
+    return Object.values(images).filter((image): image is Partial<StoredImage> => !!image && typeof image === 'object');
+}
+
 // Normalize an agent-supplied image key to the builder's expected shape:
 // enforce the `enhanced_` prefix and tolerate `_vN` variants (the builder strips
 // `enhanced_` and `_vN`). Returns null for keys the builder can't map.
-function normalizeImageKey(rawKey: string): string | null {
+export function normalizeImageKey(rawKey: string): string | null {
     let k = rawKey.trim();
     if (!k.startsWith('enhanced_')) k = `enhanced_${k}`;
     const base = k.replace(/^enhanced_/, '').replace(/_v\d+$/, '');
@@ -205,49 +232,108 @@ function normalizeImageKey(rawKey: string): string | null {
     return BUILDER_IMAGE_BASES.includes(base) ? k : null;
 }
 
-export const ingestStudioResult = internalAction({
-    args: { submissionId: v.id('submissions'), content: v.any(), images: v.any() },
-    handler: async (ctx, args) => {
-        // sourceUrl is kept so a retried callback carrying the same render is
-        // recognised in saveStudioContent instead of being stored twice.
-        const enhancedImages: Record<string, { url: string | null; storageId: string; sourceUrl: string }> = {};
-        const images = (args.images || {}) as Record<string, string>;
-
-        for (const [rawKey, sourceUrl] of Object.entries(images)) {
-            if (typeof sourceUrl !== 'string' || !sourceUrl.startsWith('http')) continue;
-
-            // Map the key to the builder's contract. Keep an unmapped image (don't
-            // lose work) but log loudly — it won't show on the site until renamed.
-            const key = normalizeImageKey(rawKey);
-            if (!key) {
-                console.warn(
-                    `[STUDIO] image key '${rawKey}' is not a builder slot ` +
-                    `(${BUILDER_IMAGE_BASES.join(', ')}); storing as-is but it won't render on the website.`,
-                );
-            }
-            const storeKey = key ?? rawKey;
-
-            try {
-                const resp = await fetch(sourceUrl);
-                if (!resp.ok) throw new Error(`fetch ${resp.status}`);
-                const blob = await resp.blob();
-                const storageId = await ctx.storage.store(blob);
-                const url = await ctx.storage.getUrl(storageId);
-                enhancedImages[storeKey] = { url, storageId, sourceUrl };
-            } catch (e) {
-                console.warn(`[STUDIO] could not store image ${storeKey}: ${e}`);
-            }
-        }
-
-        const mapped = Object.keys(enhancedImages).filter((k) => normalizeImageKey(k));
-        console.log(`[STUDIO] stored ${Object.keys(enhancedImages).length} images, ${mapped.length} builder-mappable`);
-
-        await ctx.runMutation(internal.hyperagent.saveStudioContent, {
-            submissionId: args.submissionId,
-            enhancedImages,
-            content: args.content || {},
-        });
+export const getStudioFileImportTarget = internalQuery({
+    args: { submissionId: v.string() },
+    handler: async (ctx, { submissionId }): Promise<Id<'submissions'> | null> => {
+        const id = ctx.db.normalizeId('submissions', submissionId);
+        const submission = id ? await ctx.db.get(id) : null;
+        if (!submission || submission.status === 'draft' || submission.status === 'rejected' || !giveawayCanRender(submission)) return null;
+        return submission._id;
     },
+});
+
+async function uploadFingerprint(blob: Blob): Promise<string> {
+    const digest = new Uint8Array(await crypto.subtle.digest('SHA-256', await blob.arrayBuffer()));
+    return `urn:sha256:${Array.from(digest, byte => byte.toString(16).padStart(2, '0')).join('')}`;
+}
+
+/** Shared by the URL callback and the callback that carries generated files. */
+export async function importStudioResult(ctx: ActionCtx, args: StudioResult, files?: Record<string, Blob>): Promise<StudioImportReceipt> {
+    const enhancedImages = new Map<string, StoredImage>();
+    const images = Object.entries(files ?? args.images);
+    const requested = images.length + (args.unavailableImageCount ?? 0);
+    let imported = 0;
+    // A signed export can expire even after the producer has verified it.
+    // Check in Convex without provider credentials, before storing any file.
+    for (const [rawKey, source] of images) {
+        const key = normalizeImageKey(rawKey);
+        const storeKey = key ?? rawKey;
+        if (enhancedImages.has(storeKey)) {
+            console.warn('[STUDIO] Duplicate image slot');
+            continue;
+        }
+        let storageId: Id<'_storage'> | undefined;
+        try {
+            let blob: Blob;
+            let sourceUrl: string | undefined;
+            if (files && source instanceof Blob) {
+                blob = source;
+            } else {
+                if (typeof source !== 'string') {
+                    console.warn('[STUDIO] Invalid photo download URL');
+                    continue;
+                }
+                const url = new URL(source);
+                if (!['https:', 'http:'].includes(url.protocol) || url.username || url.password) {
+                    console.warn('[STUDIO] Invalid photo download URL');
+                    continue;
+                }
+                const response = await fetch(source, { signal: AbortSignal.timeout(8_000) });
+                if (!response.ok) {
+                    console.warn(`[STUDIO] Photo download returned HTTP ${response.status}`);
+                    continue;
+                }
+                if (Number(response.headers.get('content-length')) > MAX_BYTES) {
+                    console.warn('[STUDIO] Photo download returned an unsupported size');
+                    continue;
+                }
+                sourceUrl = source;
+                blob = await response.blob();
+            }
+            const type = blob.type.split(';')[0].trim().toLowerCase();
+            const { mime } = imageInfo(new Uint8Array(await blob.slice(0, 32).arrayBuffer()));
+            if (blob.size > MAX_BYTES || mime === 'unknown'
+                || (type && !type.startsWith('image/') && type !== 'application/octet-stream')) {
+                console.warn('[STUDIO] Photo delivery did not contain a supported image');
+                continue;
+            }
+            sourceUrl ??= await uploadFingerprint(blob);
+            storageId = await ctx.storage.store(blob.slice(0, blob.size, mime));
+            const storedUrl = await ctx.storage.getUrl(storageId);
+            if (!storedUrl) throw new Error('Photo storage URL unavailable');
+            enhancedImages.set(storeKey, { url: storedUrl, storageId, sourceUrl });
+            if (key) imported++;
+            else console.warn('[STUDIO] Photo saved, but its slot cannot be used by the builder');
+        } catch {
+            if (storageId) await ctx.storage.delete(storageId);
+            console.warn('[STUDIO] Photo download or storage failed');
+        }
+    }
+
+    const imageImport = { requested, imported };
+    let accepted: boolean;
+    try {
+        accepted = await ctx.runMutation(internal.hyperagent.saveStudioContent, {
+            submissionId: args.submissionId,
+            enhancedImages: Object.fromEntries(enhancedImages),
+            content: args.content,
+            imageImport,
+            ...(files ? { fileUpload: true } : {}),
+        });
+    } catch (error) {
+        await Promise.all(Array.from(enhancedImages.values(), image => ctx.storage.delete(image.storageId)));
+        throw error;
+    }
+
+    const status = !accepted ? 'ignored' : imported === requested ? 'imported'
+        : imported > 0 ? 'image_import_partial' : 'image_import_failed';
+    console.info(`[STUDIO] Photo import ${status}: ${accepted ? imported : 0}/${requested}`);
+    return { status, success: status === 'imported', imageImport: accepted ? imageImport : { requested, imported: 0 } };
+}
+
+export const ingestStudioResult = internalAction({
+    args: { submissionId: v.id('submissions'), content: v.any(), images: v.any(), unavailableImageCount: v.optional(v.number()) },
+    handler: importStudioResult,
 });
 
 /**
@@ -291,17 +377,21 @@ function normalizeCopy(raw: Record<string, unknown>): Record<string, unknown> {
 }
 
 export const saveStudioContent = internalMutation({
-    args: { submissionId: v.id('submissions'), enhancedImages: v.any(), content: v.any() },
-    handler: async (ctx, args) => {
+    args: { submissionId: v.id('submissions'), enhancedImages: v.any(), content: v.any(), imageImport: v.optional(imageImportValidator), fileUpload: v.optional(v.boolean()) },
+    handler: async (ctx, args): Promise<boolean> => {
         const submission = await ctx.db.get(args.submissionId);
-        if (!submission || submission.status === 'rejected' || submission.status === 'draft') return;
+        if (!submission || submission.status === 'rejected' || submission.status === 'draft' || (args.fileUpload && !giveawayCanRender(submission))) {
+            for (const image of storedImages(args.enhancedImages)) {
+                if (image.storageId) await ctx.scheduler.runAfter(0, internal.generatedWebsites.deleteBlob, { storageId: image.storageId });
+            }
+            return false;
+        }
         const content = normalizeCopy((args.content || {}) as Record<string, unknown>);
         const copy: Record<string, unknown> = {};
         for (const key of COPY_KEYS) {
             const val = content[key];
-            // Only accept string/array/object scalars the schema expects; never a
-            // nested copy blob (which would have been lifted by normalizeCopy).
-            if (val !== undefined && val !== null && val !== '') {
+            const flexible = ['aboutTags', 'services', 'seoKeywords', 'structuredData', 'imageAlt'].includes(key);
+            if (flexible ? val != null && val !== '' : typeof val === 'string' && val.trim()) {
                 copy[key] = val;
             }
         }
@@ -311,6 +401,45 @@ export const saveStudioContent = internalMutation({
             .withIndex('by_submissionId', (q) => q.eq('submissionId', args.submissionId))
             .first();
 
+        // A replay of a partially delivered set reuses earlier imports at their
+        // requested slots. Fully duplicate callbacks leave the draft untouched.
+        const incoming = { ...args.enhancedImages } as Record<string, StoredImage>;
+        let changedImages = Object.keys(incoming).length;
+        if (submission.studioDraft || args.fileUpload) {
+            const previousSlots = existing?.enhancedImages as Record<string, Partial<StoredImage>> | undefined;
+            const previous = storedImages(existing?.enhancedImages);
+            const previousBySource = new Map(previous.filter(image => image.sourceUrl && image.storageId)
+                .map(image => [image.sourceUrl, image]));
+            const previousStorage = new Set(previous.map(image => image.storageId));
+            for (const [key, image] of Object.entries(incoming)) {
+                const current = previousSlots?.[key];
+                const samePlacement = current?.storageId && current.sourceUrl && current.sourceUrl === image?.sourceUrl;
+                const saved = samePlacement ? current : previousBySource.get(image?.sourceUrl);
+                if (!saved?.storageId) continue;
+                if (samePlacement) changedImages--;
+                incoming[key] = { ...image, storageId: saved.storageId, url: saved.url ?? null };
+                if (image.storageId && !previousStorage.has(image.storageId)) {
+                    await ctx.scheduler.runAfter(0, internal.generatedWebsites.deleteBlob, { storageId: image.storageId });
+                }
+            }
+        }
+
+        const syncFields = {
+            airtableSyncStatus: 'synced',
+            ...(args.imageImport?.requested ? { studioImageImport: args.imageImport } : {}),
+        };
+        const draft = submission.studioDraft;
+        const canBuildDraft = !existing?.extractedContent && !existing?.customizations
+            && !existing?.htmlContent && !existing?.htmlStorageId && existing?.status !== 'published';
+        const canSeedDraft = draft?.status === 'waiting' && canBuildDraft;
+        const firstDraftCopy = !draft || canSeedDraft ? copy : {};
+        if (existing && (draft || (args.fileUpload && args.imageImport?.imported)) && !canSeedDraft && changedImages === 0) {
+            if (submission.airtableSyncStatus !== 'synced' || syncFields.studioImageImport) {
+                await ctx.db.patch(args.submissionId, syncFields);
+            }
+            return true;
+        }
+
         // A render ADDS images; it never takes one away. This used to replace the
         // whole map, and every render reuses the same keys, so a second render made
         // the first render's images vanish from the editor's picker (their files
@@ -319,11 +448,11 @@ export const saveStudioContent = internalMutation({
         // skipped the image step, or a copy-only re-push) changes nothing, as before.
         const enhancedImages = mergeEnhancedImages(
             (existing as { enhancedImages?: unknown })?.enhancedImages,
-            args.enhancedImages,
+            incoming,
         );
 
         const fields = {
-            ...copy,
+            ...firstDraftCopy,
             enhancedImages,
             airtableSyncedAt: Date.now(),
             updatedAt: Date.now(),
@@ -335,8 +464,17 @@ export const saveStudioContent = internalMutation({
             await ctx.db.insert('generatedWebsites', { submissionId: args.submissionId, ...fields });
         }
 
-        // Mark the submission synced (status field is on submissions, where the
-        // existing status UI / by_airtable_sync index read it).
-        await ctx.db.patch(args.submissionId, { airtableSyncStatus: 'synced' });
+        // Copy sync and photo delivery have independent outcomes. A failed
+        // delivery still leaves the copy available for an original-photo draft.
+        const firstAttempt = canSeedDraft && studioDraftContent({ ...existing, ...firstDraftCopy }, submission);
+        const updatedDuringBuild = draft?.status === 'building' && canBuildDraft && changedImages > 0;
+        const attempt = firstAttempt ? 1 : updatedDuringBuild ? draft.attempt + 1 : null;
+        if (attempt === null) {
+            await ctx.db.patch(args.submissionId, syncFields);
+        } else {
+            await ctx.db.patch(args.submissionId, { ...syncFields, studioDraft: { status: 'queued', attempt } });
+            await ctx.scheduler.runAfter(0, internal.studioDraft.build, { submissionId: args.submissionId, attempt });
+        }
+        return true;
     },
 });

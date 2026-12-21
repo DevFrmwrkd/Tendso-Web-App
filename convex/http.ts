@@ -1,7 +1,9 @@
 import { receiveUpload } from './ownerSiteEdits';
 import { httpRouter } from 'convex/server';
-import { httpAction } from './_generated/server';
+import { httpAction, type ActionCtx } from './_generated/server';
 import { internal } from './_generated/api';
+import type { Id } from './_generated/dataModel';
+import { importStudioResult, normalizeImageKey } from './hyperagent';
 import { verifyWiseWebhook, WISE_SIGNATURE_HEADER } from './lib/wiseWebhookVerify';
 import { clientIpFromHeaders, hashIp } from './lib/attribution';
 import nacl from 'tweetnacl';
@@ -343,6 +345,71 @@ http.route({
     }),
 });
 
+const STUDIO_MAX_PHOTOS = 12;
+const STUDIO_MAX_UPLOAD_BYTES = 16 * 1024 * 1024;
+const STUDIO_MAX_RESULT_BYTES = 64 * 1024;
+
+type StudioCallbackBody = {
+    submissionId?: Id<'submissions'>;
+    content?: unknown;
+    images?: Record<string, unknown>;
+    unavailableImageCount?: number;
+    confirmImageImport?: boolean;
+};
+
+/** The existing callback also accepts the generated binaries alongside the result JSON. */
+async function receiveStudioFiles(ctx: ActionCtx, request: Request): Promise<Response> {
+    if (Number(request.headers.get('content-length')) > STUDIO_MAX_UPLOAD_BYTES + 2 * STUDIO_MAX_RESULT_BYTES) {
+        return jsonResponse({ error: 'photo upload too large' }, 413);
+    }
+    let fields: Iterable<[string, unknown]>;
+    let body: StudioCallbackBody | null;
+    try {
+        const form = await request.formData();
+        // Expo's ambient Request type omits the server's iterable FormData API.
+        if (!('entries' in form) || typeof form.entries !== 'function') {
+            return jsonResponse({ error: 'invalid multipart result' }, 400);
+        }
+        const [result, extra] = form.getAll('result');
+        if (typeof result !== 'string' || extra !== undefined || new TextEncoder().encode(result).length > STUDIO_MAX_RESULT_BYTES) {
+            return jsonResponse({ error: 'expected one result JSON field' }, 400);
+        }
+        body = JSON.parse(result);
+        fields = form.entries();
+    } catch {
+        return jsonResponse({ error: 'invalid multipart result' }, 400);
+    }
+
+    const { submissionId, content = {}, unavailableImageCount = 0 } = body ?? {};
+    if (typeof submissionId !== 'string' || !submissionId || !Number.isSafeInteger(unavailableImageCount) || unavailableImageCount < 0) {
+        return jsonResponse({ error: 'invalid photo import payload' }, 400);
+    }
+
+    const files = new Map<string, Blob>();
+    let totalBytes = 0;
+    for (const [field, file] of fields) {
+        if (field === 'result') continue;
+        const slot = field.length <= 64 ? normalizeImageKey(field) : null;
+        if (!slot || files.has(slot) || !(file instanceof Blob)) {
+            return jsonResponse({ error: 'invalid or duplicate photo slot' }, 400);
+        }
+        totalBytes += file.size;
+        if (totalBytes > STUDIO_MAX_UPLOAD_BYTES) return jsonResponse({ error: 'photo upload too large' }, 413);
+        files.set(slot, file);
+        if (files.size + unavailableImageCount > STUDIO_MAX_PHOTOS) return jsonResponse({ error: 'too many photo slots' }, 400);
+    }
+    if (!files.size) return jsonResponse({ error: 'expected at least one photo file' }, 400);
+
+    const target = await ctx.runQuery(internal.hyperagent.getStudioFileImportTarget, { submissionId });
+    if (!target) return jsonResponse({ status: 'ignored', success: false, imageImport: { requested: files.size + unavailableImageCount, imported: 0 } });
+    return jsonResponse(await importStudioResult(ctx, {
+        submissionId: target,
+        content,
+        images: {},
+        unavailableImageCount,
+    }, Object.fromEntries(files)));
+}
+
 // POST /hyperagent-callback
 // Tendso Studio (Hyperagent) posts the rendered images + copy here.
 http.route({
@@ -353,29 +420,37 @@ http.route({
         if (!secret || secret !== process.env.TENDSO_CALLBACK_SECRET) {
             return new Response('unauthorized', { status: 401 });
         }
+        if (request.headers.get('content-type')?.split(';')[0].trim().toLowerCase() === 'multipart/form-data') {
+            return receiveStudioFiles(ctx, request);
+        }
 
-        let body: any;
+        let body: StudioCallbackBody | null;
         try {
             body = await request.json();
         } catch {
             return new Response('bad json', { status: 400 });
         }
 
-        const { submissionId, content, images } = body || {};
-        if (!submissionId) {
+        const { submissionId, unavailableImageCount = 0, confirmImageImport } = body || {};
+        const images = body?.images ?? {};
+        if (typeof submissionId !== 'string' || !submissionId) {
             return new Response('missing submissionId', { status: 400 });
         }
-
-        await ctx.scheduler.runAfter(0, internal.hyperagent.ingestStudioResult, {
+        if (typeof images !== 'object' || Array.isArray(images)
+            || !Number.isSafeInteger(unavailableImageCount) || unavailableImageCount < 0
+            || Object.keys(images).length + unavailableImageCount > STUDIO_MAX_PHOTOS) {
+            return jsonResponse({ error: 'invalid photo import payload' }, 400);
+        }
+        const result = {
             submissionId,
-            content: content || {},
-            images: images || {},
-        });
+            content: body?.content ?? {},
+            images,
+            unavailableImageCount,
+        };
 
-        return new Response(JSON.stringify({ success: true }), {
-            status: 200,
-            headers: { 'Content-Type': 'application/json' },
-        });
+        if (confirmImageImport === true) return jsonResponse(await importStudioResult(ctx, result));
+        await ctx.scheduler.runAfter(0, internal.hyperagent.ingestStudioResult, result);
+        return jsonResponse({ success: true, status: 'queued' });
     }),
 });
 

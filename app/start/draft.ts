@@ -28,6 +28,7 @@ const RECEIPT_KEY = "tendso:start:receipt:v1";
 /** A draft older than this is stale intent, not a resume: the shop, the photos
  *  and the prices have all moved on. Start clean rather than half-prefilled. */
 const DRAFT_TTL_MS = 7 * 24 * 60 * 60 * 1000;
+const REQUEST_ID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
 /** 1 basics · 2 interview · 3 photos · 4 confirm. Lives beside the draft rather
  *  than in page.tsx because loadDraft clamps `step` to it — a bound that can
@@ -53,6 +54,8 @@ export interface StartBasics {
 export interface StartDraft {
     version: 1;
     updatedAt: number;
+    /** Shared by retries of this draft, including after a refresh. */
+    requestId: string | null;
     /** 1 basics · 2 interview · 3 photos · 4 confirm; giveaways insert
      *  the poster at 4 and move confirmation to 5. */
     step: number;
@@ -84,6 +87,7 @@ export function emptyDraft(): StartDraft {
     return {
         version: 1,
         updatedAt: Date.now(),
+        requestId: null,
         step: 1,
         questionIndex: 0,
         basics: {
@@ -148,6 +152,10 @@ function isSlotIndex(key: string): boolean {
     return /^\d+$/.test(key);
 }
 
+function browserDraft(): StartDraft {
+    return { ...emptyDraft(), requestId: globalThis.crypto?.randomUUID?.() ?? null };
+}
+
 /**
  * Read the saved draft, or a fresh one.
  *
@@ -160,17 +168,21 @@ export function loadDraft(): StartDraft {
     if (typeof window === "undefined") return emptyDraft();
     try {
         const raw = window.localStorage.getItem(DRAFT_KEY);
-        if (!raw) return emptyDraft();
+        if (!raw) return browserDraft();
 
         const parsed = JSON.parse(raw) as Partial<StartDraft>;
-        if (parsed?.version !== 1) return emptyDraft();
-        if (!parsed.updatedAt || Date.now() - parsed.updatedAt > DRAFT_TTL_MS) return emptyDraft();
+        if (parsed?.version !== 1) return browserDraft();
+        if (!parsed.updatedAt || Date.now() - parsed.updatedAt > DRAFT_TTL_MS) return browserDraft();
 
         const fresh = emptyDraft();
-        return {
+        const requestId = typeof parsed.requestId === "string" && REQUEST_ID_PATTERN.test(parsed.requestId)
+            ? parsed.requestId
+            : globalThis.crypto?.randomUUID?.() ?? null;
+        const restored: StartDraft = {
             ...fresh,
             ...parsed,
             version: 1,
+            requestId,
             step: clampCursor(parsed.step, 1, parsed.giveawayApplication === true ? GIVEAWAY_STEPS : TOTAL_STEPS, fresh.step),
             questionIndex: clampCursor(parsed.questionIndex, 0, INTAKE_QUESTIONS.length - 1, fresh.questionIndex),
             // Merge rather than replace so a field added to StartBasics later
@@ -197,8 +209,11 @@ export function loadDraft(): StartDraft {
                     ? { lat: parsed.coordinates.lat, lng: parsed.coordinates.lng }
                     : null,
         };
+        // Persist the ID on older drafts immediately so another tab can resume with it.
+        if (requestId && requestId !== parsed.requestId) saveDraft(restored);
+        return restored;
     } catch {
-        return emptyDraft();
+        return browserDraft();
     }
 }
 

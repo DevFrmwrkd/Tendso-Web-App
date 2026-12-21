@@ -523,7 +523,7 @@ function SubmissionReview() {
                     console.error("Audit log error (non-blocking):", auditErr);
                 }
             }
-            toast.success("Enhancing the photos", { description: "The optimised images will be available shortly." });
+            toast.success("Photo enhancement queued");
         } catch (error: unknown) {
             toast.error(error instanceof Error && error.message ? error.message : "Failed to trigger image enhancement");
         } finally {
@@ -1284,6 +1284,12 @@ function SubmissionReview() {
         ) : null;
 
     const campaignKey = normalizeCampaign(s.campaign);
+    const imageImport = s.studioImageImport;
+    const studioImportNotice = imageImport && imageImport.imported < imageImport.requested ? (
+        <p role="status" className="border-b border-r1-line bg-r1-fill-2 px-5 py-2 text-[13px] font-medium text-r1-gold-ink">
+            Studio imported {imageImport.imported} of {imageImport.requested} enhanced photos. Re-export the missing renders from Studio.
+        </p>
+    ) : null;
 
     return (
         <div className={`r1 flex h-dvh overflow-hidden ${adminTheme.shell}`}>
@@ -1320,7 +1326,7 @@ function SubmissionReview() {
                         websiteGenerated={websiteGenerated}
                         generatingWebsite={generatingWebsite}
                         aside={dockedAside}
-                        renderHeader={(tools) => (
+                        renderHeader={(tools) => (<>
                             <ReviewHeader
                                 businessName={s.businessName}
                                 status={status}
@@ -1342,7 +1348,8 @@ function SubmissionReview() {
                                 }
                                 moreItems={siteMoreItems(tools)}
                             />
-                        )}
+                            {studioImportNotice}
+                        </>)}
                     />
                 ) : (
                     <>
@@ -1361,6 +1368,7 @@ function SubmissionReview() {
                             }
                             moreItems={phase === "generating" ? undefined : pregenMoreItems()}
                         />
+                        {studioImportNotice}
                         {phase === "generating" ? (
                             <div className="flex min-h-0 flex-1 items-center justify-center bg-r1-paper p-6">
                                 <div className="t-empty" role="status">

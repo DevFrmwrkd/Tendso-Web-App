@@ -434,7 +434,10 @@ export function StartFlow() {
         const b = draft.basics;
         const trimmedOrUndefined = (v: string) => (v.trim() ? v.trim() : undefined);
         try {
+            // The request can reach Convex even if the browser loses the response.
+            if (!draft.giveawayApplication) saveDraft(startPosition(draft, "review"));
             const submissionId = await submitOwnerIntake({
+                requestId: draft.giveawayApplication ? undefined : (draft.requestId ?? undefined),
                 businessName: b.businessName.trim(),
                 businessType: b.businessType,
                 ownerName: b.ownerName.trim(),
@@ -487,7 +490,7 @@ export function StartFlow() {
             setSubmitting(false);
             router.replace("/start/thanks");
         } catch (error) {
-            // A Convex mutation that throws wrote nothing, so releasing the guard is safe.
+            // Keep the saved request ID for another attempt when the result is uncertain.
             submittedRef.current = false;
             setSubmitting(false);
             const message = messageFor(error);

@@ -1,7 +1,8 @@
 import { promises as fs } from 'fs'
 import path from 'path'
 import os from 'os'
-import { execSync } from 'child_process'
+import { execFile } from 'child_process'
+import { promisify } from 'util'
 import { defaultsFor, type WhyItem, type HowStep, type Testimonial, type FaqItem, type CredItem, type TrustData, type CtaBand } from './block-defaults'
 import { balanceInlineHtmlDeep } from './balance-inline-html'
 import { withCartoKey } from './carto'
@@ -948,9 +949,8 @@ async function copyDir(src: string, dest: string, skip: Set<string> = new Set())
 
 /**
  * Build an Astro site from extracted content and customizations.
- * Writes site-data.json, runs astro build, and returns the generated HTML.
- *
- * On Vercel (read-only filesystem), copies the template to /tmp/ and builds there.
+ * Each build gets its own source data, output, and caches so simultaneous
+ * requests cannot read another submission's HTML or photos.
  */
 export async function buildAstroSite(
     content: ExtractedContent,
@@ -959,91 +959,36 @@ export async function buildAstroSite(
 ): Promise<string> {
     const sourceDir = path.join(process.cwd(), 'astro-site-template')
 
-    // Detect read-only filesystem (Vercel) by checking if we can write to the source dir
-    const isReadOnly = await fs.writeFile(
-        path.join(sourceDir, '.write-test'), ''
-    ).then(() => {
-        fs.unlink(path.join(sourceDir, '.write-test')).catch(() => {})
-        return false
-    }).catch(() => true)
+    const astroDir = await fs.mkdtemp(path.join(os.tmpdir(), 'astro-build-'))
+    try {
+        await copyDir(sourceDir, astroDir, new Set(['node_modules', 'dist', '.astro', '.astro-cache', '.vite-cache']))
+        const dependencyLinkType = process.platform === 'win32' ? 'junction' : 'dir'
+        await fs.symlink(path.join(sourceDir, 'node_modules'), path.join(astroDir, 'node_modules'), dependencyLinkType)
 
-    let astroDir: string
-    if (isReadOnly) {
-        // Copy template source to /tmp/ (Vercel filesystem is read-only)
-        // Skip node_modules/dist/.astro — we symlink node_modules from the deployed copy
-        astroDir = path.join(os.tmpdir(), `astro-build-${Date.now()}`)
-        console.log(`[ASTRO] Read-only filesystem detected, building in ${astroDir}`)
-        await copyDir(sourceDir, astroDir, new Set(['node_modules', 'dist', '.astro']))
-        // Symlink to the subdirectory's own node_modules (deployed via outputFileTracingIncludes)
-        // This has astro + all transitive deps installed by the build script
-        const sourceNM = path.join(sourceDir, 'node_modules')
+        const siteData = await transformToAstroData(content, customizations, photos)
+        await fs.writeFile(path.join(astroDir, 'src', 'data', 'site-data.json'), JSON.stringify(siteData, null, 2), 'utf-8')
+        await fs.mkdir(path.join(astroDir, '.astro'), { recursive: true })
+
+        // Resolve Astro from the installed template package, with a private build root.
+        const workerScript = path.join(sourceDir, 'build-worker.mjs')
+        console.log(`[ASTRO] Building site from ${astroDir} via worker`)
         try {
-            await fs.symlink(sourceNM, path.join(astroDir, 'node_modules'), 'dir')
-            console.log(`[ASTRO] Symlinked node_modules → ${sourceNM}`)
-        } catch (e) {
-            console.warn(`[ASTRO] Symlink failed:`, e)
+            const { stdout } = await promisify(execFile)(process.execPath, [workerScript, astroDir], {
+                cwd: astroDir,
+                timeout: 180_000,
+                env: { ...process.env, NODE_ENV: 'production', ASTRO_TELEMETRY_DISABLED: '1' },
+            })
+            if (!stdout.includes('ASTRO_BUILD_SUCCESS')) throw new Error(stdout)
+        } catch (error) {
+            const detail = error as Error & { stderr?: string; stdout?: string }
+            throw new Error(`Astro build failed: ${detail.stderr || detail.stdout || detail.message}`)
         }
-    } else {
-        astroDir = sourceDir
+        const html = await fs.readFile(path.join(astroDir, 'dist', 'index.html'), 'utf-8')
+        console.log(`[ASTRO] Build complete: ${(html.length / 1024).toFixed(0)}KB HTML`)
+        return withCartoKey(html)
+    } finally {
+        await fs.rm(astroDir, { recursive: true, force: true }).catch(() => {})
     }
-
-    const dataPath = path.join(astroDir, 'src', 'data', 'site-data.json')
-    const outputPath = path.join(astroDir, 'dist', 'index.html')
-
-    // 1. Transform data to Astro format
-    const siteData = await transformToAstroData(content, customizations, photos)
-
-    // 2. Write site-data.json + ensure .astro cache dir exists
-    await fs.writeFile(dataPath, JSON.stringify(siteData, null, 2), 'utf-8')
-    await fs.mkdir(path.join(astroDir, '.astro'), { recursive: true })
-
-    // 3. Run astro build via worker script (child process with cwd = astroDir)
-    //    - Worker runs with cwd set to the build dir, so Astro's .astro/ cache resolves correctly
-    //    - astro-site-template has its own node_modules (installed during Vercel build step)
-    //    - outputFileTracingIncludes deploys them to /var/task/astro-site-template/node_modules/
-    //    - Symlinked into /tmp/ build dir so the worker's imports resolve
-    // Worker lives inside astro-site-template/ so it resolves astro from the subdirectory's
-    // own node_modules — not from the root (which doesn't have astro)
-    const workerScript = path.join(sourceDir, 'build-worker.mjs')
-    console.log(`[ASTRO] Building site from ${astroDir} via worker`)
-    try {
-        const output = execSync(`node "${workerScript}" "${astroDir}"`, {
-            cwd: astroDir,
-            stdio: 'pipe',
-            timeout: 60000,
-            env: {
-                ...process.env,
-                NODE_ENV: 'production',
-                // Astro telemetry tries to mkdir ~/.config/astro — Vercel sandbox has no writable home dir
-                HOME: os.tmpdir(),
-                ASTRO_TELEMETRY_DISABLED: '1',
-            },
-        })
-        const stdout = output.toString()
-        if (!stdout.includes('ASTRO_BUILD_SUCCESS')) {
-            throw new Error(stdout)
-        }
-    } catch (error: any) {
-        const stderr = error.stderr?.toString() || ''
-        const stdout = error.stdout?.toString() || ''
-        throw new Error(`Astro build failed: ${stderr || stdout || error.message}`)
-    }
-
-    // 4. Read output HTML
-    let html: string
-    try {
-        html = await fs.readFile(outputPath, 'utf-8')
-    } catch {
-        throw new Error('Astro build completed but output file not found at ' + outputPath)
-    }
-
-    // 5. Clean up temp directory if we created one
-    if (astroDir !== sourceDir) {
-        fs.rm(astroDir, { recursive: true, force: true }).catch(() => {})
-    }
-
-    console.log(`[ASTRO] Build complete: ${(html.length / 1024).toFixed(0)}KB HTML`)
-    return withCartoKey(html)
 }
 
 export { transformToAstroData, mapStyleToLetter }

@@ -8,6 +8,7 @@ import { BUSINESS_TYPES } from '../lib/prospectPrefill';
 import { BLOCKED_TLDS } from './lib/hostinger';
 import { INTAKE_QUESTIONS, buildNarrativeFromQa, meetsAnswerMinimum } from '../lib/narrativeFromQa';
 import type { IntakeQuestion, QaPair } from '../lib/narrativeFromQa';
+import { normalizeEmail } from '../lib/ownerClaim';
 import { assertGiveawayIdentityAvailable, GIVEAWAY_CLOSED_MESSAGE, normalizeGiveawayEmail, normalizeGiveawayPhone, readGiveaway } from './lib/giveaway';
 import { resolveAffiliateOffer } from './lib/affiliateOffer';
 import { ensureSubmissionOwnerLink } from './owners';
@@ -16,9 +17,8 @@ import { ensureSubmissionOwnerLink } from './owners';
  * Owner-supplied intake — the /start funnel's single write.
  *
  * A business owner fills in their own details, types the 8-question interview
- * and uploads photos; the row lands in the existing /admin queue at
- * status:'submitted' and the admin does exactly what they do today. The human
- * removed from the pipeline is the field CREATOR, not the admin.
+ * and uploads photos. The row lands in the existing /admin review queue at
+ * status:'submitted' while a first private draft is prepared in the background.
  *
  * WHY THIS MUTATION IS PUBLIC, AND MUST STAY PUBLIC. The obvious instinct is to
  * make it an internalMutation and front it with a Next route holding the secret.
@@ -82,6 +82,7 @@ const MAX_PHOTOS = 10;
  *  because that module runs a setInterval at import time for its rate limiter,
  *  which has no business executing inside the Convex runtime. */
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+const REQUEST_ID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
 /**
  * The business-type allowlist — the same table the /start <select> renders,
@@ -500,12 +501,27 @@ export const submitOwnerIntake = mutation({
         source: v.optional(v.string()),
         giveawayApplication: v.optional(v.boolean()),
         giveawayPosterPhoto: v.optional(v.string()),
+        requestId: v.optional(v.string()),
     },
     handler: async (ctx, args) => {
         // Check availability inside this transaction, never trust the public
         // query the owner saw before completing the form.
         const giveaway = args.giveawayApplication === true ? await readGiveaway(ctx) : null;
         if (giveaway && !giveaway.open) reject(GIVEAWAY_CLOSED_MESSAGE);
+
+        const ownerEmail = requireText(args.ownerEmail, 'Email address', MAX_OWNER_EMAIL);
+        if (!EMAIL_PATTERN.test(ownerEmail)) reject('That email address does not look right.');
+        let ownerIntakeRequestKey: string | undefined;
+        if (!giveaway && args.requestId !== undefined) {
+            if (!REQUEST_ID_PATTERN.test(args.requestId)) reject('That submission reference is invalid.');
+            ownerIntakeRequestKey = `${args.requestId.toLowerCase()}:${normalizeEmail(ownerEmail)}`;
+            // Convex tracks this indexed read and retries if a parallel submission inserts the same key.
+            const existing = await ctx.db.query('submissions')
+                .withIndex('by_owner_intake_request_key', (q) => q.eq('ownerIntakeRequestKey', ownerIntakeRequestKey))
+                .first();
+            if (existing) return existing._id;
+        }
+
         // ---- 1. Revalidate everything. The client is a stranger. ----------
         const businessName = requireText(args.businessName, 'Business name', MAX_BUSINESS_NAME);
         const businessType = requireText(args.businessType, 'Business type', MAX_BUSINESS_TYPE);
@@ -520,8 +536,6 @@ export const submitOwnerIntake = mutation({
         const address = requireText(args.address, 'Address', MAX_ADDRESS);
         const city = requireText(args.city, 'City', MAX_CITY);
 
-        const ownerEmail = requireText(args.ownerEmail, 'Email address', MAX_OWNER_EMAIL);
-        if (!EMAIL_PATTERN.test(ownerEmail)) reject('That email address does not look right.');
         if (giveaway) {
             if (!/^\d{10}$/.test(normalizeGiveawayPhone(ownerPhone))) reject('Please enter a valid Philippine phone number.');
             assertGiveawayIdentityAvailable(giveaway.applications, { ownerPhone, ownerEmail });
@@ -703,7 +717,11 @@ export const submitOwnerIntake = mutation({
             // real figure at the moment the domain is genuinely charged.
             airtableSyncStatus: giveaway ? 'pending_review' : 'pending_push',
             contentSource: 'owner_intake',
-            ...(!giveaway ? { publishPolicy: 'pay_then_publish' as const } : {}),
+            ownerIntakeRequestKey,
+            ...(!giveaway ? {
+                publishPolicy: 'pay_then_publish' as const,
+                studioDraft: { status: 'waiting' as const, attempt: 0 },
+            } : {}),
         });
         if (!giveaway) {
             const saved = await ctx.db.get(submissionId);
@@ -757,13 +775,11 @@ export const submitOwnerIntake = mutation({
         // shares this one document, so the counter would serialize concurrent
         // intakes behind a write conflict on a number nobody reads.
 
-        // ---- 8. Tendso Studio image render. -------------------------------
+        // ---- 8. Prepare the draft. ---------------------------------------
         // Same call submissions.ts:681-683 makes. THIS IS THE ONE PLACE ON THE
         // OWNER PATH THAT SPENDS MONEY WITHOUT A HUMAN IN FRONT OF IT — a
-        // stranger's form submission triggers a paid render. It fires anyway
-        // because the scope rule is "the admin does the same work as today", and
-        // an admin who forgets the Enhance Images button ships raw phone photos,
-        // which is the product's most visible quality axis.
+        // stranger's form submission triggers copy and photo preparation for
+        // the first private site draft.
         //
         // What makes that affordable is step 4: this line cannot run more often
         // than the throttle lets a submission through, so the worst case is a
@@ -786,11 +802,8 @@ export const submitOwnerIntake = mutation({
         }
 
         // ---- 9. "We've got it." -------------------------------------------
-        // Closes the silence between this moment and the payment email, which
-        // cannot fire until the admin has reviewed, generated, picked a
-        // template, approved and published. Scheduled rather than awaited, so a
-        // Resend outage can never fail the submission the owner just spent ten
-        // minutes on — the action swallows its own errors on top of that.
+        // Confirms receipt while the first draft is prepared. The scheduled
+        // action handles its own errors, so a Resend outage cannot fail a submission.
         await ctx.scheduler.runAfter(0, internal.ownerIntake.sendIntakeReceivedEmailAction, {
             submissionId,
         });

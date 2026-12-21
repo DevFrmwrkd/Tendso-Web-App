@@ -7,6 +7,11 @@ type GiveawayReviewSource = 'otr' | 'admin';
 
 /** A rejected capture cannot be finished later by its old automatic build. */
 export async function cancelRejectedSubmissionBuilds(ctx: MutationCtx, submissionId: Id<'submissions'>) {
+    const submission = await ctx.db.get(submissionId);
+    const studioDraft = submission?.studioDraft;
+    if (studioDraft && ['waiting', 'queued', 'building'].includes(studioDraft.status)) {
+        await ctx.db.patch(submissionId, { studioDraft: { status: 'skipped', attempt: studioDraft.attempt } });
+    }
     const running = await ctx.db.query('aiPipelineRuns')
         .withIndex('by_submission', q => q.eq('submissionId', submissionId))
         .filter(q => q.eq(q.field('status'), 'running')).collect();

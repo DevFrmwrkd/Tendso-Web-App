@@ -250,6 +250,7 @@ export default defineSchema({
         // Airtable sync
         airtableRecordId: v.optional(v.string()),
         airtableSyncStatus: v.optional(v.string()),
+        studioImageImport: v.optional(v.object({ requested: v.number(), imported: v.number() })),
 
         // ==================== CUSTOM DOMAIN ====================
         // Pricing tier chosen at submission time
@@ -318,6 +319,14 @@ export default defineSchema({
         // 'owner_intake' is the only value, and it must never change, because
         // queries and the /admin "Owner-submitted" badge filter on the literal.
         contentSource: v.optional(v.string()),
+        // The browser draft's random request ID, scoped to the original checkout email.
+        ownerIntakeRequestKey: v.optional(v.string()),
+        studioDraft: v.optional(v.object({
+            status: v.union(v.literal('waiting'), v.literal('queued'), v.literal('building'),
+                v.literal('ready'), v.literal('failed'), v.literal('skipped')),
+            attempt: v.number(),
+            inputFingerprint: v.optional(v.string()),
+        })),
         // Snapshotted on new field-agent captures; absence keeps legacy publication behavior.
         publishPolicy: v.optional(v.union(v.literal('publish_first'), v.literal('pay_then_publish'))),
         // Giveaway evidence is separate from photos: each photos index is a
@@ -452,6 +461,7 @@ export default defineSchema({
         .index('by_creator_status', ['creatorId', 'status'])
         .index('by_city', ['city'])
         .index('by_giveaway', ['giveawayApplication'])
+        .index('by_owner_intake_request_key', ['ownerIntakeRequestKey'])
         .index('by_domainStatus', ['domainStatus']),
 
     // Generated websites - technical/deployment data + content (mobile branch merged websiteContent fields here)
