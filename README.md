@@ -8,6 +8,7 @@ deployment; mobile consumes its public API and has a separate EAS release proces
 
 ## Development
 
+
 Install from the repository root with Node.js 22 LTS and npm:
 
 ```sh
