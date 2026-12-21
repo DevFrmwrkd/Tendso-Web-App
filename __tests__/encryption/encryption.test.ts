@@ -53,8 +53,10 @@ describe('encryption (AES-256-GCM via Web Crypto)', () => {
 
         it('fails to decrypt tampered ciphertext (GCM auth tag)', async () => {
             const enc = await encryptSecret('secret-key-1234567890', SECRET);
-            // Flip a character in the ciphertext body
-            const tampered = enc.slice(0, -2) + (enc.endsWith('A') ? 'B' : 'A') + enc.slice(-1);
+            const [format, version, iv, encodedBody] = enc.split(':');
+            const body = Buffer.from(encodedBody, 'base64url');
+            body[body.length - 1] ^= 1;
+            const tampered = [format, version, iv, body.toString('base64url')].join(':');
             await expect(decryptSecret(tampered, SECRET)).rejects.toBeDefined();
         });
 

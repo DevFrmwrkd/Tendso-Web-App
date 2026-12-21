@@ -66,8 +66,7 @@
         "run",
         "test:convex",
         "--",
-        "--maxWorkers=1",
-        "--minWorkers=1"
+        "--maxWorkers=1"
       ]
     },
     {

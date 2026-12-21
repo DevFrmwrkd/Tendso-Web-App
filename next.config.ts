@@ -13,6 +13,11 @@ const ASTRO_BUILD_FILES = [
 ];
 
 const nextConfig: NextConfig = {
+  // The repository maintains its own agent instructions and requires a clean checkout.
+  agentRules: false,
+  experimental: {
+    agentUpgrade: false,
+  },
   staticPageGenerationTimeout: 120,
   env: {
     // Surface the R2 public URL to the browser so components can resolve R2
