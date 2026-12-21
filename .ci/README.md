@@ -32,7 +32,7 @@ The verifier removes inherited Git routing variables and blanks credential-like 
 - Web lint with reviewed existing-error baseline: `node .ci/check-lint-baseline.mjs`
 - Baseline behavior tests: `node --test .ci/lint-baseline-cases.mjs`
 - Web unit tests: `npm run test:unit -- --runInBand`
-- Convex unit tests: `npm run test:convex -- --maxWorkers=1 --minWorkers=1`
+- Convex unit tests: `npm run test:convex -- --maxWorkers=1`
 - Mobile TypeScript: `npm run mobile:typecheck`
 - Mobile unit tests: `npm run mobile:test -- --runInBand`
 - Mobile local bundles: `node .ci/build-mobile.mjs` (runs the unchanged `npm run mobile:bundle` chain)
