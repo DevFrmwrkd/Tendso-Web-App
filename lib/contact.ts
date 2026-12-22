@@ -10,4 +10,4 @@ export const OPERATOR = "VONAS, OPC";
  * NEXT_PUBLIC_DISCORD_INVITE_URL overrides it in any environment; the default
  * is the live server.
  */
-export const DISCORD_INVITE_URL = process.env.NEXT_PUBLIC_DISCORD_INVITE_URL || "https://discord.gg/Dxjt9HV5B";
+export const DISCORD_INVITE_URL = process.env.NEXT_PUBLIC_DISCORD_INVITE_URL || "https://discord.gg/6aCPKr4Kkw";
