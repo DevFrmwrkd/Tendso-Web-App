@@ -34,10 +34,12 @@ export function copyEmail(): void {
 
 const CHANNELS = [
     { key: "email", label: "Email", value: SUPPORT_EMAIL, href: `mailto:${SUPPORT_EMAIL}`, copy: SUPPORT_EMAIL, copied: "Email address copied", copyLabel: "Copy email address" },
-    { key: "discord", label: "Discord", value: DISCORD_DISPLAY, href: DISCORD_INVITE_URL, copy: DISCORD_INVITE_URL, copied: "Discord invite copied", copyLabel: "Copy Discord invite" },
-] as const;
+    ...(DISCORD_INVITE_URL
+        ? [{ key: "discord", label: "Discord", value: DISCORD_DISPLAY, href: DISCORD_INVITE_URL, copy: DISCORD_INVITE_URL, copied: "Discord invite copied", copyLabel: "Copy Discord invite" }]
+        : []),
+];
 
-/** Email and Discord, each with Copy. Also the AI answer's way out when it cannot answer. */
+/** Email and (when an invite is configured) Discord, each with Copy. Also the AI answer's way out when it cannot answer. */
 export function ContactRows({ className }: { className?: string }) {
     return (
         <div className={cx("flex flex-col", className)}>

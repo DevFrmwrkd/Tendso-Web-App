@@ -70,7 +70,18 @@ window.TD = {
 
   // links (PLACEHOLDERS until real store listings exist)
   links: { appStore: '#app-store', googlePlay: '#google-play', joinAgent: '#join-agent', joinCreator: '#join-creator' },
+
+  // the one copy of the Discord invite in the mock (the real site reads NEXT_PUBLIC_DISCORD_INVITE_URL)
+  discordInvite: 'https://discord.gg/6aCPKr4Kkw',
 };
+
+// Fill every [data-discord] element. Pages load this file at the end of <body>, before their own scripts.
+document.querySelectorAll('[data-discord]').forEach((el) => {
+  const invite = window.TD.discordInvite;
+  if (el.dataset.discord === 'copy') { el.dataset.copy = invite; return; }
+  el.href = invite;
+  if (el.dataset.discord === 'link-text') el.textContent = invite.replace('https://', '');
+});
 
 /* ---- Guided capture (Theo, 2026-10-21) -----------------------------------------------------------
    The interview: 10 super-simple questions, one at a time, then an open "anything else".
