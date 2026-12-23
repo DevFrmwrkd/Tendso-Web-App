@@ -365,7 +365,7 @@ function AppAndDiscord() {
 
     return (
         <section id="app" aria-labelledby="fc-app-title" className={BAND}>
-            <div className={cx(WRAP, "grid gap-4 md:grid-cols-2")}>
+            <div className={cx(WRAP, "grid gap-4", DISCORD_INVITE_URL && "md:grid-cols-2")}>
                 <Card className="flex flex-col gap-3 p-6">
                     <div className="flex items-start justify-between gap-6">
                         <div className="flex min-w-0 flex-col gap-3">
@@ -407,16 +407,18 @@ function AppAndDiscord() {
                     )}
                 </Card>
 
-                <Card className="flex flex-col gap-3 p-6">
-                    <h2 className="t-h2">{t("r1.forCreators.discord.title")}</h2>
-                    <p className="t-body">{t("r1.forCreators.discord.body")}</p>
-                    <div className="flex flex-wrap gap-2 pt-1">
-                        <ButtonLink href={DISCORD_INVITE_URL} target="_blank" rel="noreferrer">
-                            <Icon icon={Users} />
-                            {t("r1.forCreators.discord.open")}
-                        </ButtonLink>
-                    </div>
-                </Card>
+                {DISCORD_INVITE_URL && (
+                    <Card className="flex flex-col gap-3 p-6">
+                        <h2 className="t-h2">{t("r1.forCreators.discord.title")}</h2>
+                        <p className="t-body">{t("r1.forCreators.discord.body")}</p>
+                        <div className="flex flex-wrap gap-2 pt-1">
+                            <ButtonLink href={DISCORD_INVITE_URL} target="_blank" rel="noreferrer">
+                                <Icon icon={Users} />
+                                {t("r1.forCreators.discord.open")}
+                            </ButtonLink>
+                        </div>
+                    </Card>
+                )}
             </div>
         </section>
     );
