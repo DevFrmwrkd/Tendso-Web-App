@@ -22,7 +22,9 @@ export function createClerkTokenCache(storage: SecureTokenStorage) {
         // SecureStore can be temporarily unavailable. A current token still wins.
       }
       const latestToken = tokens.get(key);
-      return latestToken === undefined ? savedToken : latestToken;
+      if (latestToken !== undefined) return latestToken;
+      if (savedToken !== null) tokens.set(key, savedToken);
+      return savedToken;
     },
     saveToken(key: string, value: string) {
       // Clerk needs this token on its next request even if secure persistence fails.

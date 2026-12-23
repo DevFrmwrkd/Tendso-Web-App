@@ -111,6 +111,7 @@ it('lets the user retry an expired signup attempt with the original form values'
   fireEvent.press(screen.getByText('Get started'));
 
   expect(await screen.findByLabelText('Verification Code')).toBeTruthy();
+  expect(screen.queryByText('Your signup session expired. Tap Get started to try again.')).toBeNull();
   expect(mockSignUp.create).toHaveBeenCalledTimes(2);
   expect(mockSignUp.create).toHaveBeenNthCalledWith(2, {
     firstName: 'Juan', lastName: 'Cruz', emailAddress: identity.email, password: 'example-password',
