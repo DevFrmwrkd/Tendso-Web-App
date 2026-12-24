@@ -52,6 +52,19 @@ export function studioDraftProblem(s: Pick<SubmissionDoc, "studioDraft" | "airta
     return null;
 }
 
+/** What the admin still has to do before the owner hears about a Studio first draft, or null. */
+export function studioDraftSendNotice(
+    s: Pick<SubmissionDoc, "studioDraft" | "status" | "previewHeldAt" | "previewReadyAt" | "previewEmailSentAt" | "ownerApprovedAt">,
+    published: boolean,
+): string | null {
+    if (published || s.status === "rejected") return null;
+    if (s.previewHeldAt) return "The first draft is ready for you to check. The owner hasn’t been told and can’t see it until you send the private preview.";
+    if (s.studioDraft?.status === "ready" && s.previewReadyAt && !s.previewEmailSentAt && !s.ownerApprovedAt) {
+        return "The owner can open the preview, but the email didn’t send. Send the private preview again.";
+    }
+    return null;
+}
+
 // ── The owner's typed answers ─────────────────────────────────────────────
 
 export type QaPair = { q: string; a: string };
@@ -180,9 +193,11 @@ export function clientEmailsFor(s: SubmissionDoc): ClientEmail[] {
     }
 
     if (publishPolicyFor(s) === 'pay_then_publish' && !['paid', 'completed'].includes(status)) {
-        if (!s.previewReadyAt) return [];
+        // Opening a Studio draft and emailing it are separate steps, and the row records the email.
+        if (!s.previewReadyAt || (s.studioDraft?.status === 'ready' && !s.previewEmailSentAt)) return [];
         return [{ type: 'approval', label: 'Private website preview',
             description: 'The owner signs in to check the private preview, approve it and pay before the website becomes public.',
+            sentAt: s.previewEmailSentAt,
             sendEndpoint: '/api/send-website-email' }];
     }
 

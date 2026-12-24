@@ -184,6 +184,9 @@ and `previewReadyAt`.
    - emails the owner the first time ("Your site is ready to check");
    - schedules `publishIfReady`, which publishes if the owner already paid
      (for example, a rebuild after a change).
+   - does none of these while `previewHeldAt` is set. An automatic Studio first
+     draft from `/start` stays hidden from the owner until an admin sends the
+     private preview (`studioDraft.claimPreviewSend`).
 4. For a rebuild (after a change request or a font/colour change), call
    `internal.buildProgress.restart({ submissionId })`. It sets the steps back
    to `pending` and keeps the last preview, then reports the steps again.

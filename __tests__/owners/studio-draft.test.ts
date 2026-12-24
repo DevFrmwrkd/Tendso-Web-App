@@ -196,6 +196,10 @@ describe('the first Studio draft from owner web intake', { timeout: 15_000 }, ()
         expect(builds).toHaveLength(1);
         expect(buildStatuses).toEqual([200]);
         expect(new Headers(builds[0][1]?.headers).get('X-Internal-Secret')).toBe(builderSecret);
+        expect(await owner.query(api.ownerApp.getBuild, { submissionId })).toMatchObject({ phase: 'building', previewReadyAt: null });
+        expect(await owner.query(api.ownerApp.getPreview, { submissionId })).toMatchObject({ ready: false, htmlUrl: null });
+        const house = t.withIdentity({ subject: 'house', email: 'house@example.test' });
+        expect(await house.mutation(api.studioDraft.claimPreviewSend, { submissionId })).toMatchObject({ send: true });
         expect(await owner.query(api.ownerApp.getBuild, { submissionId })).toMatchObject({ phase: 'ready_to_check', doneCount: 4 });
         const preview = await owner.query(api.ownerApp.getPreview, { submissionId });
         expect(preview).toMatchObject({ ready: true, isLive: false, htmlUrl: expect.any(String) });
@@ -453,7 +457,7 @@ describe('the first Studio draft from owner web intake', { timeout: 15_000 }, ()
         expect(outboundFetch).not.toHaveBeenCalled();
     });
 
-    it('claims one build for duplicate callbacks and exposes the finished draft only through the private preview', async () => {
+    it('claims one build for duplicate callbacks and holds the finished draft until an admin sends the private preview', async () => {
         const { t, owner, admin, submissionId, buildAttempt, callback, begin, storeHtml, readWebsite, readSubmission, scheduled } = await setup();
         expect(await owner.query(api.ownerApp.getBuild, { submissionId })).toMatchObject({ phase: 'building', previewReadyAt: null });
 
@@ -475,7 +479,9 @@ describe('the first Studio draft from owner web intake', { timeout: 15_000 }, ()
             ...buildAttempt, ...builtWebsite, htmlStorageId,
         });
         expect(await finish()).toBe(true);
-        expect(await readSubmission()).toMatchObject({ status: 'submitted', studioDraft: { status: 'ready', attempt: 1 } });
+        expect(await readSubmission()).toMatchObject({ status: 'submitted', studioDraft: { status: 'ready', attempt: 1 }, previewHeldAt: expect.any(Number) });
+        expect(await owner.query(api.ownerApp.getPreview, { submissionId })).toMatchObject({ ready: false, htmlUrl: null });
+        expect(await admin.mutation(api.studioDraft.claimPreviewSend, { submissionId })).toMatchObject({ send: true });
         expect(await owner.query(api.ownerApp.getBuild, { submissionId })).toMatchObject({ phase: 'ready_to_check', doneCount: 4 });
         expect(await owner.query(api.ownerApp.getPreview, { submissionId })).toMatchObject({ ready: true, isLive: false, htmlUrl: expect.any(String) });
         await expect(t.withIdentity({ subject: 'unrelated-owner' }).query(api.ownerApp.getPreview, { submissionId })).rejects.toThrow();
@@ -498,8 +504,8 @@ describe('the first Studio draft from owner web intake', { timeout: 15_000 }, ()
         expect(await t.run(async ctx => (await ctx.storage.get(htmlStorageId))?.text())).toBe('<html>Automatic Studio draft</html>');
         const jobs = await scheduled();
         expect(jobs.filter(job => job.name === 'studioDraft:build')).toHaveLength(1);
-        expect(jobs.filter(job => job.name === 'ownerEmails:send'
-            && (job.args[0] as { kind?: string }).kind === 'preview_ready')).toHaveLength(1);
+        // The admin's send button emails the owner; nothing is queued automatically.
+        expect(jobs.filter(job => job.name === 'ownerEmails:send')).toEqual([]);
         expect(jobs.filter(job => job.name === 'generatedWebsites:deleteBlob')
             .map(job => (job.args[0] as { storageId: string }).storageId)).toEqual([photoIds[1]]);
     });

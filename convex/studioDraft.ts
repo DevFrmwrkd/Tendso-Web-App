@@ -1,9 +1,11 @@
 import { v, type ObjectType } from 'convex/values';
 import { internal } from './_generated/api';
 import type { Doc, Id } from './_generated/dataModel';
-import { internalAction, internalMutation, type MutationCtx } from './_generated/server';
+import { internalAction, internalMutation, mutation, type MutationCtx } from './_generated/server';
 import { upsertGeneratedWebsiteRow } from './generatedWebsites';
+import { requireAdmin } from './lib/auth';
 import { publishPolicyFor } from './lib/ownerApp';
+import { ensureSubmissionOwnerLink } from './owners';
 import { upsertWebsiteContentRow, websiteContentFieldValidators } from './websiteContent';
 import { studioDraftContent, studioDraftFingerprint } from '../lib/studioDraftContent';
 
@@ -13,6 +15,9 @@ const RETRY_DELAY_MS = 30_000;
 // Each build input gets one automatic retry. New photos restart that allowance,
 // so this caps the total across restarts: no retry starts past this attempt.
 const MAX_RETRY_ATTEMPT = 6;
+// A second send this soon is a double click or another admin, not a resend. It
+// also frees the claim if the server died before it could report a failure.
+const SEND_CLAIM_MS = 60_000;
 
 async function firstDraftWebsite(ctx: MutationCtx, sub: Doc<'submissions'>) {
     if (sub.contentSource !== 'owner_intake' || publishPolicyFor(sub) !== 'pay_then_publish'
@@ -70,6 +75,8 @@ export const finish = internalMutation({
         if (sub?.studioDraft?.status === 'building' && sub.studioDraft.attempt === args.attempt) {
             const website = await firstDraftWebsite(ctx, sub);
             if (website && await studioDraftFingerprint(sub, website) === sub.studioDraft.inputFingerprint) {
+                // Held before the save, which would otherwise tell the owner the preview is ready.
+                await ctx.db.patch(sub._id, { previewHeldAt: Date.now(), studioDraft: { status: 'ready', attempt: args.attempt } });
                 const websiteId = await upsertGeneratedWebsiteRow(ctx, {
                     submissionId: args.submissionId,
                     htmlStorageId: args.htmlStorageId,
@@ -79,7 +86,6 @@ export const finish = internalMutation({
                     status: 'draft',
                 });
                 await upsertWebsiteContentRow(ctx, { websiteId, ...args.websiteContent });
-                await ctx.db.patch(sub._id, { studioDraft: { status: 'ready', attempt: args.attempt } });
                 return true;
             }
             await ctx.db.patch(sub._id, { studioDraft: { status: 'skipped', attempt: args.attempt } });
@@ -109,6 +115,62 @@ export const fail = internalMutation({
             return;
         }
         await ctx.db.patch(submissionId, { studioDraft: { status: 'failed', attempt } });
+    },
+});
+
+/**
+ * An admin is sending the private preview. For a Studio first draft this opens
+ * it to the owner, then claims the one email that /api/send-website-email sends
+ * next. Opening first means the emailed link always works. Other sites are
+ * already open and pass straight through.
+ */
+export const claimPreviewSend = mutation({
+    args: { submissionId: v.id('submissions') },
+    handler: async (ctx, args): Promise<{ send: true; claimedAt: number | null } | { send: false; reason: string }> => {
+        const { identity } = await requireAdmin(ctx);
+        const sub = await ctx.db.get(args.submissionId);
+        if (!sub) throw new Error('Submission not found');
+        if (sub.studioDraft?.status !== 'ready' || publishPolicyFor(sub) !== 'pay_then_publish') return { send: true, claimedAt: null };
+        if (sub.status === 'rejected') return { send: false, reason: 'This submission was rejected. Reopen the review before sending the preview.' };
+        const website = await ctx.db.query('generatedWebsites')
+            .withIndex('by_submissionId', q => q.eq('submissionId', sub._id)).first();
+        if (!website || !(website.htmlStorageId || website.htmlContent?.trim())) {
+            return { send: false, reason: 'Build the private preview before inviting the owner.' };
+        }
+        const now = Date.now();
+        if (sub.previewEmailSentAt && now - sub.previewEmailSentAt < SEND_CLAIM_MS) {
+            return { send: false, reason: 'This preview email was just sent. Wait a minute before sending it again.' };
+        }
+
+        // On every send: a failed email is often a wrong address the admin has since corrected.
+        await ensureSubmissionOwnerLink(ctx, sub);
+        await ctx.db.patch(sub._id, { previewEmailSentAt: now });
+        if (sub.previewHeldAt) {
+            const done = { status: 'done', updatedAt: now, finishedAt: now };
+            await ctx.db.patch(sub._id, { previewHeldAt: undefined, previewReadyAt: now, buildSteps: {
+                reading_interview: done, writing_pages: done, polishing_photos: done, building_site: done,
+            } });
+            await ctx.scheduler.runAfter(0, internal.ownerInbox.captureSiteUpdates, { submissionId: sub._id });
+            await ctx.db.insert('auditLogs', {
+                adminId: identity.subject,
+                action: 'manual_override',
+                targetType: 'submission',
+                targetId: sub._id,
+                metadata: { businessName: sub.businessName, reason: 'Checked the Studio first draft and opened the private preview to the owner.' },
+                timestamp: now,
+            });
+        }
+        return { send: true, claimedAt: now };
+    },
+});
+
+/** The email failed: let the admin retry now. The preview stays open to the owner. */
+export const previewSendFailed = mutation({
+    args: { submissionId: v.id('submissions'), claimedAt: v.number() },
+    handler: async (ctx, args): Promise<void> => {
+        await requireAdmin(ctx);
+        const sub = await ctx.db.get(args.submissionId);
+        if (sub?.previewEmailSentAt === args.claimedAt) await ctx.db.patch(sub._id, { previewEmailSentAt: undefined });
     },
 });
 

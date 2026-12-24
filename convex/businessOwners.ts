@@ -9,6 +9,7 @@ import {
     claimTokenExpiry,
     emailMatchesSubmission,
 } from '../lib/ownerClaim';
+import { previewHeld } from './lib/ownerApp';
 
 /**
  * Business Owner Portal — identity, claim flow, and ownership-gated content edits.
@@ -134,7 +135,8 @@ export const getMyWebsiteContent = query({
             .query('generatedWebsites')
             .withIndex('by_submissionId', (q) => q.eq('submissionId', args.submissionId))
             .first();
-        if (!website) return null;
+        const submission = await ctx.db.get(args.submissionId);
+        if (!website || !submission || previewHeld(submission, website)) return null;
         return await ctx.db
             .query('websiteContent')
             .withIndex('by_websiteId', (q) => q.eq('websiteId', website._id))
@@ -331,7 +333,8 @@ export const updateMyWebsiteContent = mutation({
             .query('generatedWebsites')
             .withIndex('by_submissionId', (q) => q.eq('submissionId', args.submissionId))
             .first();
-        if (!website) throw new Error('Website not found');
+        const submission = await ctx.db.get(args.submissionId);
+        if (!website || !submission || previewHeld(submission, website)) throw new Error('Website not found');
         const content = await ctx.db
             .query('websiteContent')
             .withIndex('by_websiteId', (q) => q.eq('websiteId', website._id))

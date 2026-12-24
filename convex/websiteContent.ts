@@ -1,7 +1,7 @@
 import { v, type ObjectType } from 'convex/values';
 import { mutation, query, type MutationCtx } from './_generated/server';
 import { requireAdmin } from './lib/auth';
-import { canReadPrivateSubmission } from './lib/submissionAccess';
+import { canReadPrivateWebsite } from './lib/submissionAccess';
 
 // ==================== QUERIES ====================
 
@@ -12,7 +12,7 @@ export const getByWebsiteId = query({
     args: { websiteId: v.id('generatedWebsites'), internalSecret: v.optional(v.string()) },
     handler: async (ctx, args) => {
         const website = await ctx.db.get(args.websiteId);
-        if (!website || !await canReadPrivateSubmission(ctx, await ctx.db.get(website.submissionId), args.internalSecret)) return null;
+        if (!website || !await canReadPrivateWebsite(ctx, await ctx.db.get(website.submissionId), website, args.internalSecret)) return null;
         return await ctx.db
             .query('websiteContent')
             .withIndex('by_websiteId', (q) => q.eq('websiteId', args.websiteId))
@@ -26,14 +26,13 @@ export const getByWebsiteId = query({
 export const getBySubmissionId = query({
     args: { submissionId: v.id('submissions'), internalSecret: v.optional(v.string()) },
     handler: async (ctx, args) => {
-        if (!await canReadPrivateSubmission(ctx, await ctx.db.get(args.submissionId), args.internalSecret)) return null;
         // First find the generatedWebsite
         const website = await ctx.db
             .query('generatedWebsites')
             .withIndex('by_submissionId', (q) => q.eq('submissionId', args.submissionId))
             .first();
 
-        if (!website) return null;
+        if (!website || !await canReadPrivateWebsite(ctx, await ctx.db.get(args.submissionId), website, args.internalSecret)) return null;
 
         // Then get the content
         return await ctx.db
@@ -50,7 +49,9 @@ export const getBySubmissionId = query({
 export const getDirectBySubmissionId = query({
     args: { submissionId: v.id('submissions'), internalSecret: v.optional(v.string()) },
     handler: async (ctx, args) => {
-        if (!await canReadPrivateSubmission(ctx, await ctx.db.get(args.submissionId), args.internalSecret)) return null;
+        const website = await ctx.db.query('generatedWebsites')
+            .withIndex('by_submissionId', (q) => q.eq('submissionId', args.submissionId)).first();
+        if (!await canReadPrivateWebsite(ctx, await ctx.db.get(args.submissionId), website, args.internalSecret)) return null;
         return await ctx.db
             .query('websiteContent')
             .withIndex('by_submissionId', (q) => q.eq('submissionId', args.submissionId))

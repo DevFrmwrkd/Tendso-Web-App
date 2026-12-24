@@ -23,7 +23,8 @@ import { aiPipelineEnabled } from '../lib/aiPipeline/config';
  *   3. Before reporting building_site 'done', write the built site the usual
  *      way (generatedWebsites row with htmlStorageId, status 'draft'). That
  *      'done' sets previewReadyAt (the owner sees "Ready to check") and, if the
- *      owner already paid, publishes.
+ *      owner already paid, publishes. A Studio first draft waiting for an admin
+ *      check (previewHeldAt) only records the step; the admin's send releases it.
  */
 
 const step = v.union(
@@ -73,7 +74,7 @@ async function setStepImpl(
 
     const patch: Record<string, unknown> = { buildSteps: steps };
     if (!s.buildStartedAt && args.status !== 'pending') patch.buildStartedAt = now;
-    const finished = args.step === 'building_site' && args.status === 'done';
+    const finished = args.step === 'building_site' && args.status === 'done' && !s.previewHeldAt;
     if (finished) patch.previewReadyAt = now;
     await ctx.db.patch(args.submissionId, patch);
     if (finished) await ctx.scheduler.runAfter(0, internal.ownerInbox.captureSiteUpdates, { submissionId: args.submissionId });

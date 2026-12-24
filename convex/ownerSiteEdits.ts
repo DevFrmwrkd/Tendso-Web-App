@@ -15,6 +15,7 @@ import { cleanOwnerDraft, OwnerDraftError } from '../lib/ownerSiteEdits';
 import { verifyOwnerBuild } from '../lib/ownerBuildProof';
 import { needsCloudflareWorker } from '../lib/publish-target';
 import { ownerAppPublishBlockReason } from './lib/ownerAuth';
+import { previewHeld } from './lib/ownerApp';
 
 /**
  * Historical owner editor storage. Website changes are now handled through
@@ -69,7 +70,7 @@ async function requireOwnedSite(ctx: DbCtx, submissionId: Id<'submissions'>, cle
         .query('generatedWebsites')
         .withIndex('by_submissionId', (q) => q.eq('submissionId', submissionId))
         .first();
-    if (!website) throw new ConvexError('Your website is not built yet.');
+    if (!website || previewHeld(submission, website)) throw new ConvexError('Your website is not built yet.');
     if (access === 'write') throw new ConvexError(CHANGES_BY_REQUEST);
     return { owner, submission, website };
 }
