@@ -69,17 +69,24 @@ export function publishPolicyFor(s: Pick<Doc<'submissions'>, 'contentSource' | '
     return s.publishPolicy ?? (isOwnerApp(s) ? 'pay_then_publish' : 'publish_first');
 }
 
-/** A Studio first draft no admin has sent yet. A published site is public, so nothing is left to hold. */
+/**
+ * A Studio first draft no admin has sent yet. Studio's copy and photos are saved
+ * before the build that sets `previewHeldAt`, and stay if that build fails or is
+ * skipped, so they are held until a site exists. A site an admin builds by hand
+ * is not held. A published site is public, so nothing is left to hold.
+ */
 export function previewHeld(
-    s: Pick<Doc<'submissions'>, 'previewHeldAt'>,
-    website: Pick<Doc<'generatedWebsites'>, 'status'> | null | undefined,
+    s: Pick<Doc<'submissions'>, 'previewHeldAt' | 'previewReadyAt' | 'studioDraft'>,
+    website: Pick<Doc<'generatedWebsites'>, 'status' | 'htmlContent' | 'htmlStorageId'> | null | undefined,
 ): boolean {
-    return !!s.previewHeldAt && website?.status !== 'published';
+    if (website?.status === 'published') return false;
+    const built = !!(website?.htmlStorageId || website?.htmlContent?.trim());
+    return !!s.previewHeldAt || (!!s.studioDraft && !s.previewReadyAt && !built);
 }
 
 /** Agent builds may arrive through Studio without the owner-interview progress callback. */
 export function previewReadyFor(
-    s: Pick<Doc<'submissions'>, 'contentSource' | 'publishPolicy' | 'previewReadyAt' | 'previewHeldAt' | 'buildSteps'>,
+    s: Pick<Doc<'submissions'>, 'contentSource' | 'publishPolicy' | 'previewReadyAt' | 'previewHeldAt' | 'studioDraft' | 'buildSteps'>,
     website: Pick<Doc<'generatedWebsites'>, 'status' | 'htmlContent' | 'htmlStorageId'> | null | undefined,
 ): boolean {
     if (previewHeld(s, website)) return false;
@@ -119,7 +126,7 @@ export type OwnerPhase =
     | 'publishing' | 'live' | 'offline' | 'in_review' | 'rejected';
 
 export function computeOwnerPhase(
-    s: Pick<Doc<'submissions'>, 'status' | 'contentSource' | 'publishPolicy' | 'previewReadyAt' | 'previewHeldAt' | 'ownerApprovedAt' | 'depositPaidAt' | 'paidInFullAt' | 'buildSteps'>,
+    s: Pick<Doc<'submissions'>, 'status' | 'contentSource' | 'publishPolicy' | 'previewReadyAt' | 'previewHeldAt' | 'studioDraft' | 'ownerApprovedAt' | 'depositPaidAt' | 'paidInFullAt' | 'buildSteps'>,
     website: Pick<Doc<'generatedWebsites'>, 'status' | 'offlineAt' | 'htmlContent' | 'htmlStorageId'> | null | undefined,
     openChangeRequests: number,
 ): OwnerPhase {

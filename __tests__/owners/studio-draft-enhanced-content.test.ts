@@ -1,5 +1,5 @@
 import { convexTest } from 'convex-test';
-import { expect, it } from 'vitest';
+import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { api, internal } from '../../convex/_generated/api';
 import schema from '../../convex/schema';
 
@@ -8,10 +8,14 @@ const modules = {
     './airtable.ts': () => import('../../convex/airtable'),
     './generatedWebsites.ts': () => import('../../convex/generatedWebsites'),
     './hyperagent.ts': () => import('../../convex/hyperagent'),
+    './ownerInbox.ts': () => import('../../convex/ownerInbox'),
     './studioDraft.ts': () => import('../../convex/studioDraft'),
     './submissions.ts': () => import('../../convex/submissions'),
 };
 const copy = { heroHeadline: 'SECRET HEADLINE', aboutDescription: 'SECRET ABOUT', services: [{ name: 'Haircut', description: 'Cut' }] };
+
+beforeEach(() => { vi.useFakeTimers(); });
+afterEach(() => { vi.useRealTimers(); });
 
 async function held() {
     const t = convexTest(schema, modules);
@@ -64,9 +68,11 @@ it('an admin still reads it', async () => {
     const admin = t.withIdentity({ subject: 'admin', email: 'admin@example.test', emailVerified: true });
     expect((await admin.query(api.airtable.getEnhancedContent, { submissionId }))?.heroHeadline).toBe('SECRET HEADLINE');
 });
-it('the owner reads it once the hold is cleared; signed-out still cannot', async () => {
+it('the owner reads it once an admin sends the preview; signed-out still cannot', async () => {
     const { t, owner, submissionId } = await held();
-    await t.run(ctx => ctx.db.patch(submissionId, { previewHeldAt: undefined }));
+    const admin = t.withIdentity({ subject: 'admin', email: 'admin@example.test', emailVerified: true });
+    expect((await admin.mutation(api.studioDraft.claimPreviewSend, { submissionId })).send).toBe(true);
+    await t.finishAllScheduledFunctions(vi.runAllTimers);
     expect((await owner.query(api.airtable.getEnhancedContent, { submissionId }))?.heroHeadline).toBe('SECRET HEADLINE');
     expect(await t.query(api.airtable.getEnhancedContent, { submissionId })).toBeNull();
 });
