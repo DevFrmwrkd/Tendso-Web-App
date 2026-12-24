@@ -231,7 +231,9 @@ const __og = layout.ogImage || layout.favicon || '';
       -webkit-font-smoothing: antialiased; overflow-x: hidden;
     }
     html[data-page="BK"] img { max-width: 100%; display: block; }
-    html[data-page="BK"] a { color: inherit; text-decoration: none; }
+    /* :where(a), not a bare `a`: a bare one outranks the :where(.btn--*) colours
+       below, so link buttons lose their label colour. */
+    html[data-page="BK"] :where(a) { color: inherit; text-decoration: none; }
     html[data-page="BK"] ::selection { background: var(--accent); color: var(--on-accent); }
     /* text-transform is DECLARED, not defaulted. A property a template never
        states is a property another template's is:global block can reach — and

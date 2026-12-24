@@ -119,6 +119,24 @@ export const fail = internalMutation({
 });
 
 /**
+ * Ops only: `npx convex run studioDraft:retryFailed '{"submissionId":"..."}'`.
+ * Builds a failed first draft once more after its cause is fixed. `retryUsed`
+ * keeps it to one build. The result is held for an admin like any first draft.
+ */
+export const retryFailed = internalMutation({
+    args: { submissionId: v.id('submissions') },
+    handler: async (ctx, { submissionId }): Promise<{ attempt: number }> => {
+        const sub = await ctx.db.get(submissionId);
+        if (sub?.studioDraft?.status !== 'failed') throw new Error('This submission has no failed first draft');
+        if (!await firstDraftWebsite(ctx, sub)) throw new Error('This submission can no longer use an automatic first draft');
+        const attempt = sub.studioDraft.attempt + 1;
+        await ctx.db.patch(submissionId, { studioDraft: { status: 'queued', attempt, retryUsed: true } });
+        await ctx.scheduler.runAfter(0, internal.studioDraft.build, { submissionId, attempt });
+        return { attempt };
+    },
+});
+
+/**
  * An admin is sending the private preview. For a Studio first draft this opens
  * it to the owner, then claims the one email that /api/send-website-email sends
  * next. Opening first means the emailed link always works. Other sites are
