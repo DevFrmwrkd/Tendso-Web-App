@@ -61,7 +61,10 @@ export function safeLink(value: string): string {
 /** Sanitize every string in a content tree. Never mutates the input. */
 export function sanitizeCopyDeep<T>(value: T, key = ''): T {
     if (typeof value === 'string') {
-        return sanitizeCopy(LINK_KEY.test(key) ? safeLink(value) : value) as T
+        // Links are checked last: dropping a tag can join the text around it
+        // into a scheme that was not there before.
+        const copy = sanitizeCopy(value)
+        return (LINK_KEY.test(key) ? safeLink(copy) : copy) as T
     }
     if (Array.isArray(value)) return value.map((item) => sanitizeCopyDeep(item, key)) as T
     if (value && typeof value === 'object') {

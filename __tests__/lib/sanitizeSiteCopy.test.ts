@@ -75,6 +75,20 @@ describe('the built page data', () => {
     });
 });
 
+describe('links that only become script once tags are dropped', () => {
+    it.each(['<x/>javascript:alert(1)', '<a></a>javascript&#58;alert(1)', 'java<x></x>script:alert(1)', 'java<wbr>script:alert(1)'])(
+        'drops %j', async (href) => {
+            const data = await build({
+                business_name: 'Kuya',
+                location: { lat: 14.55, lng: 121.02 },
+                navbar_links: [{ label: 'Bad', href }],
+                hero: { cta1: { text: 'Bad', href } },
+                footer: { social_links: [{ platform: 'Bad', url: href }] },
+            });
+            expect([data.layout.navLinks[0].href, data.content.hero.cta1.href, data.layout.socialLinks[0].url]).toEqual(['', '', '']);
+        });
+});
+
 describe('sanitizeCopy', () => {
     it.each([
         'Tom & Jerry', 'R&amp;D', 'We open at 9 < 10 minutes away', 'I <3 this', '5 < 6 > 4', '&lt;img onerror=x&gt;',
