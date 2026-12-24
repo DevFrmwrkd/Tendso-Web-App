@@ -980,7 +980,13 @@ export async function buildAstroSite(
             const { stdout } = await promisify(execFile)(process.execPath, [workerScript, astroDir], {
                 cwd: astroDir,
                 timeout: 180_000,
-                env: { ...process.env, NODE_ENV: 'production', ASTRO_TELEMETRY_DISABLED: '1' },
+                env: {
+                    ...process.env,
+                    NODE_ENV: 'production',
+                    // Vercel's home folder is not writable; Astro and its tools may create ~/.config there.
+                    HOME: os.tmpdir(),
+                    ASTRO_TELEMETRY_DISABLED: '1',
+                },
             })
             if (!stdout.includes('ASTRO_BUILD_SUCCESS')) throw new Error(stdout)
         } catch (error) {
