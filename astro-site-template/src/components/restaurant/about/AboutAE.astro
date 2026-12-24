@@ -14,6 +14,8 @@ const about = content.about || {};
 const tag = about.tag || '';
 const headline = about.headline || '';
 const paragraphs: string[] = Array.isArray(about.paragraphs) ? about.paragraphs : (about.body ? [about.body] : []);
+// Studio first drafts carry the whole story in about.lead, with no paragraphs.
+const lead = paragraphs.length ? '' : (about.lead || '');
 const image = about.image || (Array.isArray(about.images) && about.images[0]) || '';
 const imageCaption = about.imageCaption || '';
 const quote = about.quote || '';
@@ -31,7 +33,7 @@ const signature = about.signature || '';
 // sets about.headline to `About ${name}` for every named business, so including
 // it makes this gate always-true and the section renders a heading over nothing —
 // the same reason about.tag is excluded. The gate must require real BODY content.
-const hasAbout = Boolean(image || quote || signature) || paragraphs.length > 0;
+const hasAbout = Boolean(image || quote || signature || lead) || paragraphs.length > 0;
 ---
 {hasAbout && (
 <section class="about-sect">
@@ -39,6 +41,7 @@ const hasAbout = Boolean(image || quote || signature) || paragraphs.length > 0;
     <div class="about-copy reveal">
       {tag && <p class="kick" data-field="about.tag">{tag}</p>}
       {headline && <h2 class="about-h" data-field="about.headline" set:html={headline}></h2>}
+      {lead && <p class="about-p" data-field="about.lead" set:html={lead}></p>}
       {paragraphs.map((p: string, i: number) => (
         <p class="about-p" data-field={`about.paragraphs.${i}`} set:html={p}></p>
       ))}
