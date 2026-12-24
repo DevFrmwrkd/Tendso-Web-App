@@ -112,9 +112,11 @@ export function AboutPage() {
                             <h2 className="cr-h2">Work the street with us.</h2>
                             <div className="cr-end-cta">
                                 <Button href="/for-field-agents">For field agents</Button>
-                                <Button variant="ghost" className="ab-btn-dark" href={DISCORD_INVITE_URL} target="_blank" rel="noopener noreferrer">
-                                    Join the Discord
-                                </Button>
+                                {DISCORD_INVITE_URL && (
+                                    <Button variant="ghost" className="ab-btn-dark" href={DISCORD_INVITE_URL} target="_blank" rel="noopener noreferrer">
+                                        Join the Discord
+                                    </Button>
+                                )}
                             </div>
                         </PaTile>
                         <PaTile className="ab-join-tile ab-join-photo" data-reveal="" style={rev(1)}>

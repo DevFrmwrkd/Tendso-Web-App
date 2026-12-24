@@ -9,6 +9,7 @@ import { View, ActivityIndicator, Text, TouchableOpacity, ScrollView } from 'rea
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { NetworkProvider } from './NetworkProvider';
 import { MobileAccountProvider } from '../hooks/useMobileAccount';
+import { createClerkTokenCache } from '../lib/clerkTokenCache';
 
 let NetInfoModule: any = null;
 try {
@@ -29,30 +30,7 @@ if (!CLERK_PUBLISHABLE_KEY) {
 
 const convex = new ConvexReactClient(CONVEX_URL);
 
-// Token cache for Clerk using SecureStore
-const tokenCache = {
-  async getToken(key: string) {
-    try {
-      return await SecureStore.getItemAsync(key);
-    } catch (err) {
-      return null;
-    }
-  },
-  async saveToken(key: string, value: string) {
-    try {
-      await SecureStore.setItemAsync(key, value);
-    } catch (err) {
-      console.error('Failed to save token:', err);
-    }
-  },
-  async clearToken(key: string) {
-    try {
-      await SecureStore.deleteItemAsync(key);
-    } catch (err) {
-      console.error('Failed to clear token:', err);
-    }
-  },
-};
+const tokenCache = createClerkTokenCache(SecureStore);
 
 // ─────────────────────────────────────────────────────────────────────────────
 // AppErrorBoundary

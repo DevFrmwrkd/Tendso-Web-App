@@ -1,0 +1,1452 @@
+{
+ "capturedAt": "2026-12-23",
+ "categories": [
+  {
+   "description": "How Tendso works, from the first visit to a live website.",
+   "hue": "clay",
+   "icon": "rocket",
+   "order": 1,
+   "slug": "getting-started",
+   "title": "Getting Started",
+   "workspace": "help"
+  },
+  {
+   "description": "What a website costs and how you pay — only after you approve.",
+   "hue": "sage",
+   "icon": "card",
+   "order": 2,
+   "slug": "pricing-payment",
+   "title": "Pricing & Payment",
+   "workspace": "help"
+  },
+  {
+   "description": "Reviewing, approving, and updating your live page.",
+   "hue": "plum",
+   "icon": "book",
+   "order": 3,
+   "slug": "your-website",
+   "title": "Your Website",
+   "workspace": "help"
+  },
+  {
+   "description": "Use your own .com instead of a free Tendso address.",
+   "hue": "indigo",
+   "icon": "globe",
+   "order": 4,
+   "slug": "domains",
+   "title": "Custom Domains",
+   "workspace": "help"
+  },
+  {
+   "description": "Your data, your guarantees, and how to reach a human.",
+   "hue": "slate",
+   "icon": "shield",
+   "order": 5,
+   "slug": "trust-support",
+   "title": "Trust & Support",
+   "workspace": "help"
+  }
+ ],
+ "articles": [
+  {
+   "author": "admin (Q&A)",
+   "body": [
+    {
+     "t": "p",
+     "text": "Closed na ang new free applications. Kasama sa bilang ang applications na under review, kahit hindi pa tapos ang websites. Kung successful na ang submission mo, safe ang held slot habang nire-review ito. Mag-e-email kami pagkatapos ng review. Kung nagsara bago ka naka-submit, mananatili ang form draft mo, pero wala itong held slot. Tingnan ang giveaway page para sa live availability. Puwede ka pa ring kumuha ng regular website sa https://www.tendso.com/start sa halagang ₱4,999. Full price ito. Hindi discount code ang giveaway. Hindi bababa ang price dahil naalala ng browser ang giveaway visit."
+    }
+   ],
+   "createdAt": 1791525668901,
+   "keywords": [
+    "giveaway",
+    "closed",
+    "sold out",
+    "slots",
+    "4999",
+    "full price",
+    "no discount",
+    "ubos"
+   ],
+   "popular": false,
+   "readMin": 1,
+   "slug": "qa-ano-ang-mangyayari-kapag-ubos-na-ang-100-giveaway-slots-4l5x",
+   "source": "qa",
+   "status": "published",
+   "summary": "Closed na ang new applications kapag puno na ang slots. Safe ang held applications. ₱4,999 ang regular website.",
+   "title": "Ano ang mangyayari kapag ubos na ang 100 giveaway slots?",
+   "updatedAt": 1791525744122,
+   "workspace": "help",
+   "categorySlug": "getting-started"
+  },
+  {
+   "author": "admin (Q&A)",
+   "body": [
+    {
+     "t": "p",
+     "text": "New free applications close. Applications under review count toward the 100 slots, even before their websites are finished. If you already submitted successfully, your held slot stays safe while we review it. We will email you after review. If the giveaway closes before you submit, your form draft is kept, but it does not hold a slot. Check the giveaway page for live availability. You can still get a regular website for ₱4,999 at https://www.tendso.com/start. That is full price. The giveaway is not a discount code. A remembered giveaway visit does not lower the price."
+    }
+   ],
+   "createdAt": 1791525668901,
+   "keywords": [
+    "giveaway",
+    "closed",
+    "sold out",
+    "slots",
+    "4999",
+    "full price",
+    "no discount",
+    "ubos"
+   ],
+   "popular": false,
+   "readMin": 1,
+   "slug": "qa-what-happens-when-all-100-giveaway-slots-are-taken-4l5x",
+   "source": "qa",
+   "status": "published",
+   "summary": "New applications close when all slots are taken. Existing held applications stay safe. A regular website costs ₱4,999.",
+   "title": "What happens when all 100 giveaway slots are taken?",
+   "updatedAt": 1791525703321,
+   "workspace": "help",
+   "categorySlug": "getting-started"
+  },
+  {
+   "author": "admin (Q&A)",
+   "body": [
+    {
+     "t": "p",
+     "text": "₱0 ang giveaway website mo. Kasama ang business website, Tendso web address at hosting na may SSL. Free ang hosting, walang fixed end date. Walang monthly hosting fee. Kasama ang free edits sa unang taon mula launch. Para sa edits ang one-year limit, hindi sa hosting. Hindi kasama ang custom domain gaya ng yourshop.com. Walang babayaran para sa eligible giveaway website."
+    }
+   ],
+   "createdAt": 1791525549441,
+   "keywords": [
+    "giveaway",
+    "included",
+    "free hosting",
+    "Tendso address",
+    "custom domain",
+    "edits",
+    "kasama"
+   ],
+   "popular": false,
+   "readMin": 1,
+   "slug": "qa-ano-ang-kasama-sa-free-giveaway-website-at-hanggang-kailan-free-ang-hosting-20zl",
+   "source": "qa",
+   "status": "published",
+   "summary": "Kasama ang Tendso web address at hosting. Hindi kasama ang custom domain.",
+   "title": "Ano ang kasama sa free giveaway website, at hanggang kailan free ang hosting?",
+   "updatedAt": 1791525655681,
+   "workspace": "help",
+   "categorySlug": "getting-started"
+  },
+  {
+   "author": "admin (Q&A)",
+   "body": [
+    {
+     "t": "p",
+     "text": "Your giveaway website costs ₱0. It includes your business website, a Tendso web address and hosting with SSL. Hosting is free with no fixed end date. There is no monthly hosting fee. Free edits are included for the first year after launch. That one-year limit applies to edits, not hosting. A custom domain, such as yourshop.com, is not included. There is nothing to pay for the eligible giveaway website."
+    }
+   ],
+   "createdAt": 1791525549441,
+   "keywords": [
+    "giveaway",
+    "included",
+    "free hosting",
+    "Tendso address",
+    "custom domain",
+    "edits",
+    "kasama"
+   ],
+   "popular": false,
+   "readMin": 1,
+   "slug": "qa-what-does-the-free-giveaway-website-include-and-how-long-is-hosting-free-20zl",
+   "source": "qa",
+   "status": "published",
+   "summary": "The website includes a Tendso web address and hosting. Custom domains are excluded.",
+   "title": "What does the free giveaway website include, and how long is hosting free?",
+   "updatedAt": 1791525625481,
+   "workspace": "help",
+   "categorySlug": "getting-started"
+  },
+  {
+   "author": "admin (Q&A)",
+   "body": [
+    {
+     "t": "p",
+     "text": "Kapag successful ang submission, held ang slot habang chine-check namin ang business details at poster photo. Mag-e-email kami para kumpirmahing natanggap ito. Target namin ang application review sa loob ng 48–72 hours. Review target ito, hindi deadline ng finished website. Kapag approved, gagawin namin ang free website at i-e-email ang link kapag ready na. Kapag rejected, i-e-email namin ang reason at mare-release ang slot. Puwedeng ayusin at mag-apply ulit habang may slots pa."
+    }
+   ],
+   "createdAt": 1791525471698,
+   "keywords": [
+    "giveaway",
+    "received",
+    "held slot",
+    "review",
+    "email",
+    "48–72 hours",
+    "rejected",
+    "reapply"
+   ],
+   "popular": false,
+   "readMin": 1,
+   "slug": "qa-ano-ang-mangyayari-pagkatapos-mag-apply-sa-giveaway-at-gaano-katagal-0d02",
+   "source": "qa",
+   "status": "published",
+   "summary": "Held ang slot habang nire-review ang application. Target ng team ang review sa loob ng 48–72 hours.",
+   "title": "Ano ang mangyayari pagkatapos mag-apply sa giveaway, at gaano katagal?",
+   "updatedAt": 1791525535651,
+   "workspace": "help",
+   "categorySlug": "getting-started"
+  },
+  {
+   "author": "admin (Q&A)",
+   "body": [
+    {
+     "t": "p",
+     "text": "A successful submission holds your slot while we review your business details and poster photo. We email you to confirm receipt. We aim to review your application within 48–72 hours. That is a review target, not a promise that your website will be finished by then. If approved, we build your free website and email the link when it is ready. If rejected, we email the reason and release the slot. You may fix the issue and apply again while slots remain."
+    }
+   ],
+   "createdAt": 1791525471698,
+   "keywords": [
+    "giveaway",
+    "received",
+    "held slot",
+    "review",
+    "email",
+    "48–72 hours",
+    "rejected",
+    "reapply"
+   ],
+   "popular": false,
+   "readMin": 1,
+   "slug": "qa-what-happens-after-i-apply-for-the-giveaway-and-how-long-does-it-take-0d02",
+   "source": "qa",
+   "status": "published",
+   "summary": "Your submission holds a slot during review. The team aims to review applications within 48–72 hours.",
+   "title": "What happens after I apply for the giveaway, and how long does it take?",
+   "updatedAt": 1791525503184,
+   "workspace": "help",
+   "categorySlug": "getting-started"
+  },
+  {
+   "author": "admin (Q&A)",
+   "body": [
+    {
+     "t": "p",
+     "text": "Pumunta sa https://www.tendso.com/100-pages-giveaway at tap Apply habang open pa. Ilagay ang business details. Sagutin ang questions. I-upload ang website photos at poster photo. I-check ang details at submit. Dapat Free ang price. Tendso web address ang kasama, walang custom-domain option. Walang kailangang account o app. Held lang ang slot kapag successful ang submission. Hindi nagre-reserve ng slot ang pagbukas ng form o pag-save ng draft."
+    }
+   ],
+   "createdAt": 1791525407552,
+   "keywords": [
+    "giveaway",
+    "apply",
+    "application",
+    "start",
+    "free",
+    "submit",
+    "mag-apply"
+   ],
+   "popular": false,
+   "readMin": 1,
+   "slug": "qa-paano-mag-apply-para-sa-free-giveaway-website-yzi8",
+   "source": "qa",
+   "status": "published",
+   "summary": "Gamitin ang Apply sa giveaway page. Held lang ang slot kapag successful ang submission.",
+   "title": "Paano mag-apply para sa free giveaway website?",
+   "updatedAt": 1791525461023,
+   "workspace": "help",
+   "categorySlug": "getting-started"
+  },
+  {
+   "author": "admin (Q&A)",
+   "body": [
+    {
+     "t": "p",
+     "text": "Visit https://www.tendso.com/100-pages-giveaway and tap Apply while applications are open. Enter your business details. Answer the questions. Upload your website photos and your poster photo. Check your details and submit. The price should say Free. The giveaway uses a Tendso web address, with no custom-domain option. You do not need an account or an app. Your slot is held only when submission succeeds. Opening the form or saving a draft does not reserve a slot."
+    }
+   ],
+   "createdAt": 1791525407552,
+   "keywords": [
+    "giveaway",
+    "apply",
+    "application",
+    "start",
+    "free",
+    "submit",
+    "mag-apply"
+   ],
+   "popular": false,
+   "readMin": 1,
+   "slug": "qa-how-do-i-apply-for-a-free-giveaway-website-yzi8",
+   "source": "qa",
+   "status": "published",
+   "summary": "Use Apply on the giveaway page. Your slot is held only after submission succeeds.",
+   "title": "How do I apply for a free giveaway website?",
+   "updatedAt": 1791525437948,
+   "workspace": "help",
+   "categorySlug": "getting-started"
+  },
+  {
+   "author": "admin (Q&A)",
+   "body": [
+    {
+     "t": "p",
+     "text": "Show the poster hanging on your wall. Include your storefront or business sign in the same shot. Make sure the poster and the shop are easy to see. Upload a JPG or PNG file up to 10 MB. A photo of the poster file alone is not enough. This photo is for checking your application. It will not appear on your website. Upload your website photos separately."
+    }
+   ],
+   "createdAt": 1791525261028,
+   "keywords": [
+    "giveaway",
+    "poster photo",
+    "wall",
+    "storefront",
+    "sign",
+    "JPG",
+    "PNG",
+    "litrato"
+   ],
+   "popular": false,
+   "readMin": 1,
+   "slug": "qa-what-should-my-giveaway-poster-photo-show-vug4",
+   "source": "qa",
+   "status": "published",
+   "summary": "Show the poster on your wall, with your storefront or business sign in the same photo.",
+   "title": "What should my giveaway poster photo show?",
+   "updatedAt": 1791525394449,
+   "workspace": "help",
+   "categorySlug": "getting-started"
+  },
+  {
+   "author": "admin (Q&A)",
+   "body": [
+    {
+     "t": "p",
+     "text": "Ipakita ang poster na nakasabit sa wall. Isama ang storefront o business sign sa parehong shot. Dapat malinaw na makita ang poster at ang shop. JPG o PNG ang file, hanggang 10 MB. Hindi sapat ang photo ng poster file lang. Para sa application review ang photo na ito. Hindi ito ilalagay sa website mo. Hiwalay ang upload ng website photos."
+    }
+   ],
+   "createdAt": 1791525261028,
+   "keywords": [
+    "giveaway",
+    "poster photo",
+    "wall",
+    "storefront",
+    "sign",
+    "JPG",
+    "PNG",
+    "litrato"
+   ],
+   "popular": false,
+   "readMin": 1,
+   "slug": "qa-ano-ang-dapat-makita-sa-giveaway-poster-photo-vug4",
+   "source": "qa",
+   "status": "published",
+   "summary": "Ipakita ang poster sa wall, kasama ang storefront o business sign sa parehong photo.",
+   "title": "Ano ang dapat makita sa giveaway poster photo?",
+   "updatedAt": 1791525373334,
+   "workspace": "help",
+   "categorySlug": "getting-started"
+  },
+  {
+   "author": "admin (Q&A)",
+   "body": [
+    {
+     "t": "p",
+     "text": "Download the poster from https://www.tendso.com/100-pages-giveaway. The current PDF is A4 portrait, or 210 × 297 mm. You can take the PDF to any print shop and ask for A4 printing. Ask the shop how much printing costs. Hang the poster where customers can see it. Then take the required photo before applying."
+    }
+   ],
+   "createdAt": 1791521141140,
+   "keywords": [
+    "giveaway",
+    "poster",
+    "download",
+    "print shop",
+    "A4",
+    "size",
+    "sukat"
+   ],
+   "popular": false,
+   "readMin": 1,
+   "slug": "qa-where-can-i-print-the-giveaway-poster-and-what-size-is-it-fjis",
+   "source": "qa",
+   "status": "published",
+   "summary": "Download the poster PDF and take it to any print shop. The current file is A4 portrait.",
+   "title": "Where can I print the giveaway poster, and what size is it?",
+   "updatedAt": 1791525242619,
+   "workspace": "help",
+   "categorySlug": "getting-started"
+  },
+  {
+   "author": "admin (Q&A)",
+   "body": [
+    {
+     "t": "p",
+     "text": "I-download ang poster sa https://www.tendso.com/100-pages-giveaway. A4 portrait ang current PDF, o 210 × 297 mm. Puwede sa kahit anong print shop. Ipakita ang PDF at humiling ng A4 print. Tanungin ang shop kung magkano ang printing. Isabit ang poster kung saan makikita ng customers. Kunan ito ng photo bago mag-apply."
+    }
+   ],
+   "createdAt": 1791521141140,
+   "keywords": [
+    "giveaway",
+    "poster",
+    "download",
+    "print shop",
+    "A4",
+    "size",
+    "sukat"
+   ],
+   "popular": false,
+   "readMin": 1,
+   "slug": "qa-saan-puwedeng-ipa-print-ang-giveaway-poster-at-ano-ang-sukat-fjis",
+   "source": "qa",
+   "status": "published",
+   "summary": "I-download ang poster PDF at dalhin sa kahit anong print shop. A4 portrait ang current file.",
+   "title": "Saan puwedeng ipa-print ang giveaway poster, at ano ang sukat?",
+   "updatedAt": 1791525191428,
+   "workspace": "help",
+   "categorySlug": "getting-started"
+  },
+  {
+   "author": "admin (Q&A)",
+   "body": [
+    {
+     "t": "p",
+     "text": "Any walk-in business where customers can see the poster can apply. Solo owners, studios and teams are welcome. Hang the Tendso poster in your shop and submit the required photo. The first 100 eligible applicants get a free website, while slots remain. Only one active application is allowed for the same phone number or email. If an earlier application was rejected, you may fix it and apply again while applications are open."
+    }
+   ],
+   "createdAt": 1791521070775,
+   "keywords": [
+    "giveaway",
+    "free website",
+    "eligibility",
+    "walk-in",
+    "shop owner",
+    "kwalipikado"
+   ],
+   "popular": false,
+   "readMin": 1,
+   "slug": "qa-who-qualifies-for-the-100-free-websites-giveaway-e187",
+   "source": "qa",
+   "status": "published",
+   "summary": "Walk-in businesses can join while slots remain. Solo owners, studios and teams are welcome.",
+   "title": "Who qualifies for the 100 free websites giveaway?",
+   "updatedAt": 1791525150808,
+   "workspace": "help",
+   "categorySlug": "getting-started"
+  },
+  {
+   "author": "admin (Q&A)",
+   "body": [
+    {
+     "t": "p",
+     "text": "Puwede ang anumang walk-in business kung makikita ng customers ang poster sa shop. Welcome ang solo owner, studio o team. Isabit ang Tendso poster at isumite ang required photo. Para sa unang 100 eligible applicants ang free website, habang may slots pa. Isang active application lang sa parehong phone number o email. Kung rejected ang nauna, puwedeng ayusin at mag-apply ulit habang open pa."
+    }
+   ],
+   "createdAt": 1791521070775,
+   "keywords": [
+    "giveaway",
+    "free website",
+    "eligibility",
+    "walk-in",
+    "shop owner",
+    "kwalipikado"
+   ],
+   "popular": false,
+   "readMin": 1,
+   "slug": "qa-sino-ang-puwedeng-sumali-sa-100-free-websites-giveaway-e187",
+   "source": "qa",
+   "status": "published",
+   "summary": "Puwede ang walk-in businesses habang may slots pa. Welcome ang solo owners, studios at teams.",
+   "title": "Sino ang puwedeng sumali sa 100 free websites giveaway?",
+   "updatedAt": 1791525115121,
+   "workspace": "help",
+   "categorySlug": "getting-started"
+  },
+  {
+   "author": "admin (trained)",
+   "body": [
+    {
+     "t": "p",
+     "text": "You keep 50% of every sale — the same rate whether you record a video or an audio interview. The more a business pays for their website, the more you earn."
+    },
+    {
+     "t": "h2",
+     "text": "What you earn per sale"
+    },
+    {
+     "items": [
+      "₱999 (the lowest price): you earn ₱500.",
+      "₱2,500: you earn ₱1,250.",
+      "₱4,999 (full price): you earn ₱2,500."
+     ],
+     "t": "ul"
+    },
+    {
+     "kind": "info",
+     "t": "callout",
+     "text": "From your first submission, the price slider on the Review screen starts at the full ₱4,999. Slide it down to give the owner a discount, as low as ₱999. Your earnings scale with the price you set."
+    },
+    {
+     "t": "h2",
+     "text": "Earn more with referrals"
+    },
+    {
+     "t": "p",
+     "text": "You also earn a ₱1,000 bonus when a creator you referred gets their first submission paid. Share your referral code from your Wallet page to start earning these."
+    },
+    {
+     "t": "h2",
+     "text": "When you get paid"
+    },
+    {
+     "t": "p",
+     "text": "You're paid when the business pays — not when the site is approved. Once the payment clears, your 50% commission lands in your wallet balance immediately, and you can withdraw it to your Wise account from the Wallet section."
+    }
+   ],
+   "createdAt": 1784747048090,
+   "keywords": [],
+   "popular": false,
+   "readMin": 1,
+   "slug": "qa-how-much-do-i-earn-b7ve",
+   "source": "qa",
+   "status": "published",
+   "summary": "You keep 50% of every sale — ₱2,500 at the full ₱4,999 price, down to ₱500 if you discount to ₱999, plus a ₱1,000 bonus for every creator you refer.",
+   "title": "How much do I earn",
+   "updatedAt": 1791283123635,
+   "workspace": "help",
+   "categorySlug": "getting-started"
+  },
+  {
+   "author": "Tendso Team",
+   "body": [
+    {
+     "t": "p",
+     "text": "Tendso websites are built from a single short visit. A certified creator comes to your business with a phone and a checklist. You do not need to prepare anything or stop working — the interview is designed to fit around a normal day."
+    },
+    {
+     "t": "h2",
+     "text": "What the creator does"
+    },
+    {
+     "items": [
+      "Asks a handful of plain questions about what you do, who you serve, and what makes your place worth visiting.",
+      "Records the conversation so nothing is lost — the words become your website copy.",
+      "Photographs your space, your products, and you or your team at work."
+     ],
+     "t": "ol"
+    },
+    {
+     "kind": "note",
+     "t": "callout",
+     "text": "You never have to write anything. The thinking ends at the interview — the creator and our system handle the rest."
+    },
+    {
+     "t": "h2",
+     "text": "What happens next"
+    },
+    {
+     "t": "p",
+     "text": "Within 48 hours your draft website is ready to review. You look it over, ask for any changes, and only pay once you are happy with it."
+    }
+   ],
+   "createdAt": 1783410793374,
+   "keywords": [
+    "interview",
+    "visit",
+    "how it works",
+    "getting started",
+    "creator",
+    "photos",
+    "shop"
+   ],
+   "popular": true,
+   "readMin": 3,
+   "slug": "what-happens-in-the-interview",
+   "status": "published",
+   "summary": "A creator visits your shop, asks a few questions, and photographs your work. You keep working — the website forms around what they capture.",
+   "title": "What happens in the 30-minute interview?",
+   "updatedAt": 1786509434797,
+   "workspace": "help",
+   "categorySlug": "getting-started"
+  },
+  {
+   "author": "Tendso Team",
+   "body": [
+    {
+     "t": "p",
+     "text": "A Tendso website is a one-time payment of ₱999. That includes the interview, the photography, the writing, and a fully built, live website hosted for you."
+    },
+    {
+     "t": "h2",
+     "text": "What's included"
+    },
+    {
+     "items": [
+      "A creator visit and 30-minute interview.",
+      "Professional photos of your business.",
+      "A written, designed, mobile-ready website.",
+      "A free Tendso web address and hosting.",
+      "Free edits for the first year — you ask, we make the change."
+     ],
+     "t": "ul"
+    },
+    {
+     "t": "h2",
+     "text": "Optional add-ons"
+    },
+    {
+     "t": "p",
+     "text": "If you want your own domain name (for example yourshop.com instead of a free Tendso address), that is a flat ₱500 add-on, bringing the total to ₱1,499."
+    },
+    {
+     "kind": "note",
+     "t": "callout",
+     "text": "There is no monthly subscription. You pay once, and the website is yours."
+    },
+    {
+     "t": "h2",
+     "text": "When do I pay?"
+    },
+    {
+     "t": "p",
+     "text": "Only after you have seen the finished website and approved it. If you do not approve, you do not pay."
+    }
+   ],
+   "createdAt": 1783410793374,
+   "helpfulNo": 0,
+   "helpfulYes": 1,
+   "keywords": [
+    "price",
+    "cost",
+    "how much",
+    "fee",
+    "pricing",
+    "999",
+    "payment",
+    "subscription"
+   ],
+   "popular": true,
+   "readMin": 3,
+   "slug": "how-much-does-a-website-cost",
+   "status": "published",
+   "summary": "A complete website is ₱999, one time. A custom domain is an optional ₱500 add-on. No subscriptions, no hidden fees.",
+   "title": "How much does a Tendso website cost?",
+   "updatedAt": 1786509434797,
+   "workspace": "help",
+   "categorySlug": "pricing-payment"
+  },
+  {
+   "author": "Tendso Team",
+   "body": [
+    {
+     "t": "p",
+     "text": "Tendso never asks for payment up front. The order is always: build first, approve, then pay."
+    },
+    {
+     "t": "h2",
+     "text": "The steps"
+    },
+    {
+     "items": [
+      "The creator finishes your website and sends you the draft to review.",
+      "Once you approve it, you receive a secure payment link with a unique reference code.",
+      "You pay the amount shown. When the payment is confirmed, your website goes live on its public address."
+     ],
+     "t": "ol"
+    },
+    {
+     "kind": "warn",
+     "t": "callout",
+     "text": "Keep your reference code with your payment — it is how we match your payment to your website automatically."
+    },
+    {
+     "t": "p",
+     "text": "If you have any trouble with a payment link, contact support and we will sort it out before anything goes live."
+    }
+   ],
+   "createdAt": 1783410793374,
+   "helpfulNo": 0,
+   "helpfulYes": 1,
+   "keywords": [
+    "payment",
+    "pay",
+    "approve",
+    "secure",
+    "link",
+    "invoice",
+    "gcash",
+    "bank"
+   ],
+   "popular": false,
+   "readMin": 3,
+   "slug": "how-payment-works",
+   "status": "published",
+   "summary": "You review the finished website first. Payment is requested only after you approve, through a secure link.",
+   "title": "How payment works — you approve before you pay",
+   "updatedAt": 1786509434797,
+   "workspace": "help",
+   "categorySlug": "pricing-payment"
+  },
+  {
+   "author": "Tendso Team",
+   "body": [
+    {
+     "t": "p",
+     "text": "There is no risk in trying Tendso. You see the finished website before any money changes hands."
+    },
+    {
+     "t": "h2",
+     "text": "If the draft is not right"
+    },
+    {
+     "items": [
+      "Tell the creator what you would like changed.",
+      "They revise the website once at no extra cost.",
+      "If it still is not for you, you simply do not approve it — and you pay nothing."
+     ],
+     "t": "ul"
+    },
+    {
+     "t": "quote",
+     "text": "You don't pay until you approve. Then it's yours, or it's nothing.",
+     "who": "The Tendso promise"
+    }
+   ],
+   "createdAt": 1783410793374,
+   "keywords": [
+    "revision",
+    "changes",
+    "reject",
+    "not happy",
+    "redo",
+    "edit",
+    "approve",
+    "guarantee"
+   ],
+   "popular": true,
+   "readMin": 2,
+   "slug": "what-if-i-dont-like-it",
+   "status": "published",
+   "summary": "You only pay after you approve. If the first draft is not right, we revise it once for free.",
+   "title": "What if you don't like the result?",
+   "updatedAt": 1786509434797,
+   "workspace": "help",
+   "categorySlug": "your-website"
+  },
+  {
+   "author": "Tendso Team",
+   "body": [
+    {
+     "t": "p",
+     "text": "Speed is the point. Because the website is built from one focused visit, there is no long back-and-forth."
+    },
+    {
+     "t": "h2",
+     "text": "The timeline"
+    },
+    {
+     "items": [
+      "Day 0 — the creator visits and runs the interview.",
+      "Within 48 hours — your draft website is ready to review.",
+      "On approval — your website goes live as soon as payment is confirmed."
+     ],
+     "t": "ol"
+    },
+    {
+     "kind": "note",
+     "t": "callout",
+     "text": "Need it sooner for an event or a launch? Mention it during the interview and the creator will flag it."
+    }
+   ],
+   "createdAt": 1783410793374,
+   "keywords": [
+    "fast",
+    "how long",
+    "time",
+    "48 hours",
+    "speed",
+    "live",
+    "turnaround"
+   ],
+   "popular": true,
+   "readMin": 2,
+   "slug": "how-fast-can-it-go-live",
+   "status": "published",
+   "summary": "Most websites are ready to review within 48 hours of the interview, and go live the moment you approve and pay.",
+   "title": "How fast can my website go live?",
+   "updatedAt": 1786509434797,
+   "workspace": "help",
+   "categorySlug": "getting-started"
+  },
+  {
+   "author": "Tendso Team",
+   "body": [
+    {
+     "t": "p",
+     "text": "Every Tendso website comes with a free web address. If you would like a more memorable, branded address — like yourshop.com — you can add a custom domain."
+    },
+    {
+     "t": "h2",
+     "text": "What it costs"
+    },
+    {
+     "t": "p",
+     "text": "A custom domain is a flat ₱500 add-on (covering registration for the first year and setup). That brings your total to ₱1,499 for the website plus domain."
+    },
+    {
+     "t": "h2",
+     "text": "How it works"
+    },
+    {
+     "items": [
+      "Tell your creator the domain you want during or after the interview.",
+      "We check it is available and register it for you.",
+      "We connect it to your website and set up secure HTTPS automatically."
+     ],
+     "t": "ol"
+    },
+    {
+     "kind": "note",
+     "t": "callout",
+     "text": "Already own a domain elsewhere? Let support know — we can point an existing domain to your Tendso site."
+    }
+   ],
+   "createdAt": 1783410793374,
+   "keywords": [
+    "domain",
+    "custom",
+    "dot com",
+    "url",
+    "address",
+    "dns",
+    "500"
+   ],
+   "popular": false,
+   "readMin": 3,
+   "slug": "custom-domain",
+   "status": "published",
+   "summary": "For a flat ₱500 add-on, your website can live on your own .com instead of a free Tendso address.",
+   "title": "Use your own custom domain",
+   "updatedAt": 1786509434797,
+   "workspace": "help",
+   "categorySlug": "domains"
+  },
+  {
+   "author": "Tendso Team",
+   "body": [
+    {
+     "t": "p",
+     "text": "Your website is meant to stay accurate as your business changes — new hours, new products, a new photo. Edits are free for the first year."
+    },
+    {
+     "t": "h2",
+     "text": "How to request a change"
+    },
+    {
+     "items": [
+      "Contact Tendso from the Contact page on our website.",
+      "Describe what you want updated — text, photos, hours, or contact details.",
+      "We make the change for you and put it live."
+     ],
+     "t": "ul"
+    },
+    {
+     "kind": "note",
+     "t": "callout",
+     "text": "There is nothing to install and no editor to learn. You tell us what to change, and we do it."
+    }
+   ],
+   "createdAt": 1783410793374,
+   "keywords": [
+    "edit",
+    "change",
+    "update",
+    "after live",
+    "hours",
+    "photos",
+    "menu",
+    "price",
+    "free edits",
+    "first year",
+    "maintenance",
+    "support"
+   ],
+   "popular": false,
+   "readMin": 2,
+   "slug": "can-i-edit-my-site",
+   "status": "published",
+   "summary": "Yes. Edits are free for the first year — tell Tendso what you want changed and we make it for you.",
+   "title": "Can I change my website after it goes live?",
+   "updatedAt": 1786509434797,
+   "workspace": "help",
+   "categorySlug": "your-website"
+  },
+  {
+   "author": "Tendso Team",
+   "body": [
+    {
+     "t": "p",
+     "text": "We treat your business information with care. Only the details you approve appear on your public website."
+    },
+    {
+     "t": "h2",
+     "text": "How we protect it"
+    },
+    {
+     "items": [
+      "Every Tendso website is served over encrypted HTTPS.",
+      "Your photos and details are stored securely and used only for your site.",
+      "Payment links are unique and expire — we never store card numbers."
+     ],
+     "t": "ul"
+    },
+    {
+     "t": "h2",
+     "text": "You stay in control"
+    },
+    {
+     "t": "p",
+     "text": "Nothing goes public until you approve it. If you ever want your website taken down, contact support and we will unpublish it."
+    }
+   ],
+   "createdAt": 1783410793374,
+   "keywords": [
+    "safe",
+    "security",
+    "privacy",
+    "data",
+    "https",
+    "secure",
+    "trust"
+   ],
+   "popular": false,
+   "readMin": 3,
+   "slug": "is-my-information-safe",
+   "status": "published",
+   "summary": "Your site is served over secure HTTPS, your data is encrypted, and you control what appears publicly.",
+   "title": "Is my information safe?",
+   "updatedAt": 1786509434797,
+   "workspace": "help",
+   "categorySlug": "trust-support"
+  },
+  {
+   "author": "admin (trained)",
+   "body": [
+    {
+     "t": "p",
+     "text": "Tendso is built for on-site field work. You're welcome to message or call a business first to introduce yourself and set up a visit — but to actually submit one, you'll need to go on site."
+    },
+    {
+     "t": "h2",
+     "text": "Why an in-person visit is needed"
+    },
+    {
+     "items": [
+      "The website is built from real photos you take on location — a portrait of the owner, a shot of the place, and a working or product shot.",
+      "You record the interview with the owner in person (video is preferred, since it also works as a social/TikTok asset).",
+      "Being there is what makes the final website authentic and high-quality."
+     ],
+     "t": "ul"
+    },
+    {
+     "kind": "info",
+     "t": "callout",
+     "text": "Reaching out online first is a great way to schedule the visit — but the photos and interview that make up a submission have to be done in person."
+    }
+   ],
+   "createdAt": 1785855047125,
+   "helpfulNo": 0,
+   "helpfulYes": 3,
+   "keywords": [],
+   "popular": false,
+   "readMin": 1,
+   "slug": "qa-can-i-contact-a-business-online-instead-of-going-on-site-zhed",
+   "source": "qa",
+   "status": "published",
+   "summary": "You can reach out online to set up a visit, but a submission has to be done on site — the required photos and the owner interview are taken in person.",
+   "title": "Can I contact a business online instead of going on site?",
+   "updatedAt": 1785855047125,
+   "workspace": "help",
+   "categorySlug": "getting-started"
+  },
+  {
+   "author": "admin (trained)",
+   "body": [
+    {
+     "t": "p",
+     "text": "When you sign up a business, they get a complete, professional website built from the photos and interview you collect. It's a one-time payment with no monthly fees, and they only pay once the site is live and they've approved it. There are two options."
+    },
+    {
+     "t": "h2",
+     "text": "Standard — from ₱999"
+    },
+    {
+     "items": [
+      "A real coded website, not a fill-in template",
+      "Their own live web address",
+      "Built from their photos and their words",
+      "Mobile-first, so customers find them on their phones",
+      "Hosted with SSL and kept online",
+      "Free edits for the first year"
+     ],
+     "t": "ul"
+    },
+    {
+     "t": "h2",
+     "text": "With a custom domain — add ₱500"
+    },
+    {
+     "items": [
+      "Everything in Standard",
+      "Their own custom domain (.com, .net, .shop, and more)",
+      "Year 1 of the domain included",
+      "They own the domain, and it's never auto-renewed",
+      "A reminder before it renews",
+      "Same build, same review-before-you-pay"
+     ],
+     "t": "ul"
+    },
+    {
+     "kind": "info",
+     "t": "callout",
+     "text": "One-time payment: no monthly fees, no contracts, no card on file, no charges later. The business only pays once the website is live and approved, and most sites go live within 48 to 72 hours."
+    }
+   ],
+   "createdAt": 1785852956463,
+   "keywords": [],
+   "popular": false,
+   "readMin": 1,
+   "slug": "qa-what-is-the-inclusion-of-the-package-that-we-are-going-to-sell-qo8f",
+   "source": "qa",
+   "status": "published",
+   "summary": "For a one-time fee from ₱999 (or +₱500 for their own custom domain), the business gets a real, mobile-first website built from your photos and interview — SSL hosting, free edits for a year — and they only pay once it's live.",
+   "title": "What is the inclusion of the package that we are going to sell?",
+   "updatedAt": 1785852956463,
+   "workspace": "help",
+   "categorySlug": "getting-started"
+  },
+  {
+   "author": "admin (trained)",
+   "body": [
+    {
+     "t": "p",
+     "text": "No. Tendso is a legitimate platform, and the best way to judge that is to understand exactly how it works and how the money moves. Here it is, plainly."
+    },
+    {
+     "t": "p",
+     "text": "Tendso helps local businesses that aren't online yet get a professional website. Field agents (that's you) find these businesses, interview the owner, and submit them. Tendso builds the website, the business pays for it, and you earn a share of that sale."
+    },
+    {
+     "t": "h2",
+     "text": "How you actually get paid"
+    },
+    {
+     "items": [
+      "You earn a commission when a business you brought in pays for their website.",
+      "Your earnings show in the in-app wallet, and you cash out to your own Wise account.",
+      "It's real money for real work — you are never asked to pay in order to receive what you've earned."
+     ],
+     "t": "ul"
+    },
+    {
+     "t": "h2",
+     "text": "Why you can trust Tendso"
+    },
+    {
+     "items": [
+      "We're a real, published product — available on the App Store and Google Play.",
+      "We deliver a real product: an actual website for every business that signs up.",
+      "Payouts run through Wise, a regulated international money-transfer service.",
+      "Business details are only submitted with the owner's consent, and data is handled per our privacy policy."
+     ],
+     "t": "ul"
+    },
+    {
+     "kind": "info",
+     "t": "callout",
+     "text": "Still unsure? That's healthy. Bring in one business, watch the website get built and the payout land, and judge for yourself. If anything ever feels off, contact our support team."
+    }
+   ],
+   "createdAt": 1784394700681,
+   "helpfulNo": 0,
+   "helpfulYes": 1,
+   "keywords": [],
+   "popular": false,
+   "readMin": 1,
+   "slug": "qa-is-this-a-scam-j6vd",
+   "source": "qa",
+   "status": "published",
+   "summary": "No — Tendso is legit: real businesses pay for real websites, and you earn a real, Wise-paid commission for bringing them in.",
+   "title": "Is this a scam?",
+   "updatedAt": 1784394700681,
+   "workspace": "help",
+   "categorySlug": "getting-started"
+  },
+  {
+   "author": "admin (Q&A)",
+   "body": [
+    {
+     "t": "p",
+     "text": "Tendso is now on the App Store. iPhone users can download the app and get straight to work: find local businesses, interview the owner, submit them for a website, and get paid, all from your phone."
+    },
+    {
+     "t": "p",
+     "text": "Search for \"Tendso\" on the App Store to download it, then open the app and sign in with your Tendso account, or create a new one to get started. Sign in with Apple is supported for a one-tap start."
+    },
+    {
+     "t": "h2",
+     "text": "What you can do with Tendso"
+    },
+    {
+     "items": [
+      "Find businesses near you on a live map, sorted by distance.",
+      "Interview the owner on the spot and submit in minutes, with details pre-filled.",
+      "Track your whole pipeline: who's new, who you've interviewed, and who's live.",
+      "Get paid through the built-in wallet and cash out to Wise.",
+      "Learn as you go with a searchable Knowledge Base and a built-in assistant."
+     ],
+     "t": "ul"
+    },
+    {
+     "kind": "info",
+     "t": "callout",
+     "text": "Tendso is now on both iPhone and Android. Sign in with the same account on any device and your data stays in sync."
+    },
+    {
+     "t": "h2",
+     "text": "Get started in minutes"
+    },
+    {
+     "items": [
+      "Download Tendso from the App Store.",
+      "Sign in, or create your account and complete your certification.",
+      "Find your first business, interview the owner, and submit.",
+      "Track it to launch, and get paid."
+     ],
+     "t": "ol"
+    }
+   ],
+   "createdAt": 1784115525668,
+   "keywords": [],
+   "popular": false,
+   "readMin": 1,
+   "slug": "qa-how-to-start-on-ios-bi1w",
+   "source": "qa",
+   "status": "published",
+   "summary": "Tendso is now on iPhone — find local businesses, interview owners, and get paid, all from the App Store",
+   "title": "How to start on iOS?",
+   "updatedAt": 1784115525668,
+   "workspace": "help",
+   "categorySlug": "getting-started"
+  },
+  {
+   "author": "admin (Q&A)",
+   "body": [
+    {
+     "t": "p",
+     "text": "Yes"
+    }
+   ],
+   "createdAt": 1783410961237,
+   "keywords": [],
+   "popular": false,
+   "readMin": 1,
+   "slug": "qa-are-businesses-with-existing-meta-social-media-presences-instagram-facebook-page-u8np",
+   "source": "qa",
+   "status": "published",
+   "summary": "Yes",
+   "title": "Are businesses with existing Meta social media presences (Instagram, facebook page) are still qualified for submitting?",
+   "updatedAt": 1783410961237,
+   "workspace": "help",
+   "categorySlug": "getting-started"
+  },
+  {
+   "author": "admin (Q&A)",
+   "body": [
+    {
+     "t": "p",
+     "text": "Tendso is available for both iPhone and Android. Download it free from your device's app store, then open it and sign in with your Tendso account, or create a new one."
+    },
+    {
+     "t": "h2",
+     "text": "On iPhone (iOS)"
+    },
+    {
+     "items": [
+      "Open the App Store.",
+      "Search for \"Tendso\".",
+      "Tap Get to install, then open the app."
+     ],
+     "t": "ol"
+    },
+    {
+     "t": "h2",
+     "text": "On Android"
+    },
+    {
+     "items": [
+      "Open the Google Play Store.",
+      "Search for \"Tendso\".",
+      "Tap Install, then open the app."
+     ],
+     "t": "ol"
+    },
+    {
+     "kind": "info",
+     "t": "callout",
+     "text": "It's the same Tendso on both platforms. Sign in with the same account on any device and your data stays in sync."
+    },
+    {
+     "t": "p",
+     "text": "Prefer not to install? You can also use Tendso in your phone's browser at tendso.com/login."
+    }
+   ],
+   "createdAt": 1783410961237,
+   "keywords": [],
+   "popular": false,
+   "readMin": 1,
+   "slug": "qa-where-can-i-download-the-app-u8np",
+   "source": "qa",
+   "status": "published",
+   "summary": "Download Tendso free from the App Store (iPhone) or Google Play (Android) — or use it in your browser at tendso.com/login.",
+   "title": "Where can I download the app?",
+   "updatedAt": 1783410961237,
+   "workspace": "help",
+   "categorySlug": "getting-started"
+  },
+  {
+   "author": "admin (Q&A)",
+   "body": [
+    {
+     "t": "p",
+     "text": "Soon as we are working on it wise as for the meantime our primary payment method"
+    }
+   ],
+   "createdAt": 1783410961237,
+   "keywords": [],
+   "popular": false,
+   "readMin": 1,
+   "slug": "qa-can-the-business-owner-pay-thru-gcash-u8np",
+   "source": "qa",
+   "status": "published",
+   "summary": "Soon as we are working on it wise as for the meantime our primary payment method",
+   "title": "Can The business owner pay thru gcash?",
+   "updatedAt": 1783410961237,
+   "workspace": "help",
+   "categorySlug": "getting-started"
+  },
+  {
+   "author": "admin (Q&A)",
+   "body": [
+    {
+     "t": "p",
+     "text": "999 first creator selling and original price is 4999 which creator can change pricing upon submitting 5 submissions"
+    }
+   ],
+   "createdAt": 1783410961237,
+   "keywords": [],
+   "popular": false,
+   "readMin": 1,
+   "slug": "qa-how-much-business-owner-pays-u8np",
+   "source": "qa",
+   "status": "published",
+   "summary": "999 first creator selling and original price is 4999 which creator can change pricing upon submitting 5 submissions",
+   "title": "How much business owner pays?",
+   "updatedAt": 1783410961237,
+   "workspace": "help",
+   "categorySlug": "getting-started"
+  },
+  {
+   "author": "admin (Q&A)",
+   "body": [
+    {
+     "t": "p",
+     "text": "wise payment link on email"
+    }
+   ],
+   "createdAt": 1783410961237,
+   "keywords": [],
+   "popular": false,
+   "readMin": 1,
+   "slug": "qa-where-does-the-business-pays-u8np",
+   "source": "qa",
+   "status": "published",
+   "summary": "wise payment link on email",
+   "title": "Where does the business pays?",
+   "updatedAt": 1783410961237,
+   "workspace": "help",
+   "categorySlug": "getting-started"
+  },
+  {
+   "author": "admin (Q&A)",
+   "body": [
+    {
+     "t": "p",
+     "text": "no not at all"
+    }
+   ],
+   "createdAt": 1783410961237,
+   "keywords": [],
+   "popular": false,
+   "readMin": 1,
+   "slug": "qa-if-i-upload-submission-would-i-be-paying-something-on-discord-u8np",
+   "source": "qa",
+   "status": "published",
+   "summary": "no not at all",
+   "title": "If I upload submission would I be paying something on discord?",
+   "updatedAt": 1783410961237,
+   "workspace": "help",
+   "categorySlug": "getting-started"
+  },
+  {
+   "author": "admin (Q&A)",
+   "body": [
+    {
+     "t": "p",
+     "text": "Tendso has a growing community of field agents across the Philippines, and the network keeps expanding as more creators join."
+    },
+    {
+     "kind": "info",
+     "t": "callout",
+     "text": "Want to become one? Sign up in the app and you can start finding local businesses and earning as a Tendso field agent."
+    }
+   ],
+   "createdAt": 1783410961237,
+   "keywords": [],
+   "popular": false,
+   "readMin": 1,
+   "slug": "qa-how-many-field-agents-do-you-have-u8np",
+   "source": "qa",
+   "status": "published",
+   "summary": "Tendso has a growing, nationwide community of field agents — and we're always welcoming new ones.",
+   "title": "How many field agents do you have?",
+   "updatedAt": 1783410961237,
+   "workspace": "help",
+   "categorySlug": "getting-started"
+  },
+  {
+   "author": "admin (Q&A)",
+   "body": [
+    {
+     "t": "p",
+     "text": "You can use your own mobile device as it has the questionnaire attached on the mobile"
+    }
+   ],
+   "createdAt": 1783410961237,
+   "keywords": [],
+   "popular": false,
+   "readMin": 1,
+   "slug": "qa-can-i-use-my-own-digital-camera-u8np",
+   "source": "qa",
+   "status": "published",
+   "summary": "You can use your own mobile device as it has the questionnaire attached on the mobile",
+   "title": "Can I use my own Digital Camera?",
+   "updatedAt": 1783410961237,
+   "workspace": "help",
+   "categorySlug": "getting-started"
+  },
+  {
+   "author": "admin (Q&A)",
+   "body": [
+    {
+     "t": "p",
+     "text": "Yes simple homepage"
+    }
+   ],
+   "createdAt": 1783410961237,
+   "keywords": [],
+   "popular": false,
+   "readMin": 1,
+   "slug": "qa-does-the-app-have-functionality-like-cart-function-or-just-simple-homepage-u8np",
+   "source": "qa",
+   "status": "published",
+   "summary": "Yes simple homepage",
+   "title": "Does the app have functionality like Cart Function or just simple homepage?",
+   "updatedAt": 1783410961237,
+   "workspace": "help",
+   "categorySlug": "getting-started"
+  },
+  {
+   "author": "admin (Q&A)",
+   "body": [
+    {
+     "t": "p",
+     "text": "right now you can only upload a photon creating a submission"
+    }
+   ],
+   "createdAt": 1783410961237,
+   "keywords": [],
+   "popular": false,
+   "readMin": 1,
+   "slug": "qa-how-about-there-s-a-new-changes-and-i-want-to-upload-a-new-photo-but-i-already-s-u8np",
+   "source": "qa",
+   "status": "published",
+   "summary": "right now you can only upload a photon creating a submission",
+   "title": "How about there's a new changes and i want to upload a new photo but I already submitted a submission can i still upload?",
+   "updatedAt": 1783410961237,
+   "workspace": "help",
+   "categorySlug": "getting-started"
+  },
+  {
+   "author": "admin (Q&A)",
+   "body": [
+    {
+     "t": "p",
+     "text": "no none at all"
+    }
+   ],
+   "createdAt": 1783410961237,
+   "keywords": [],
+   "popular": false,
+   "readMin": 1,
+   "slug": "qa-is-there-a-business-certification-or-legal-basis-standard-before-we-can-intervie-u8np",
+   "source": "qa",
+   "status": "published",
+   "summary": "no none at all",
+   "title": "Is there a business certification or legal basis standard before we can interview and help business get homepages?",
+   "updatedAt": 1783410961237,
+   "workspace": "help",
+   "categorySlug": "getting-started"
+  }
+ ],
+ "faqs": [
+  {
+   "answer": "A complete website is a one-time ₱999. A custom domain is an optional ₱500 add-on. No subscriptions.",
+   "linkArticleSlug": "how-much-does-a-website-cost",
+   "order": 1,
+   "question": "How much does a Tendso website cost?",
+   "workspace": "help"
+  },
+  {
+   "answer": "Only after you have reviewed and approved the finished website. If you do not approve, you do not pay.",
+   "linkArticleSlug": "how-payment-works",
+   "order": 2,
+   "question": "When do I pay?",
+   "workspace": "help"
+  },
+  {
+   "answer": "Your draft is usually ready within 48 hours of the interview, and goes live the moment you approve and pay.",
+   "linkArticleSlug": "how-fast-can-it-go-live",
+   "order": 3,
+   "question": "How fast can it go live?",
+   "workspace": "help"
+  },
+  {
+   "answer": "Tell us what to change — the first draft is revised once for free. After launch, edits are free for the first year.",
+   "linkArticleSlug": "what-if-i-dont-like-it",
+   "order": 4,
+   "question": "What if I want changes?",
+   "workspace": "help"
+  },
+  {
+   "answer": "Yes — a custom domain is a flat ₱500 add-on, and we register and connect it for you.",
+   "linkArticleSlug": "custom-domain",
+   "order": 5,
+   "question": "Can I use my own domain?",
+   "workspace": "help"
+  },
+  {
+   "answer": "Yes — edits are free for the first year. Contact Tendso, tell us what to change, and we make it for you.",
+   "linkArticleSlug": "can-i-edit-my-site",
+   "order": 6,
+   "question": "Can I change my website after it goes live?",
+   "workspace": "help"
+  }
+ ]
+}

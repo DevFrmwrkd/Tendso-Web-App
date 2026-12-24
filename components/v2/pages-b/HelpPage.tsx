@@ -345,15 +345,17 @@ function ContactSection({ onCopy }: { onCopy: (text: string, done: string) => vo
                                 Copy
                             </Button>
                         </div>
-                        <div className="pb-hc-row">
-                            <span className="pb-hc-row-k">Discord</span>
-                            <a className="pb-hc-row-v" href={DISCORD_INVITE_URL} target="_blank" rel="noopener noreferrer">
-                                {DISCORD_INVITE_URL.replace(/^https?:\/\//, "")}
-                            </a>
-                            <Button variant="ghost" size="sm" onClick={() => onCopy(DISCORD_INVITE_URL, "Invite copied")}>
-                                Copy
-                            </Button>
-                        </div>
+                        {DISCORD_INVITE_URL && (
+                            <div className="pb-hc-row">
+                                <span className="pb-hc-row-k">Discord</span>
+                                <a className="pb-hc-row-v" href={DISCORD_INVITE_URL} target="_blank" rel="noopener noreferrer">
+                                    {DISCORD_INVITE_URL.replace(/^https?:\/\//, "")}
+                                </a>
+                                <Button variant="ghost" size="sm" onClick={() => onCopy(DISCORD_INVITE_URL, "Invite copied")}>
+                                    Copy
+                                </Button>
+                            </div>
+                        )}
                     </div>
                     <p className="pb-hc-contact-note">
                         <i />

@@ -62,6 +62,7 @@ import type * as knowledgeContent_fieldAgents from "../knowledgeContent/fieldAge
 import type * as knowledgeContent_owners from "../knowledgeContent/owners.js";
 import type * as knowledgeContent_types from "../knowledgeContent/types.js";
 import type * as knowledgeFlowGuides from "../knowledgeFlowGuides.js";
+import type * as knowledgeHelpFacts from "../knowledgeHelpFacts.js";
 import type * as knowledgeRoleGuides from "../knowledgeRoleGuides.js";
 import type * as knowledgeSeed from "../knowledgeSeed.js";
 import type * as knowledgeTraining from "../knowledgeTraining.js";
@@ -201,6 +202,7 @@ declare const fullApi: ApiFromModules<{
   "knowledgeContent/owners": typeof knowledgeContent_owners;
   "knowledgeContent/types": typeof knowledgeContent_types;
   knowledgeFlowGuides: typeof knowledgeFlowGuides;
+  knowledgeHelpFacts: typeof knowledgeHelpFacts;
   knowledgeRoleGuides: typeof knowledgeRoleGuides;
   knowledgeSeed: typeof knowledgeSeed;
   knowledgeTraining: typeof knowledgeTraining;

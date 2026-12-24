@@ -137,10 +137,13 @@ export default function SignupScreen() {
       await signUp.prepareEmailAddressVerification({ strategy: 'email_code' });
       setPendingVerification(true);
     } catch (err: any) {
-      console.error('Sign up error:', err);
-      const errorMessage = err.errors?.[0]?.message || err.message || 'Failed to sign up';
+      const clerkError = err?.errors?.[0];
+      const errorMessage = clerkError?.message || err?.message || 'Failed to sign up';
+      console.error('Sign up error:', clerkError?.code || 'unknown');
 
-      if (errorMessage.toLowerCase().includes('already') || err.errors?.[0]?.code === 'form_identifier_exists') {
+      if (clerkError?.code === 'signed_out') {
+        setError('Your signup session expired. Tap Get started to try again.');
+      } else if (errorMessage.toLowerCase().includes('already') || clerkError?.code === 'form_identifier_exists') {
         setError('An account with this email already exists. Please log in instead.');
       } else {
         setError(errorMessage);

@@ -37,3 +37,49 @@ guides does not approve captured Discord replies or AI training drafts.
 Content is served directly from Convex. Updating the development KB appears in
 the test website and mobile preview without publishing another app bundle.
 Production content remains a separate deployment decision.
+
+## One-time /help price correction (December 2026)
+
+`convex/knowledgeHelpFacts.ts` corrects 14 public rows (8 articles, 5 linked
+FAQs, 1 category description) that still carried August prices and timing. It is
+an internal mutation, so only someone with deployment access can run it.
+
+- It compares each row with the text production served on 2026-12-23. One edited,
+  missing or duplicated row blocks the whole run. A rerun changes nothing.
+- It writes article title, summary, keywords and body, FAQ answers and the
+  category description. Access, status, counters and every other row are untouched.
+- The output lists `before` and `after` for each row. Save it. `revert: true`
+  puts the old text back, under the same guard.
+
+The development rows already differ, so a dry run there reports them as blocked.
+
+### Shipping only this function to production
+
+`npx convex deploy` replaces the whole function set. Deploying `main` could also
+release backend changes that are being held back. Get owner approval, then:
+
+1. Find the commit production is running. Do not assume it is `main`: compare the
+   source shown under Functions in the production Convex dashboard, and
+   `npx convex function-spec --prod`, with the candidate commit.
+2. Make a clean worktree at that commit and run `npm ci`. Copy in only
+   `convex/knowledgeHelpFacts.ts` and add its two lines to
+   `convex/_generated/api.d.ts`. Check that `packages/shared/pricing.ts` there
+   still has the current amounts.
+3. Run `npx convex deploy --dry-run --verbose` against production. The only
+   change may be the added `knowledgeHelpFacts` module: no removed function, and
+   no schema, index, cron or environment change. The dry run does not show
+   edits inside existing modules, so step 1 has to be certain.
+4. Deploy from that worktree. Then dry-run, read all 14 rows, and apply:
+
+   ```sh
+   npx convex run --prod knowledgeHelpFacts:correct
+   npx convex run --prod knowledgeHelpFacts:correct '{"apply": true}'
+   ```
+
+   Expect `toUpdate: 14, blocked: 0`, then `applied: true`. If any row is blocked,
+   stop and review it.
+5. Read `/help` and the eight articles, and check that the scheduled embedding
+   jobs succeeded. `knowledgeAI:backfillEmbeddings` retries any that failed.
+
+If the live commit cannot be established, do not deploy. An admin can make the
+same edits by hand in the Knowledge library, using the dry-run text as the copy.

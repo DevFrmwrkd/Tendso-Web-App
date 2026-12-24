@@ -92,6 +92,34 @@ it('email signup accepts an optional last name before the account type is chosen
   });
 });
 
+it('lets the user retry an expired signup attempt with the original form values', async () => {
+  mockSignUp.prepareEmailAddressVerification.mockRejectedValueOnce({
+    errors: [{ code: 'signed_out', message: 'Signed out' }],
+  });
+  const screen = render(<SignupScreen />);
+  fillEmailForm(screen);
+
+  fireEvent.press(screen.getByText('Get started'));
+
+  expect(await screen.findByText('Your signup session expired. Tap Get started to try again.')).toBeTruthy();
+  expect(screen.getByDisplayValue(identity.email)).toBeTruthy();
+  expect(screen.queryByLabelText('Verification Code')).toBeNull();
+  expect(mockSignUp.create).toHaveBeenCalledTimes(1);
+  expect(mockSignUp.prepareEmailAddressVerification).toHaveBeenCalledTimes(1);
+  expect(mockSetActive).not.toHaveBeenCalled();
+
+  fireEvent.press(screen.getByText('Get started'));
+
+  expect(await screen.findByLabelText('Verification Code')).toBeTruthy();
+  expect(screen.queryByText('Your signup session expired. Tap Get started to try again.')).toBeNull();
+  expect(mockSignUp.create).toHaveBeenCalledTimes(2);
+  expect(mockSignUp.create).toHaveBeenNthCalledWith(2, {
+    firstName: 'Juan', lastName: 'Cruz', emailAddress: identity.email, password: 'example-password',
+  });
+  expect(mockSignUp.prepareEmailAddressVerification).toHaveBeenCalledTimes(2);
+  expect(mockSetActive).not.toHaveBeenCalled();
+});
+
 it('Google signup preserves identity details for the later account choice without a pre-auth backend call', async () => {
   mockSSO.mockResolvedValue({ createdSessionId: identity.sessionId, setActive: mockSetActive,
     signUp: { createdUserId: identity.clerkId, emailAddress: identity.email, firstName: 'Google Alex', lastName: 'Cruz' } });
