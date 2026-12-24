@@ -40,6 +40,11 @@ export function checklistFor(s: SubmissionDoc): { label: string; done: boolean }
 export function studioDraftProblem(s: Pick<SubmissionDoc, "studioDraft" | "airtableSyncStatus" | "status">, hasWebsite: boolean): string | null {
     if (hasWebsite || s.status === "rejected") return null;
     if (s.studioDraft?.status === "failed") return "The automatic first draft failed. Generate the site manually.";
+    // Skipped usually means a person's site replaced the draft. With no site, a rejection or an edit stopped it.
+    if (s.studioDraft?.status === "skipped") return "The automatic first draft was stopped. Generate the site manually.";
+    if (s.studioDraft?.status === "waiting" && s.airtableSyncStatus === "error") {
+        return "We couldn’t send this submission to Studio, so no first draft is coming. Generate the site manually.";
+    }
     // Studio's callback marks the row synced. Still waiting after that means its copy could not start a build.
     if (s.studioDraft?.status === "waiting" && s.airtableSyncStatus === "synced") {
         return "Studio sent back copy we can’t use, so no first draft was built. Generate the site manually.";

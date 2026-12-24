@@ -357,10 +357,56 @@ describe('the first Studio draft from owner web intake', { timeout: 15_000 }, ()
         await t.mutation(internal.studioDraft.fail, { submissionId, attempt: 1, retry: false });
         expect(await problem()).toMatch(/failed.*Generate the site manually/);
         expect(await problem(true)).toBeNull();
-        for (const status of ['ready', 'skipped'] as const) {
-            await t.run(ctx => ctx.db.patch(submissionId, { studioDraft: { status, attempt: 1 } }));
-            expect(await problem()).toBeNull();
-        }
+        await t.run(ctx => ctx.db.patch(submissionId, { studioDraft: { status: 'ready', attempt: 1 } }));
+        expect(await problem()).toBeNull();
+    });
+
+    it.each([
+        ['returns HTTP 500', 'https://studio.test/run', async () => new Response('down', { status: 500 }), 1],
+        ['cannot be reached', 'https://studio.test/run', async () => { throw new Error('network down'); }, 1],
+        ['has no webhook settings', '', async () => Response.json({ ok: true }), 0],
+    ] as const)('tells admins to generate manually when Studio %s, until a later send works', async (_case, webhookUrl, reply, calls) => {
+        const { t, submissionId, readSubmission } = await setup();
+        const send = vi.fn<typeof fetch>(reply);
+        vi.stubGlobal('fetch', send);
+        vi.stubEnv('AI_PIPELINE_ENABLED', '0');
+        vi.stubEnv('HYPERAGENT_WEBHOOK_URL', webhookUrl);
+        vi.stubEnv('HYPERAGENT_WEBHOOK_TOKEN', 'local-studio-webhook-token');
+        await t.run(ctx => ctx.db.patch(submissionId, { airtableSyncStatus: 'pending_push' }));
+        const trigger = () => t.action(internal.hyperagent.triggerStudioRender, { submissionId });
+        const problem = async (hasWebsite = false) => {
+            const row = await readSubmission();
+            if (!row) throw new Error('Submission missing');
+            return studioDraftProblem(row, hasWebsite);
+        };
+
+        expect(await problem()).toBeNull();
+        await expect(trigger()).rejects.toThrow();
+        expect(send).toHaveBeenCalledTimes(calls);
+        expect(await readSubmission()).toMatchObject({ airtableSyncStatus: 'error', studioDraft: { status: 'waiting' } });
+        expect(await problem()).toMatch(/send this submission to Studio.*Generate the site manually/);
+        expect(await problem(true)).toBeNull();
+
+        vi.stubEnv('HYPERAGENT_WEBHOOK_URL', 'https://studio.test/run');
+        send.mockImplementation(async () => Response.json({ ok: true }));
+        await trigger();
+        expect((await readSubmission())?.airtableSyncStatus).toBe('pushed');
+        expect(await problem()).toBeNull();
+    });
+
+    it('tells admins to generate manually when a draft rejected while queued is reopened', async () => {
+        const { t, submissionId, callback, begin, readSubmission } = await setup();
+        await callback();
+        await t.run(ctx => ctx.db.patch(submissionId, { status: 'rejected' }));
+        expect(await begin()).toBe(false);
+        const rejected = await readSubmission();
+        if (!rejected) throw new Error('Submission missing');
+        expect(rejected.studioDraft).toEqual({ status: 'skipped', attempt: 1 });
+        expect(studioDraftProblem(rejected, false)).toBeNull();
+
+        const reopened = { ...rejected, status: 'submitted' as const };
+        expect(studioDraftProblem(reopened, false)).toMatch(/stopped.*Generate the site manually/);
+        expect(studioDraftProblem(reopened, true)).toBeNull();
     });
 
     it('imports authenticated Studio file bytes without a URL and deduplicates a replay', async () => {

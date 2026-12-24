@@ -109,7 +109,10 @@ export const triggerStudioRender = internalAction({
 
         const webhookUrl = process.env.HYPERAGENT_WEBHOOK_URL;
         const token = process.env.HYPERAGENT_WEBHOOK_TOKEN;
-        if (!webhookUrl || !token) throw new Error('Missing HYPERAGENT_WEBHOOK_URL / HYPERAGENT_WEBHOOK_TOKEN');
+        if (!webhookUrl || !token) {
+            await ctx.runMutation(internal.hyperagent.setSyncStatus, { submissionId: args.submissionId, status: 'error' });
+            throw new Error('Missing HYPERAGENT_WEBHOOK_URL / HYPERAGENT_WEBHOOK_TOKEN');
+        }
 
         // Resolve photos (R2 URL, R2 path, or Convex storage id) → public URLs, tagged by role.
         const r2PublicUrl = (process.env.R2_PUBLIC_URL || '').replace(/\/$/, '');
