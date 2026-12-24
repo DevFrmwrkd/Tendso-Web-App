@@ -20,7 +20,7 @@
  *
  *   parent → iframe : { type: "ed:update", field, value }
  *     Generic text update. Bridge finds every `[data-field="X"]` and
- *     replaces its innerHTML.
+ *     replaces its contents, keeping only the inline tags the build keeps.
  *
  *   parent → iframe : { type: "ed:image", field, src }
  *     Image swap. Bridge finds the `[data-image-field="X"]` element —
@@ -39,6 +39,8 @@
  * iframe srcDoc via string concatenation at the editor's (SandboxEditorV3)
  * preview srcDoc-render step.
  */
+import { COPY_TAGS, DROPPED_TAGS, LINK_SCHEMES } from '@/lib/copy-tags';
+
 export const EDITOR_BRIDGE_SCRIPT = `
 <script>
 (function () {
@@ -158,6 +160,27 @@ export const EDITOR_BRIDGE_SCRIPT = `
         } catch (err) {}
     }, true);
 
+    // The draft holds copy as it was typed, and this frame shares the admin's
+    // origin. Parse it in an inert document and rebuild it from plain nodes, so
+    // no attribute and no tag off the build's list ever reaches the page.
+    var COPY_TAGS = ${JSON.stringify(COPY_TAGS)};
+    var DROPPED_TAGS = ${JSON.stringify(DROPPED_TAGS)};
+    var LINK_SCHEMES = ${JSON.stringify(LINK_SCHEMES)};
+    function appendCopy(target, source) {
+        Array.prototype.forEach.call(source.childNodes, function (child) {
+            if (child.nodeType === 3) {
+                target.appendChild(document.createTextNode(child.nodeValue));
+                return;
+            }
+            if (child.nodeType !== 1) return;
+            var tag = child.tagName.toLowerCase();
+            if (DROPPED_TAGS.indexOf(tag) !== -1) return;
+            var next = target;
+            if (COPY_TAGS.indexOf(tag) !== -1) next = target.appendChild(document.createElement(tag));
+            appendCopy(next, child);
+        });
+    }
+
     // ── Receiver ─────────────────────────────────────────────────────────
     window.addEventListener('message', function (e) {
         var msg = e && e.data;
@@ -213,7 +236,6 @@ export const EDITOR_BRIDGE_SCRIPT = `
         if (msg.type === 'ed:update') {
             var nodes = document.querySelectorAll('[data-field="' + cssEscape(msg.field) + '"]');
             nodes.forEach(function (n) {
-                var safe = String(msg.value == null ? '' : msg.value).replace(/<\\/?(script|style)[^>]*>/gi, '');
                 // A node may DERIVE its rendering from the stored value — chips
                 // split on commas, an address broken into lines. Replacing its
                 // innerHTML with the raw scalar shows the admin a layout the
@@ -221,7 +243,8 @@ export const EDITOR_BRIDGE_SCRIPT = `
                 // and refresh on the next build; click-to-focus still works,
                 // because the hook itself stays.
                 if (n.getAttribute('data-derived') !== null) return;
-                n.innerHTML = safe;
+                n.textContent = '';
+                appendCopy(n, new DOMParser().parseFromString(String(msg.value == null ? '' : msg.value), 'text/html').body);
             });
             return;
         }
@@ -270,7 +293,11 @@ export const EDITOR_BRIDGE_SCRIPT = `
                         if (!replaced) a.textContent = msg.text;
                     }
                 }
-                if (typeof msg.href === 'string') a.setAttribute('href', msg.href);
+                if (typeof msg.href === 'string') {
+                    a.setAttribute('href', msg.href);
+                    // a.protocol is the browser's own reading of the scheme.
+                    if (msg.href.charAt(0) !== '#' && LINK_SCHEMES.indexOf(a.protocol.slice(0, -1)) === -1) a.removeAttribute('href');
+                }
             });
             return;
         }

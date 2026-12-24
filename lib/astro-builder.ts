@@ -5,6 +5,7 @@ import { execFile } from 'child_process'
 import { promisify } from 'util'
 import { defaultsFor, type WhyItem, type HowStep, type Testimonial, type FaqItem, type CredItem, type TrustData, type CtaBand } from './block-defaults'
 import { balanceInlineHtmlDeep } from './balance-inline-html'
+import { sanitizeCopyDeep } from './sanitize-site-copy'
 import { withCartoKey } from './carto'
 // formatPhoneDisplay used to live in this file. It is in lib/phone.ts now so the
 // hosted route can format the same number the same way; see the note there.
@@ -904,7 +905,7 @@ async function transformToAstroData(
         })(),
     }
 
-    // ── The one place owner copy is made well-formed ───────────────────
+    // ── The one place owner copy is made safe and well-formed ──────────
     // Every template prints this tree through `set:html` (1102 call sites,
     // 678 components) and NONE of them balances a tag. An unclosed `<em>`
     // — which lib/services/groq.service.ts actively invites by asking the
@@ -926,7 +927,10 @@ async function transformToAstroData(
     //
     // Non-mutating: the balanced tree is a new object where anything
     // changed, and `payload` itself is never written to.
-    return balanceInlineHtmlDeep(payload)
+    //
+    // Sanitizing comes first: some of this copy is typed by people with no
+    // account, and the built page runs scripts in the admin editor.
+    return balanceInlineHtmlDeep(sanitizeCopyDeep(payload))
 }
 
 /**
