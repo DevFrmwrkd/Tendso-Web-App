@@ -27,16 +27,16 @@ export default function StartThanksPage() {
         "If your application qualifies, Tendso builds your free website.",
         "We email your link when it is ready. If the application cannot be accepted, we email you why.",
     ] : [
-        "Our team uses your answers and photos to build your website.",
-        "We check it and email a private preview to the address you gave us.",
+        "We use your answers and photos to build your first draft.",
+        "We check it, then email you a link to your private preview.",
         "Review your preview and ask for changes. When it looks right, pay once to publish it.",
     ];
     return <div className="pb-st" data-scr="done">
         <header className="pb-st-bar"><div className="v2-wrap pb-st-bar-in"><PbBrand /><Button href={giveaway ? "/100-pages-giveaway" : "/"} variant="ghost" size="sm">Back to {giveaway ? "giveaway" : "Tendso"}</Button></div></header>
         <main className="pb-st-main"><div className="v2-wrap"><div className="pb-st-form pb-st-receipt">
             <div className="pb-st-done-mark"><CheckIcon size={34} /></div>
-            <h1 className="pb-st-q pb-st-q--done">{giveaway ? "Application received." : "Got it. We’ll take it from here."}</h1>
-            <p className="pb-st-done-p">{giveaway ? "Off the Record checks your poster photo. If you qualify, we build your free site and email your link to " : "We’ll build your site and email a private preview to "}<b>{receipt?.email ?? "the address you gave us"}</b>.</p>
+            <h1 className="pb-st-q pb-st-q--done">{giveaway ? "Application received." : "We’re building your site."}</h1>
+            <p className="pb-st-done-p">{giveaway ? "Off the Record checks your poster photo. If you qualify, we build your free site and email your link to " : "We’ll build your site, check it and email a private preview to "}<b>{receipt?.email ?? "the address you gave us"}</b>.</p>
             <div className="pb-st-cards">
                 <section className="pb-st-card" aria-label="What you sent"><h2>Your website request</h2><dl>
                     {forLine && <div><dt>For</dt><dd>{forLine}</dd></div>}

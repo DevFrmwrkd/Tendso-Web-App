@@ -51,6 +51,8 @@ const originalCloud = process.env.EXPO_PUBLIC_CONVEX_URL;
 const originalSite = process.env.EXPO_PUBLIC_CONVEX_SITE_URL;
 const flush = async () => { for (let index = 0; index < 25; index++) await Promise.resolve(); };
 const state = (subject: string | null) => JSON.parse(mockStorage.get(attributionStateKey(subject)) ?? 'null');
+// A boolean: on a failed poll, printing the element itself can use up waitFor's whole timeout.
+const confirmationOpen = (screen: ReturnType<typeof render>) => screen.queryByTestId('creator-attribution-confirmation') !== null;
 const signIn = (subject = 'clerk-a') => { mockSubject = subject; mockAccountSubject = subject; mockRole = 'creator'; };
 
 beforeEach(() => {
@@ -87,7 +89,7 @@ it('shows the real portrait in a full-screen confirmation and treats Android Bac
   expect(screen.getByLabelText("Mika Reyes's profile photo")).toHaveProp('source', { uri: suggestion.creator.photo });
   expect(screen.getByRole('button', { name: 'Yes, they sent me' })).toBeEnabled();
   fireEvent(modal, 'requestClose');
-  await waitFor(() => expect(screen.queryByTestId('creator-attribution-confirmation')).toBeNull());
+  await waitFor(() => expect(confirmationOpen(screen)).toBe(false));
   expect(state(null)).toEqual({ acknowledged: true, pending: null }); expect(mockClaim).not.toHaveBeenCalled();
 });
 
@@ -98,7 +100,7 @@ it('uses an honest avatar fallback when a real creator photo fails', async () =>
   expect(screen.queryByLabelText("Mika Reyes's profile photo")).toBeNull();
   expect(screen.getByRole('image', { name: "Mika Reyes's photo" })).toBeTruthy(); expect(screen.getByText('M')).toBeTruthy();
   fireEvent.press(screen.getByRole('button', { name: 'No' }));
-  await waitFor(() => expect(screen.queryByTestId('creator-attribution-confirmation')).toBeNull());
+  await waitFor(() => expect(confirmationOpen(screen)).toBe(false));
   expect(mockClaim).not.toHaveBeenCalled();
 });
 

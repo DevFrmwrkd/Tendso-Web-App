@@ -23,7 +23,7 @@ Read this whole file once, then follow §3 in order. Load a `references/` file o
 6. **1K resolution, one image per slot. Default 6 renders/submission (one per role); up to 12** if you add a second variant (`_v2`) for the strongest gallery slots — never beyond 12. Combine inputs only when a slot genuinely needs it. If you'd exceed the ceiling, stop and post to Slack — don't spend.
    - **Conditional spend — render fewer when the submission warrants fewer (this is the main cost lever).** The ceiling is a *max*, not a target. Skip a slot whose source photo is **unusable** (badly blurred, near-duplicate of another slot, subject not visible, finger over lens) — do **not** spend a render polishing a photo no template slot will show. A 3-good-photo submission should cost 3 renders, not be padded to 6. Image generation is ~95% of cost, so fewer-but-right renders is how you go *below* the ~$0.42 target.
    - **`_v2` variants are opt-in, never default.** Render a `_v2` only when a slot is a hero/gallery anchor **and** its first render came back strong. Most submissions need none; 12 is the rare exception.
-7. **Image URLs must be Convex-fetchable.** Every image URL you record (and push) MUST come from `GenerateTempExternalDownloadUrl` — never the Image Generation tool's internal `viewUrl`. A `viewUrl` cannot be downloaded by Convex, so the images silently never save and the site ships photo-less. This is the single most common way a run looks "done" but delivers no images.
+7. **Transfer the generated files.** In the same thread, pass each full image `artifactId` as `fileId` to `FetchStoredFile`. `push_to_convex.py --image-files` uploads those local files to the authenticated Tendso callback and reports how many photos it stored.
 8. **Copy is capped JSON, grounded in the transcript.** No prose, no fabricated facts. If the transcript doesn't support a field, omit it.
 9. **One submission per run. Stay on rails.** Don't reason about layout, styling, colors, or "the website." That's the template's job.
 
@@ -90,10 +90,8 @@ For each slot you're keeping (max 6), in this order — headshot, interior_1, in
    - `prompt`: exactly what the script returned (you may have already injected your ≤1-line hint via `--hint`).
    - `images`: the **original URL(s)** for this slot (the source role, plus the combine source if any). Never the thumbnail.
    - `model`: **Gemini Flash** · `resolution`: **1K** · `aspect_ratio`: per `references/image-roles.md` (portrait headshot 4:5, hero/exterior 16:9, interiors/products 4:3).
-3. **Get a fetchable URL — REQUIRED, do not skip.** The Image Generation tool returns an internal **`viewUrl`** that Convex **cannot download** (the callback will silently store zero images and the website ships with no photos). For every rendered image you MUST convert it to a machine-accessible URL before recording it:
-   - Call **`GenerateTempExternalDownloadUrl`** on the rendered image and use the URL it returns.
-   - **Never** record a `viewUrl` (anything that is an internal viewer/preview link). Only the external download URL goes into `work/images.json`.
-4. Record that **external download URL** against the slot's `enhancedImages` key (`enhanced_headshot`, `enhanced_interior_1`, …) in `work/images.json`.
+3. Call **`FetchStoredFile`** with `fileId` set to the full `artifactId` from Image Generation. Verify the first returned path is a nonempty image before generating more shots. If fetch fails, retry the full artifact ID once.
+4. Record the returned local path under its placement key in `work/image-files.json`. Use paths returned for generated artifacts in this run. Track any render whose file could not be fetched.
 
 If a render comes back unfaithful (face/products/signage changed), re-run **once** with the recipe's reinforcement line. If it fails twice, skip the slot and flag it in Step 6 — don't keep spending.
 
@@ -105,22 +103,24 @@ Read `references/copy-contract.md` and `references/seo-content.md` once. Produce
 
 ```bash
 # Build + validate the title tag, keywords, and LocalBusiness JSON-LD.
-# Pass the enhanced exterior/hero image URL if you have one (used as the schema image).
-python3 scripts/build_seo.py --content work/content.json --payload payload.json --image-url "<enhanced_exterior url, or omit>" --out work/seo.json
+printf '{}\n' > work/no-image-urls.json
+python3 scripts/build_seo.py --content work/content.json --payload payload.json --out work/seo.json
 
-# Validate copy + images + SEO and assemble the callback payload.
-python3 scripts/build_payload.py --content work/content.json --images work/images.json --payload payload.json --seo work/seo.json --out work/result.json
+# Validate copy and SEO. The sender attaches the image files.
+python3 scripts/build_payload.py --content work/content.json --images work/no-image-urls.json --payload payload.json --seo work/seo.json --out work/result.json
 ```
 
-`work/images.json` is `{ "enhanced_headshot": "https://...", ... }` (the URLs from Step 3). The scripts enforce caps, key names, and char limits and write the exact callback payload. If either reports an error, fix the offending field and re-run — do not hand-edit the JSON.
+`work/image-files.json` maps placement keys such as `enhanced_headshot` to the paths returned in Step 3. Fix validation errors before requesting delivery.
 
 ### Step 6 — Push to Convex
 
 ```bash
-python3 scripts/push_to_convex.py --result work/result.json
+python3 scripts/push_to_convex.py --result work/result.json --image-files work/image-files.json
 ```
 
-A `200` means `generatedWebsites` is updated and `airtableSyncStatus='synced'`. Report a one-line summary: which slots rendered, which were skipped, and the cost (≈ $0.067 × images).
+The sender checks the file bytes and posts the files and copy in one authenticated request. Use `--unavailable-images N` to count rendered files the file tool could not fetch. Omit `--image-files` when the file map is empty.
+
+Report the confirmed import count and any missing photos. File uploads require an import receipt. A legacy URL callback may only acknowledge the queue, in which case the import is unconfirmed. If Convex reports a partial or failed import, report the delivered count and reuse the existing generated files when retrying.
 
 ### Step 7 — Feedback (only if needed)
 
@@ -136,7 +136,7 @@ If during the run you hit any of: an **unknown business type** with no recipe, a
 | `scripts/build_edit_prompt.py` | Return the baked faithful-edit prompt for a role/type (this is where the constant prompt lives — don't reproduce it by hand). |
 | `scripts/build_seo.py` | Build + validate the SEO block: title tag, keywords, LocalBusiness JSON-LD, GBP description (this is where the SEO formulas + schema mapping live). |
 | `scripts/build_payload.py` | Validate copy + image URLs against the contract; emit the callback payload. |
-| `scripts/push_to_convex.py` | POST the payload to the Convex callback (uses injected credentials). |
+| `scripts/push_to_convex.py` | Upload generated files and request an import receipt from Convex. |
 | `scripts/post_feedback.py` | Post a fixed-format feedback card to Slack. |
 
 When unsure about a name, key, or cap — **run the script, don't guess.** The scripts encode the contract; your memory of it can drift.
@@ -145,7 +145,7 @@ When unsure about a name, key, or cap — **run the script, don't guess.** The s
 
 ## 5. Output contract (what Convex expects)
 
-- **Images:** `enhancedImages` keyed `enhanced_headshot`, `enhanced_interior_1`, `enhanced_interior_2`, `enhanced_exterior`, `enhanced_product_1`, `enhanced_product_2` (extra variants → `_v2`). Values are the generated image URLs; Convex downloads and stores them.
+- **Images:** `enhancedImages` keyed `enhanced_headshot`, `enhanced_interior_1`, `enhanced_interior_2`, `enhanced_exterior`, `enhanced_product_1`, `enhanced_product_2` (extra variants → `_v2`). The sender uploads the generated files for those placements.
 - **Copy (core, required):** `heroHeadline`, `heroSubHeadline`, `aboutDescription`, `servicesDescription`, `contactCta`.
 - **Copy (extended, optional):** `heroBadgeText`, `heroCtaLabel`, `aboutHeadline`, `aboutTagline`, `aboutTags[]`, `servicesHeadline`, `servicesSubheadline`, `featuredHeadline`, `tagline`, `tone`, `services[]`.
 - **SEO:** `seoTitle`, `metaDescription`, `seoKeywords[]`, `structuredData` (LocalBusiness JSON-LD), `gbpDescription`, and `imageAlt` (per-image alt text). Built/validated by `build_seo.py`.

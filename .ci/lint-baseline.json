@@ -1720,19 +1720,6 @@
       "reason": "Existing ESLint finding in unchanged reviewed main 3ef820093235c477a38ef75a3cb0ebd7c16ea9b2. New/changed errors are not covered; remove this allowance when fixed."
     },
     {
-      "file": "app/api/generate-website/route.ts",
-      "rule": "@typescript-eslint/no-explicit-any",
-      "message": "Unexpected any. Specify a different type.",
-      "column": 75,
-      "endColumn": 78,
-      "sourceLineSha256": "8d67e8837e59df1df5d5a2b4c4c635e687bec24d7dc2f51a2f2ae4aea533b72b",
-      "fatal": false,
-      "reviewedLine": 221,
-      "count": 1,
-      "id": "2fe69b407bb12b7e54a21a00fc956f5993d4aba26ed84acfe4565c052408ed5e",
-      "reason": "Existing ESLint finding in unchanged reviewed main 3ef820093235c477a38ef75a3cb0ebd7c16ea9b2. New/changed errors are not covered; remove this allowance when fixed."
-    },
-    {
       "file": "components/editor/listRowWrites.ts",
       "rule": "@typescript-eslint/no-explicit-any",
       "message": "Unexpected any. Specify a different type.",
@@ -2640,19 +2627,6 @@
       "reviewedLine": 385,
       "count": 1,
       "id": "4a4205bde95faaa56f1e66a0de94a1755127c1c2a0d745fdf618820df5c2c883",
-      "reason": "Existing ESLint finding in unchanged reviewed main 3ef820093235c477a38ef75a3cb0ebd7c16ea9b2. New/changed errors are not covered; remove this allowance when fixed."
-    },
-    {
-      "file": "app/api/generate-website/route.ts",
-      "rule": "@typescript-eslint/no-explicit-any",
-      "message": "Unexpected any. Specify a different type.",
-      "column": 75,
-      "endColumn": 78,
-      "sourceLineSha256": "8087bca0094ee31939e2e27e293d17cb11fa522d922239259d17893fbdec2633",
-      "fatal": false,
-      "reviewedLine": 222,
-      "count": 1,
-      "id": "4a7281592fc400384754a1eda138d2d4fb1bd10d366eb92b8825261467eb4153",
       "reason": "Existing ESLint finding in unchanged reviewed main 3ef820093235c477a38ef75a3cb0ebd7c16ea9b2. New/changed errors are not covered; remove this allowance when fixed."
     },
     {
@@ -5282,19 +5256,6 @@
       "reason": "Existing ESLint finding in unchanged reviewed main 3ef820093235c477a38ef75a3cb0ebd7c16ea9b2. New/changed errors are not covered; remove this allowance when fixed."
     },
     {
-      "file": "lib/astro-builder.ts",
-      "rule": "@typescript-eslint/no-explicit-any",
-      "message": "Unexpected any. Specify a different type.",
-      "column": 21,
-      "endColumn": 24,
-      "sourceLineSha256": "9058775c0aebe7dc6c472fcecf7123a52818889ee5ad6dbb0b2b5c52d8a8ad42",
-      "fatal": false,
-      "reviewedLine": 1026,
-      "count": 1,
-      "id": "98a407aa04c503a8c6c75eba2c9cbd8f6bcb46ae72cbf5bb5f8bdd6849b0a67d",
-      "reason": "Existing ESLint finding in unchanged reviewed main 3ef820093235c477a38ef75a3cb0ebd7c16ea9b2. New/changed errors are not covered; remove this allowance when fixed."
-    },
-    {
       "file": "components/editor/useEditorDraft.ts",
       "rule": "@typescript-eslint/no-explicit-any",
       "message": "Unexpected any. Specify a different type.",
@@ -5550,7 +5511,7 @@
       "sourceLineSha256": "4e73fa4b42052d90848aeda3fd72bcd10641989ee17f5787da7db59f4076fe2c",
       "fatal": false,
       "reviewedLine": 157,
-      "count": 2,
+      "count": 1,
       "id": "a0503aa0f99ec85849f0135d6ccdee0990955befbc116ab05bca3d6615792a7a",
       "reason": "Existing ESLint finding in unchanged reviewed main 3ef820093235c477a38ef75a3cb0ebd7c16ea9b2. New/changed errors are not covered; remove this allowance when fixed."
     },

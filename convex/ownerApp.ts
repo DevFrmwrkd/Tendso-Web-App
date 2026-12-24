@@ -24,6 +24,7 @@ import {
     isOwnerApp,
     isPaidInFull,
     publishPolicyFor,
+    previewHeld,
     previewReadyFor,
 } from './lib/ownerApp';
 
@@ -697,8 +698,12 @@ export const getBuild = query({
         const website = await ctx.db.query('generatedWebsites')
             .withIndex('by_submissionId', (q) => q.eq('submissionId', args.submissionId)).first();
         const openChanges = await openChangeCount(ctx, args.submissionId);
+        const held = previewHeld(s, website);
         const steps = BUILD_STEPS.map((key) => {
-            const st = s.buildSteps?.[key];
+            const saved = s.buildSteps?.[key];
+            // Our check is part of building the site, so this step is not done for the owner yet.
+            const st = held && key === 'building_site' && saved?.status === 'done'
+                ? { ...saved, status: 'running', finishedAt: undefined } : saved;
             return {
                 key,
                 label: BUILD_STEP_LABELS[key],
@@ -732,7 +737,8 @@ export const getPreview = query({
             .withIndex('by_submissionId', (q) => q.eq('submissionId', args.submissionId)).first();
         const live = website?.status === 'published' && !website.offlineAt;
         const ready = previewReadyFor(s, website) && !!website && !!(website.htmlStorageId || website.htmlContent?.trim());
-        const showHtml = ready || live || isOwnerApp(s) || publishPolicyFor(s) !== 'pay_then_publish';
+        const showHtml = !previewHeld(s, website)
+            && (ready || live || isOwnerApp(s) || publishPolicyFor(s) !== 'pay_then_publish');
         const htmlUrl = showHtml && website?.htmlStorageId ? await ctx.storage.getUrl(website.htmlStorageId) : null;
         return {
             ready: ready && !!(htmlUrl || website?.htmlContent?.trim()),

@@ -39,6 +39,9 @@ export async function GET(
                 'Content-Type': 'text/html',
                 'X-Content-Type-Options': 'nosniff',
                 'X-Frame-Options': 'SAMEORIGIN',
+                // The page's scripts run in an opaque origin, away from the
+                // viewer's session. Covers HTML stored before copy was sanitized.
+                'Content-Security-Policy': 'sandbox allow-scripts allow-popups',
             },
         })
     } catch (error) {

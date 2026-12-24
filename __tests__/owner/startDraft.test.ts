@@ -1,5 +1,5 @@
 import {
-    emptyDraft, loadDraft, readSubmitted, rememberSubmitted, resolveGiveawayDraft, saveDraft,
+    clearDraft, emptyDraft, loadDraft, readSubmitted, rememberSubmitted, resolveGiveawayDraft, saveDraft,
 } from '@/app/start/draft';
 
 const values = new Map<string, string>();
@@ -21,8 +21,14 @@ describe('/start giveaway draft', () => {
         delete legacy.giveawayApplication;
         delete legacy.giveawaySource;
         delete legacy.giveawayPosterPhoto;
+        delete legacy.requestId;
         storage.setItem('tendso:start:draft:v1', JSON.stringify(legacy));
-        expect(loadDraft()).toMatchObject({ step: 4, giveawayApplication: false, giveawaySource: null, giveawayPosterPhoto: null });
+        const resumed = loadDraft();
+        expect(resumed).toMatchObject({ step: 4, giveawayApplication: false, giveawaySource: null, giveawayPosterPhoto: null });
+        expect(resumed.requestId).toMatch(/^[0-9a-f-]{36}$/);
+        expect(loadDraft().requestId).toBe(resumed.requestId);
+        clearDraft();
+        expect(loadDraft().requestId).not.toBe(resumed.requestId);
     });
 
     it('stores a giveaway review draft, source and poster separately from every site photo role', () => {

@@ -37,10 +37,9 @@ says to.
    Image Generation tool by URL. Generate at **1K** (the cost lever).
 7. **Copy + SEO are grounded in the interview.** Capped JSON, no prose, no fabricated facts
    (years, awards, reviews).
-8. **Image URLs must be Convex-fetchable.** Every image URL you record (and push) MUST come from
-   `GenerateTempExternalDownloadUrl` - never the Image Generation tool's internal `viewUrl`. A
-   `viewUrl` cannot be downloaded by Convex, so the images silently never save and the site ships
-   photo-less. This is the single most common way a run looks "done" but delivers no images.
+8. **Transfer the generated files.** In the same thread, pass each full image `artifactId` as `fileId`
+   to `FetchStoredFile`. `push_to_convex.py --image-files` sends those local files to Tendso’s authenticated
+   callback and reports how many photos it stored.
 9. **Stay on rails.** One submission per run. Don't reason about layout/CSS/the website - the
    template owns that.
 
@@ -101,7 +100,7 @@ Write the plan in a few lines (`shot -> source role(s) -> placement key`). Keep 
 
 ### Step 3 - Shoot the set (image-to-image, 1K)
 
-Create `work/images.json` as `{}`. Then for each planned shot:
+Create `work/image-files.json` as `{}`. Then for each planned shot:
 
 1. Get the baked prompt:
    ```bash
@@ -112,13 +111,11 @@ Create `work/images.json` as `{}`. Then for each planned shot:
    - `images`: the **real source photo(s)** for this shot (by URL) - so brand/space/products stay
      true. Never the thumbnail.
    - `model`: **Gemini Flash** - `resolution`: **1K** - `aspect_ratio`: per `shot-planning.md`.
-3. **Get a Convex-fetchable URL — REQUIRED, do not skip.** The Image Generation tool returns an
-   internal **`viewUrl`** that Convex **cannot download** (the callback then stores zero images and the
-   site ships photo-less). For every rendered image you MUST call **`GenerateTempExternalDownloadUrl`**
-   and use the external URL it returns. **Never** record a `viewUrl` (any internal viewer/preview link).
-4. **Immediately record the result:** add the shot's placement key + that **external download URL**
-   to `work/images.json` (e.g. `{"enhanced_hero": "https://...", "enhanced_gallery_1": "..."}`).
-   Do this as you go so the file is complete for Step 5.
+3. Call **`FetchStoredFile`** with `fileId` set to the full `artifactId` from Image Generation.
+   Verify the first returned path is a nonempty image before generating more shots. If fetch fails,
+   retry the full artifact ID once. Keep the render in the thread for recovery.
+4. Record the returned local path under its placement key in `work/image-files.json`. Use paths
+   returned for generated artifacts in this run. Track any render whose file could not be fetched.
 
 If a render breaks brand truth (changed signage/logo/colors or a real face), re-run **once** with
 `--reinforce`. Two failures -> skip that shot, keep the set moving, flag it in Step 7.
@@ -133,8 +130,9 @@ JSON only; save to `work/content.json`.
 ### Step 5 - Build SEO, then validate & assemble
 
 ```bash
-python3 scripts/build_seo.py --content work/content.json --payload payload.json --image-url "<enhanced_hero url, or omit>" --out work/seo.json
-python3 scripts/build_payload.py --content work/content.json --images work/images.json --payload payload.json --seo work/seo.json --out work/result.json
+printf '{}\n' > work/no-image-urls.json
+python3 scripts/build_seo.py --content work/content.json --payload payload.json --out work/seo.json
+python3 scripts/build_payload.py --content work/content.json --images work/no-image-urls.json --payload payload.json --seo work/seo.json --out work/result.json
 ```
 
 Both scripts print `ok: ...` on success. On a problem they print `ERROR: <field/reason>` to
@@ -143,12 +141,17 @@ stderr and exit non-zero - fix that one field and re-run; do not hand-edit the J
 ### Step 6 - Push to Convex
 
 ```bash
-python3 scripts/push_to_convex.py --result work/result.json
+python3 scripts/push_to_convex.py --result work/result.json --image-files work/image-files.json
 ```
 
-Success = HTTP **200** with body `{"success": true}` (the script prints `convex 200: ...`). Any
-non-2xx -> it prints `ERROR: ...` and exits 1; check the secret/URL and re-run. Then report one
-line: shots rendered, shots skipped, approx cost (~$0.067 x images).
+The sender checks the file bytes and posts the files and copy in one authenticated request. Use
+`--unavailable-images N` to count rendered files the file tool could not fetch. Omit `--image-files`
+when the file map is empty.
+
+Report the confirmed import count and any missing photos. File uploads require an import receipt.
+A legacy URL callback may only acknowledge the queue, in which case the import is unconfirmed. If
+Convex reports a partial or failed import, report the delivered count and retry using the existing
+generated files.
 
 ### Step 7 - Feedback (only if needed)
 
@@ -166,16 +169,16 @@ Otherwise, stay silent and finish.
 | `scripts/build_shot.py` | Return the baked high-quality art-direction prompt for a shot (camera grammar + photoreal stack + brand-truth + localization live here). |
 | `scripts/build_seo.py` | Build + validate the SEO block (title, keywords, LocalBusiness JSON-LD, GBP description). |
 | `scripts/build_payload.py` | Validate copy + image URLs + SEO; emit the callback payload. |
-| `scripts/push_to_convex.py` | POST the result to the Convex callback (uses injected credentials). |
+| `scripts/push_to_convex.py` | Upload generated files and request an import receipt from Convex. |
 | `scripts/post_feedback.py` | Post a fixed-format feedback card to Slack. |
 
 When unsure of a shot, key, or cap - run the script, don't guess.
 
 ## 5. Output contract (what Convex expects)
 
-- **Images** (`work/images.json` -> `enhancedImages`): `enhanced_hero`, optional `enhanced_portrait`,
-  and `enhanced_gallery_1..N` (extra variants -> `_v2`). Values are the generated public URLs;
-  Convex downloads and stores them. (Legacy `enhanced_exterior/headshot/interior_*/product_*` still
+- **Images** (`work/image-files.json` -> `enhancedImages`): `enhanced_hero`, optional `enhanced_portrait`,
+  and `enhanced_gallery_1..N` (extra variants -> `_v2`). Each placement maps to a local generated file
+  that the sender uploads as bytes. (Legacy `enhanced_exterior/headshot/interior_*/product_*` still
   accepted.)
 - **Copy (core, required):** `heroHeadline`, `heroSubHeadline`, `aboutDescription`,
   `servicesDescription`, `contactCta`.

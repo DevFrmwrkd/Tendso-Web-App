@@ -36,6 +36,35 @@ export function checklistFor(s: SubmissionDoc): { label: string; done: boolean }
     ];
 }
 
+/** Why the automatic first draft will not arrive, or null while it still can (or is no longer needed). */
+export function studioDraftProblem(s: Pick<SubmissionDoc, "studioDraft" | "airtableSyncStatus" | "status">, hasWebsite: boolean): string | null {
+    if (hasWebsite || s.status === "rejected") return null;
+    if (s.studioDraft?.status === "failed") return "The automatic first draft failed. Generate the site manually.";
+    // Skipped usually means a person's site replaced the draft. With no site, a rejection or an edit stopped it.
+    if (s.studioDraft?.status === "skipped") return "The automatic first draft was stopped. Generate the site manually.";
+    if (s.studioDraft?.status === "waiting" && s.airtableSyncStatus === "error") {
+        return "We couldn’t send this submission to Studio, so no first draft is coming. Generate the site manually.";
+    }
+    // Studio's callback marks the row synced. Still waiting after that means its copy could not start a build.
+    if (s.studioDraft?.status === "waiting" && s.airtableSyncStatus === "synced") {
+        return "Studio sent back copy we can’t use, so no first draft was built. Generate the site manually.";
+    }
+    return null;
+}
+
+/** What the admin still has to do before the owner hears about a Studio first draft, or null. */
+export function studioDraftSendNotice(
+    s: Pick<SubmissionDoc, "studioDraft" | "status" | "previewHeldAt" | "previewReadyAt" | "previewEmailSentAt" | "ownerApprovedAt">,
+    published: boolean,
+): string | null {
+    if (published || s.status === "rejected") return null;
+    if (s.previewHeldAt) return "The first draft is ready for you to check. The owner hasn’t been told and can’t see it until you send the private preview.";
+    if (s.studioDraft?.status === "ready" && s.previewReadyAt && !s.previewEmailSentAt && !s.ownerApprovedAt) {
+        return "The owner can open the preview, but the email didn’t send. Send the private preview again.";
+    }
+    return null;
+}
+
 // ── The owner's typed answers ─────────────────────────────────────────────
 
 export type QaPair = { q: string; a: string };
@@ -164,9 +193,11 @@ export function clientEmailsFor(s: SubmissionDoc): ClientEmail[] {
     }
 
     if (publishPolicyFor(s) === 'pay_then_publish' && !['paid', 'completed'].includes(status)) {
-        if (!s.previewReadyAt) return [];
+        // Opening a Studio draft and emailing it are separate steps, and the row records the email.
+        if (!s.previewReadyAt || (s.studioDraft?.status === 'ready' && !s.previewEmailSentAt)) return [];
         return [{ type: 'approval', label: 'Private website preview',
             description: 'The owner signs in to check the private preview, approve it and pay before the website becomes public.',
+            sentAt: s.previewEmailSentAt,
             sendEndpoint: '/api/send-website-email' }];
     }
 

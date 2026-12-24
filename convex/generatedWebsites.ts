@@ -5,7 +5,7 @@ import { internal } from './_generated/api';
 import type { Doc, Id } from './_generated/dataModel';
 import { requireAdmin } from './lib/auth';
 import { ownerAppPublishBlockReason } from './lib/ownerAuth';
-import { canReadPrivateSubmission } from './lib/submissionAccess';
+import { canReadPrivateWebsite } from './lib/submissionAccess';
 import { isOwnerApp, publishPolicyFor } from './lib/ownerApp';
 import { ensureSubmissionOwnerLink } from './owners';
 
@@ -41,7 +41,7 @@ export const getBySubmissionId = query({
             .first();
         if (!doc) return null;
         const submission = await ctx.db.get(args.submissionId);
-        if (!await canReadPrivateSubmission(ctx, submission, args.internalSecret)) return null;
+        if (!await canReadPrivateWebsite(ctx, submission, doc, args.internalSecret)) return null;
         const htmlUrl = doc.htmlStorageId ? await ctx.storage.getUrl(doc.htmlStorageId) : null;
         return { ...doc, htmlUrl };
     },
@@ -149,7 +149,7 @@ export async function upsertGeneratedWebsiteRow(
     if (existing?.status === 'published' && args.status !== 'draft') await requirePublishReady(ctx, args.submissionId);
     if (submission && !isOwnerApp(submission) && publishPolicyFor(submission) === 'pay_then_publish'
         && submission.status !== 'draft' && submission.status !== 'rejected'
-        && (args.htmlStorageId || args.htmlContent?.trim()) && !submission.previewReadyAt) {
+        && (args.htmlStorageId || args.htmlContent?.trim()) && !submission.previewReadyAt && !submission.previewHeldAt) {
         const now = Date.now();
         const done = { status: 'done', updatedAt: now, finishedAt: now };
         await ensureSubmissionOwnerLink(ctx, submission);

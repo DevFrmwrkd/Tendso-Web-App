@@ -15,6 +15,7 @@ import { generationFontDefaults } from '@/lib/generationTypography'
 import { isArchiveKey, orderedEnhancedEntries } from '@/convex/lib/enhancedImages'
 import { websiteContentFields } from '@/lib/websiteContentFields'
 import { isAiPipelineBuildRequest } from '@/lib/aiPipeline/internalAuth'
+import { studioDraftContent, studioDraftFingerprint } from '@/lib/studioDraftContent'
 import {
     groqService,
     delimitTranscript,
@@ -46,6 +47,7 @@ export async function POST(request: NextRequest) {
         let token: string | undefined
 
         const body = await request.json()
+        const studioDraftAttempt = pipelineCall ? body.studioDraftAttempt : undefined
 
         // ── OWNER MODE (v2 owner editing) ─────────────────────────────
         // `asOwner` is how /api/owner-site asks for the owner's own site to be
@@ -200,6 +202,21 @@ export async function POST(request: NextRequest) {
             submissionId: submissionData._id, ...privateRead
         }, { token })
 
+        let firstDraftContent
+        if (studioDraftAttempt !== undefined) {
+            const draft = submissionData.studioDraft
+            if (draft?.status !== 'building' || draft.attempt !== studioDraftAttempt || !existingWebsite ||
+                existingWebsite.extractedContent || existingWebsite.customizations || existingWebsite.htmlStorageId ||
+                existingWebsite.htmlContent || existingWebsite.status === 'published' ||
+                await studioDraftFingerprint(submissionData, existingWebsite) !== draft.inputFingerprint) {
+                return NextResponse.json({ error: 'Studio draft is no longer current' }, { status: 409 })
+            }
+            firstDraftContent = studioDraftContent(existingWebsite, submissionData)
+            if (!firstDraftContent) {
+                return NextResponse.json({ error: 'Studio copy is missing' }, { status: 409 })
+            }
+        }
+
         // Get or extract content - prioritization:
         // 0. In PREVIEW mode, the admin's UNSAVED draft (from the request body) — so
         //    the preview reflects edits that haven't been saved to Convex yet.
@@ -208,7 +225,7 @@ export async function POST(request: NextRequest) {
         // 3. Fresh extraction via Groq
         let extractedContent = ((preview || ownerBuild) && draftContent)
             ? draftContent
-            : (existingWebsite?.extractedContent || submission.website_content)
+            : (firstDraftContent || existingWebsite?.extractedContent || submission.website_content)
 
         // When regenerating with existing content, override with fresh submission data
         // so admin edits to business info are reflected in the regenerated website
@@ -218,8 +235,8 @@ export async function POST(request: NextRequest) {
                 business_name: submission.business_name,
                 contact: {
                     ...((extractedContent as any)?.contact || {}),
-                    email: submission.owner_email || (extractedContent as any)?.contact?.email || 'contact@example.com',
-                    phone: submission.owner_phone || (extractedContent as any)?.contact?.phone || '+63 900 000 0000',
+                    email: submission.owner_email || extractedContent.contact?.email || (firstDraftContent ? '' : 'contact@example.com'),
+                    phone: submission.owner_phone || extractedContent.contact?.phone || (firstDraftContent ? '' : '+63 900 000 0000'),
                     address: submission.address ? `${submission.address}, ${submission.city}` : (extractedContent as any)?.contact?.address || submission.city
                 }
             }
@@ -980,7 +997,8 @@ ${isYmyl ? '- This is a YMYL business (medical/dental/aesthetic). Be precise; no
             // filtered.
             featured_products: resolvedProducts.length > 0
                 ? resolvedProducts
-                : guardGenerated('default featured products', generateDefaultFeaturedProducts(submission.business_name, submission.business_type, photos.length)),
+                : firstDraftContent ? []
+                    : guardGenerated('default featured products', generateDefaultFeaturedProducts(submission.business_name, submission.business_type, photos.length)),
             featured_images: resolvedFeaturedImages.length > 0 ? resolvedFeaturedImages : undefined,
             // Featured CTA fields for style 4
             featured_cta_text: (extractedContent as any)?.featured_cta_text,

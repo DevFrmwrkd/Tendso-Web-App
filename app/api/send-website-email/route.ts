@@ -62,11 +62,30 @@ export async function POST(request: NextRequest) {
             if (!website || !(await resolveWebsiteHtml(website))) {
                 return NextResponse.json({ error: 'Build the private preview before inviting the owner.' }, { status: 409 })
             }
+            // The owner cannot open a Studio first draft until this step, so it
+            // comes before the email that links to it.
+            let claimedAt: number | null = null
+            if (submission.studioDraft) {
+                const claim = await fetchMutation(api.studioDraft.claimPreviewSend, {
+                    submissionId: submissionId as Id<'submissions'>,
+                }, { token })
+                if (!claim.send) return NextResponse.json({ error: claim.reason }, { status: 409 })
+                claimedAt = claim.claimedAt
+            }
             const previewUrl = `${request.nextUrl.origin}/my-business/${encodeURIComponent(submissionId)}`
-            await sendOwnerPreviewEmail({
-                businessName: submission.businessName, ownerName: submission.ownerName,
-                ownerEmail: submission.ownerEmail, amount: submission.amount ?? 0, previewUrl,
-            })
+            try {
+                await sendOwnerPreviewEmail({
+                    businessName: submission.businessName, ownerName: submission.ownerName,
+                    ownerEmail: submission.ownerEmail, amount: submission.amount ?? 0, previewUrl,
+                })
+            } catch (error) {
+                if (claimedAt !== null) {
+                    await fetchMutation(api.studioDraft.previewSendFailed, {
+                        submissionId: submissionId as Id<'submissions'>, claimedAt,
+                    }, { token }).catch((e) => console.error('Failed to record the unsent preview email:', e))
+                }
+                throw error
+            }
             // A private-review invitation is not a payment request: no checkout
             // token, pending_payment status or unpaid-public-site deadline.
             return NextResponse.json({ success: true, previewUrl, message: `Private preview sent to ${submission.ownerEmail}` })

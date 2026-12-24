@@ -2,6 +2,7 @@ import type { Doc } from '../_generated/dataModel';
 import type { QueryCtx } from '../_generated/server';
 import { isCreatorAccount } from '../../lib/accounts';
 import { secretMatches } from '../../lib/aiPipeline/internalAuth';
+import { previewHeld } from './ownerApp';
 import { getOwner, ownsSubmission } from './ownerAuth';
 
 /** Capture originals and unpublished build content are private account data. */
@@ -9,6 +10,7 @@ export async function canReadPrivateSubmission(
     ctx: QueryCtx,
     submission: Doc<'submissions'> | null,
     internalSecret?: string,
+    ownerMayRead = true,
 ): Promise<boolean> {
     if (!submission) return false;
     // Existing email/transcription/build endpoints already verify this
@@ -20,6 +22,17 @@ export async function canReadPrivateSubmission(
         .withIndex('by_clerk_id', q => q.eq('clerkId', identity.subject)).first();
     const active = account && !account.isDeleted && account.status !== 'deleted' && account.status !== 'suspended';
     if (active && (account.role === 'admin' || (isCreatorAccount(account) && account._id === submission.creatorId))) return true;
+    if (!ownerMayRead) return false;
     const owner = await getOwner(ctx);
     return !!owner && await ownsSubmission(ctx, owner._id, submission._id);
+}
+
+/** The built site and its copy: as above, but never the owner while an admin still has to check it. */
+export async function canReadPrivateWebsite(
+    ctx: QueryCtx,
+    submission: Doc<'submissions'> | null,
+    website: Doc<'generatedWebsites'> | null,
+    internalSecret?: string,
+): Promise<boolean> {
+    return !!submission && await canReadPrivateSubmission(ctx, submission, internalSecret, !previewHeld(submission, website));
 }

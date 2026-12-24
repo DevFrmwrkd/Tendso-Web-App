@@ -17,14 +17,7 @@ import { internal } from '../_generated/api';
 import type { Doc } from '../_generated/dataModel';
 import { mergeEnhancedImages } from '../lib/enhancedImages';
 import { upsertGeneratedWebsiteRow } from '../generatedWebsites';
-import { upsertWebsiteContentRow, websiteContentUpsertArgs } from '../websiteContent';
-
-// The row's fields without the websiteId (the mutation resolves that itself).
-const websiteContentFieldValidators: Omit<typeof websiteContentUpsertArgs, 'websiteId'> = (() => {
-    const fields: Partial<typeof websiteContentUpsertArgs> = { ...websiteContentUpsertArgs };
-    delete fields.websiteId;
-    return fields as Omit<typeof websiteContentUpsertArgs, 'websiteId'>;
-})();
+import { upsertWebsiteContentRow, websiteContentFieldValidators } from '../websiteContent';
 
 function buildBlockReason(existing: Doc<'generatedWebsites'> | null, force?: boolean) {
     if (existing && !force) {

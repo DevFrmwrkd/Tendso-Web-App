@@ -245,14 +245,44 @@ describe('new paid-order publication policy', () => {
     });
 
     it('stamps ordinary /start orders and links verified owners before any payment without sending another invite email', async () => {
-        const { t, owner } = await setup();
-        const id = await t.mutation(api.ownerIntake.submitOwnerIntake, { businessName: 'Owner Kitchen', businessType: 'Restaurant', ownerName: 'Sam',
+        const { t, owner, jobs } = await setup();
+        const args = { businessName: 'Owner Kitchen', businessType: 'Restaurant', ownerName: 'Sam',
             ownerEmail: 'owner@example.test', ownerPhone: '09179999999', address: '2 Main St', city: 'Marikina', hasProducts: false,
             qa: INTAKE_QUESTIONS.map(({ q }) => ({ q, a: 'We serve our local community with friendly service and clear prices every day. Our regulars appreciate the care we take with each order.' })),
-            photos: ['', 'https://uploads.example.test/one.jpg', 'https://uploads.example.test/two.jpg', 'https://uploads.example.test/three.jpg'] });
-        expect(await t.run(ctx => ctx.db.get(id))).toMatchObject({ contentSource: 'owner_intake', publishPolicy: 'pay_then_publish' });
+            photos: ['', 'https://uploads.example.test/one.jpg', 'https://uploads.example.test/two.jpg', 'https://uploads.example.test/three.jpg'],
+            requestId: '1af6a58b-f2b3-4c5f-896f-0b378d755923' };
+        const [id, duplicate] = await Promise.all([
+            t.mutation(api.ownerIntake.submitOwnerIntake, args),
+            t.mutation(api.ownerIntake.submitOwnerIntake, args),
+        ]);
+        expect(duplicate).toBe(id);
+        expect(await t.run(ctx => ctx.db.get(id))).toMatchObject({
+            contentSource: 'owner_intake', publishPolicy: 'pay_then_publish', studioDraft: { status: 'waiting', attempt: 0 },
+        });
         expect((await owner.query(api.owners.me, {}))?.sites).toEqual(expect.arrayContaining([expect.objectContaining({ submissionId: id })]));
-        expect((await t.run(ctx => ctx.db.system.query('_scheduled_functions').collect())).filter(job => job.name === 'ownerEmails:send')).toHaveLength(0);
+        const scheduled = await jobs();
+        expect(scheduled.filter(job => job.name === 'ownerEmails:send')).toHaveLength(0);
+        expect(scheduled.filter(job => job.name === 'hyperagent:triggerStudioRender')).toHaveLength(1);
+
+        vi.stubEnv('OWNER_INTAKE_DAILY_LIMIT', '0');
+        await expect(t.mutation(api.ownerIntake.submitOwnerIntake, { ...args, ownerEmail: ' OWNER@EXAMPLE.TEST ' })).resolves.toBe(id);
+        await expect(t.mutation(api.ownerIntake.submitOwnerIntake, { ...args, source: 'poster' })).resolves.toBe(id);
+        const changes: Partial<typeof args & { campaign: string; submissionType: 'with_custom_domain'; requestedDomain: string }>[] = [
+            { businessName: 'Owner Kitchen and Bar' }, { ownerPhone: '09170000000' }, { ownerEmail: 'another@example.test' },
+            { qa: args.qa.map((pair, index) => index === 0 ? { ...pair, a: `${pair.a} We also cater.` } : pair) },
+            { photos: [...args.photos.slice(0, 3), 'https://uploads.example.test/new.jpg'] }, { hasProducts: true },
+            { submissionType: 'with_custom_domain', requestedDomain: 'ownerkitchen.com' }, { campaign: 'otr' },
+        ];
+        const saved = await t.run(ctx => ctx.db.get(id));
+        for (const change of changes) {
+            await expect(t.mutation(api.ownerIntake.submitOwnerIntake, { ...args, ...change }), JSON.stringify(change))
+                .rejects.toThrow('We already received your first request');
+        }
+        expect(await t.run(ctx => ctx.db.get(id))).toEqual(saved);
+        expect(await t.run(ctx => ctx.db.query('submissions').withIndex('by_owner_intake_request_key',
+            q => q.eq('ownerIntakeRequestKey', args.requestId)).collect())).toHaveLength(1);
+        expect(await jobs()).toEqual(scheduled);
+        expect(await t.run(ctx => ctx.db.query('leads').collect())).toHaveLength(1);
     });
 
     it('sends policy preview emails to the authenticated business page and rejects unsafe configured web origins', async () => {

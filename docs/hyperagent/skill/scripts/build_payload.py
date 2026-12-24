@@ -172,12 +172,12 @@ def main():
         low = url.lower()
         if "viewurl" in low or "/view/" in low or low.rstrip("/").endswith("/view"):
             fail(
-                f"image '{key}' looks like an internal viewUrl ({url}). Convex cannot "
+                f"image '{key}' looks like an internal viewUrl. Convex cannot "
                 f"download it. Convert it with GenerateTempExternalDownloadUrl and re-run."
             )
         images[key] = url
     if not images:
-        warn("no valid image URLs — Convex will store copy only.")
+        warn("no image URLs included. Use push_to_convex.py --image-files to deliver local images.")
 
     # Image alt text (SEO + accessibility), <=125 chars per key
     alt_in = content_in.get("imageAlt") or {}
