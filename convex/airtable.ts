@@ -4,6 +4,7 @@ import { internal } from './_generated/api';
 import { Id } from './_generated/dataModel';
 import { requireAdmin } from './lib/auth';
 import { giveawayCanRender } from './lib/giveaway';
+import { canReadPrivateWebsite } from './lib/submissionAccess';
 
 // ==================== HELPERS ====================
 
@@ -612,6 +613,7 @@ export const getSyncStatus = query({
 
 /**
  * Get enhanced content (images + AI text) from generatedWebsites.
+ * Private build content: null unless the caller may read this website.
  */
 export const getEnhancedContent = query({
     args: { submissionId: v.id('submissions') },
@@ -621,7 +623,8 @@ export const getEnhancedContent = query({
             .withIndex('by_submissionId', (q) => q.eq('submissionId', args.submissionId))
             .first();
 
-        if (!website) return null;
+        const submission = await ctx.db.get(args.submissionId);
+        if (!website || !await canReadPrivateWebsite(ctx, submission, website)) return null;
 
         return {
             enhancedImages: website.enhancedImages,
