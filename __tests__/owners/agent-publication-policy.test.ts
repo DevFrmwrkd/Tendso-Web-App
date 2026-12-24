@@ -266,7 +266,21 @@ describe('new paid-order publication policy', () => {
 
         vi.stubEnv('OWNER_INTAKE_DAILY_LIMIT', '0');
         await expect(t.mutation(api.ownerIntake.submitOwnerIntake, { ...args, ownerEmail: ' OWNER@EXAMPLE.TEST ' })).resolves.toBe(id);
-        await expect(t.mutation(api.ownerIntake.submitOwnerIntake, { ...args, ownerEmail: 'another@example.test' })).rejects.toThrow('a lot of requests');
+        await expect(t.mutation(api.ownerIntake.submitOwnerIntake, { ...args, source: 'poster' })).resolves.toBe(id);
+        const changes: Partial<typeof args & { campaign: string; submissionType: 'with_custom_domain'; requestedDomain: string }>[] = [
+            { businessName: 'Owner Kitchen and Bar' }, { ownerPhone: '09170000000' }, { ownerEmail: 'another@example.test' },
+            { qa: args.qa.map((pair, index) => index === 0 ? { ...pair, a: `${pair.a} We also cater.` } : pair) },
+            { photos: [...args.photos.slice(0, 3), 'https://uploads.example.test/new.jpg'] }, { hasProducts: true },
+            { submissionType: 'with_custom_domain', requestedDomain: 'ownerkitchen.com' }, { campaign: 'otr' },
+        ];
+        const saved = await t.run(ctx => ctx.db.get(id));
+        for (const change of changes) {
+            await expect(t.mutation(api.ownerIntake.submitOwnerIntake, { ...args, ...change }), JSON.stringify(change))
+                .rejects.toThrow('We already received your first request');
+        }
+        expect(await t.run(ctx => ctx.db.get(id))).toEqual(saved);
+        expect(await t.run(ctx => ctx.db.query('submissions').withIndex('by_owner_intake_request_key',
+            q => q.eq('ownerIntakeRequestKey', args.requestId)).collect())).toHaveLength(1);
         expect(await jobs()).toEqual(scheduled);
         expect(await t.run(ctx => ctx.db.query('leads').collect())).toHaveLength(1);
     });

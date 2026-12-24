@@ -12,6 +12,7 @@ import { normalizeEmail } from '../lib/ownerClaim';
 import { assertGiveawayIdentityAvailable, GIVEAWAY_CLOSED_MESSAGE, normalizeGiveawayEmail, normalizeGiveawayPhone, readGiveaway } from './lib/giveaway';
 import { resolveAffiliateOffer } from './lib/affiliateOffer';
 import { ensureSubmissionOwnerLink } from './owners';
+import { SUPPORT_EMAIL } from '../packages/shared/contact';
 
 /**
  * Owner-supplied intake — the /start funnel's single write.
@@ -454,6 +455,54 @@ async function consumeThrottle(ctx: MutationCtx, scopes: ReadonlyArray<ThrottleS
     }
 }
 
+const ALREADY_RECEIVED_MESSAGE =
+    'We already received your first request, so these changes were not sent. ' +
+    `To change your details, email ${SUPPORT_EMAIL}.`;
+
+interface IntakeDetails {
+    businessName: string;
+    businessType: string;
+    ownerName: string;
+    ownerPhone: string;
+    ownerEmail: string;
+    address: string;
+    city: string;
+    province?: string;
+    barangay?: string;
+    postalCode?: string;
+    coordinates?: { lat: number; lng: number };
+    qa: Array<QaPair>;
+    photos: Array<string>;
+    hasProducts: boolean;
+    submissionType?: SubmissionTier;
+    requestedDomain?: string;
+    campaign?: string;
+    affiliateHandle?: string;
+}
+
+/**
+ * Hash everything the owner entered, plus the offer that set the price they saw.
+ * Compared on a repeated request ID instead of the row, which admins can edit.
+ * `source` is left out: it is a counting label the owner never sees.
+ */
+async function intakeRequestFingerprint(args: IntakeDetails): Promise<string> {
+    const text = (value?: string) => (value ?? '').trim();
+    const customDomain = args.submissionType === 'with_custom_domain';
+    const input = [
+        text(args.businessName), text(args.businessType), text(args.ownerName), text(args.ownerPhone),
+        normalizeEmail(args.ownerEmail), text(args.address), text(args.city), text(args.province),
+        text(args.barangay), text(args.postalCode),
+        args.coordinates ? [args.coordinates.lat, args.coordinates.lng] : null,
+        args.qa.map(({ q, a }) => [text(q), text(a)]),
+        args.photos.map(text),
+        args.hasProducts,
+        customDomain ? text(args.requestedDomain).toLowerCase() : null,
+        args.affiliateHandle !== undefined ? ['affiliate', text(args.affiliateHandle).toLowerCase()] : normalizeCampaign(args.campaign),
+    ];
+    const hash = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(JSON.stringify(input)));
+    return Array.from(new Uint8Array(hash), (byte) => byte.toString(16).padStart(2, '0')).join('');
+}
+
 export const submitOwnerIntake = mutation({
     args: {
         // Business basics. Same names as submissions.create so the row is
@@ -512,14 +561,20 @@ export const submitOwnerIntake = mutation({
         const ownerEmail = requireText(args.ownerEmail, 'Email address', MAX_OWNER_EMAIL);
         if (!EMAIL_PATTERN.test(ownerEmail)) reject('That email address does not look right.');
         let ownerIntakeRequestKey: string | undefined;
+        let ownerIntakeRequestFingerprint: string | undefined;
         if (!giveaway && args.requestId !== undefined) {
             if (!REQUEST_ID_PATTERN.test(args.requestId)) reject('That submission reference is invalid.');
-            ownerIntakeRequestKey = `${args.requestId.toLowerCase()}:${normalizeEmail(ownerEmail)}`;
+            // Keyed by the ID alone, so correcting the email on a retry cannot create a second order.
+            ownerIntakeRequestKey = args.requestId.toLowerCase();
+            ownerIntakeRequestFingerprint = await intakeRequestFingerprint(args);
             // Convex tracks this indexed read and retries if a parallel submission inserts the same key.
             const existing = await ctx.db.query('submissions')
                 .withIndex('by_owner_intake_request_key', (q) => q.eq('ownerIntakeRequestKey', ownerIntakeRequestKey))
                 .first();
-            if (existing) return existing._id;
+            if (existing) {
+                if (existing.ownerIntakeRequestFingerprint !== ownerIntakeRequestFingerprint) reject(ALREADY_RECEIVED_MESSAGE);
+                return existing._id;
+            }
         }
 
         // ---- 1. Revalidate everything. The client is a stranger. ----------
@@ -718,6 +773,7 @@ export const submitOwnerIntake = mutation({
             airtableSyncStatus: giveaway ? 'pending_review' : 'pending_push',
             contentSource: 'owner_intake',
             ownerIntakeRequestKey,
+            ownerIntakeRequestFingerprint,
             ...(!giveaway ? {
                 publishPolicy: 'pay_then_publish' as const,
                 studioDraft: { status: 'waiting' as const, attempt: 0 },

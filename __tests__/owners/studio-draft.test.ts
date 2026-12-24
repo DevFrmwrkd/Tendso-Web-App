@@ -7,6 +7,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { POST as buildDraft } from '../../app/api/internal/ai-pipeline-build/route';
 import { api, internal } from '../../convex/_generated/api';
 import schema from '../../convex/schema';
+import { studioDraftProblem } from '../../app/admin/submissions/[id]/_components/review';
 import { INTAKE_QUESTIONS } from '../../lib/narrativeFromQa';
 
 vi.mock('convex/nextjs', () => ({ fetchQuery: vi.fn() }));
@@ -284,6 +285,82 @@ describe('the first Studio draft from owner web intake', { timeout: 15_000 }, ()
         const htmlStorageId = await storeHtml('<html>Older fallback draft</html>');
         expect(await t.mutation(internal.studioDraft.finish, { ...buildAttempt, ...builtWebsite, htmlStorageId })).toBe(false);
         expect(await t.mutation(internal.studioDraft.begin, { submissionId, attempt: 2 })).toBe(true);
+    });
+
+    it('gives each corrected photo set one retry, ignores stale builds, and caps retries overall', async () => {
+        const { t, submissionId, callback, storeHtml, readSubmission } = await setup();
+        const draft = async () => (await readSubmission())?.studioDraft;
+        const begin = (attempt: number) => t.mutation(internal.studioDraft.begin, { submissionId, attempt });
+        const fail = (attempt: number) => t.mutation(internal.studioDraft.fail, { submissionId, attempt, retry: true });
+        const sendPhoto = async (name: string) => {
+            const storageId = await t.run(ctx => ctx.storage.store(new Blob([name], { type: 'image/jpeg' })));
+            await callback({ enhanced_hero: { storageId, url: `https://storage.test/${name}.jpg`, sourceUrl: `https://studio.test/${name}.jpg` } });
+        };
+
+        await callback();
+        expect(await begin(1)).toBe(true);
+        await sendPhoto('corrected');
+        expect(await draft()).toMatchObject({ status: 'queued', attempt: 2 });
+        expect(await begin(2)).toBe(true);
+        await fail(1);
+        expect(await draft()).toMatchObject({ status: 'building', attempt: 2 });
+        await fail(2);
+        expect(await draft()).toMatchObject({ status: 'queued', attempt: 3, retryUsed: true });
+        expect(await begin(3)).toBe(true);
+        const stale = await storeHtml('<html>Stale draft</html>');
+        expect(await t.mutation(internal.studioDraft.finish, { submissionId, attempt: 2, ...builtWebsite, htmlStorageId: stale })).toBe(false);
+        await sendPhoto('second');
+        for (const attempt of [4, 5]) {
+            expect(await begin(attempt)).toBe(true);
+            if (attempt === 4) await fail(4);
+        }
+        await sendPhoto('third');
+        expect(await begin(6)).toBe(true);
+        await fail(6);
+        expect(await draft()).toEqual({ status: 'failed', attempt: 6 });
+    });
+
+    it('fails after one retry of the same photos, and renews it when photos arrive before that retry starts', async () => {
+        for (const photoArrives of [false, true]) {
+            const { t, submissionId, callback, begin, readSubmission } = await setup();
+            await callback();
+            await begin();
+            await t.mutation(internal.studioDraft.fail, { submissionId, attempt: 1, retry: true });
+            if (photoArrives) {
+                const storageId = await t.run(ctx => ctx.storage.store(new Blob(['Late photo'], { type: 'image/jpeg' })));
+                await callback({ enhanced_hero: { storageId, url: 'https://storage.test/late.jpg', sourceUrl: 'https://studio.test/late.jpg' } });
+            }
+            expect(await t.mutation(internal.studioDraft.begin, { submissionId, attempt: 2 })).toBe(true);
+            await t.mutation(internal.studioDraft.fail, { submissionId, attempt: 2, retry: true });
+            expect((await readSubmission())?.studioDraft).toMatchObject(photoArrives
+                ? { status: 'queued', attempt: 3 } : { status: 'failed', attempt: 2 });
+        }
+    });
+
+    it('tells admins to generate manually only when the automatic draft cannot arrive', async () => {
+        const { t, submissionId, callback, begin, readSubmission } = await setup();
+        const problem = async (hasWebsite = false) => {
+            const row = await readSubmission();
+            if (!row) throw new Error('Submission missing');
+            return studioDraftProblem(row, hasWebsite);
+        };
+        expect(await problem()).toBeNull();
+        await t.mutation(internal.hyperagent.saveStudioContent, { submissionId, content: { heroHeadline: 'No story' }, enhancedImages: {} });
+        expect((await readSubmission())?.studioDraft?.status).toBe('waiting');
+        expect(await problem()).toMatch(/copy.*Generate the site manually/);
+        expect(await problem(true)).toBeNull();
+
+        await callback();
+        expect(await problem()).toBeNull();
+        await begin();
+        expect(await problem()).toBeNull();
+        await t.mutation(internal.studioDraft.fail, { submissionId, attempt: 1, retry: false });
+        expect(await problem()).toMatch(/failed.*Generate the site manually/);
+        expect(await problem(true)).toBeNull();
+        for (const status of ['ready', 'skipped'] as const) {
+            await t.run(ctx => ctx.db.patch(submissionId, { studioDraft: { status, attempt: 1 } }));
+            expect(await problem()).toBeNull();
+        }
     });
 
     it('imports authenticated Studio file bytes without a URL and deduplicates a replay', async () => {

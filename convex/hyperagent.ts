@@ -470,7 +470,12 @@ export const saveStudioContent = internalMutation({
         const updatedDuringBuild = draft?.status === 'building' && canBuildDraft && changedImages > 0;
         const attempt = firstAttempt ? 1 : updatedDuringBuild ? draft.attempt + 1 : null;
         if (attempt === null) {
-            await ctx.db.patch(args.submissionId, syncFields);
+            // A retry already waiting to run will read these photos, so it needs its own retry.
+            const updatedBeforeRetry = draft?.status === 'queued' && draft.retryUsed && canBuildDraft && changedImages > 0;
+            await ctx.db.patch(args.submissionId, {
+                ...syncFields,
+                ...(updatedBeforeRetry ? { studioDraft: { status: 'queued' as const, attempt: draft.attempt } } : {}),
+            });
         } else {
             await ctx.db.patch(args.submissionId, { ...syncFields, studioDraft: { status: 'queued', attempt } });
             await ctx.scheduler.runAfter(0, internal.studioDraft.build, { submissionId: args.submissionId, attempt });

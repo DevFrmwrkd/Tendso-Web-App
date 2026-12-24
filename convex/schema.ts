@@ -319,13 +319,16 @@ export default defineSchema({
         // 'owner_intake' is the only value, and it must never change, because
         // queries and the /admin "Owner-submitted" badge filter on the literal.
         contentSource: v.optional(v.string()),
-        // The browser draft's random request ID, scoped to the original checkout email.
+        // The browser draft's random request ID, and a hash of the details first sent with it.
         ownerIntakeRequestKey: v.optional(v.string()),
+        ownerIntakeRequestFingerprint: v.optional(v.string()),
         studioDraft: v.optional(v.object({
             status: v.union(v.literal('waiting'), v.literal('queued'), v.literal('building'),
                 v.literal('ready'), v.literal('failed'), v.literal('skipped')),
             attempt: v.number(),
             inputFingerprint: v.optional(v.string()),
+            // The current photos have used their one automatic retry.
+            retryUsed: v.optional(v.boolean()),
         })),
         // Snapshotted on new field-agent captures; absence keeps legacy publication behavior.
         publishPolicy: v.optional(v.union(v.literal('publish_first'), v.literal('pay_then_publish'))),

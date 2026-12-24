@@ -36,6 +36,17 @@ export function checklistFor(s: SubmissionDoc): { label: string; done: boolean }
     ];
 }
 
+/** Why the automatic first draft will not arrive, or null while it still can (or is no longer needed). */
+export function studioDraftProblem(s: Pick<SubmissionDoc, "studioDraft" | "airtableSyncStatus" | "status">, hasWebsite: boolean): string | null {
+    if (hasWebsite || s.status === "rejected") return null;
+    if (s.studioDraft?.status === "failed") return "The automatic first draft failed. Generate the site manually.";
+    // Studio's callback marks the row synced. Still waiting after that means its copy could not start a build.
+    if (s.studioDraft?.status === "waiting" && s.airtableSyncStatus === "synced") {
+        return "Studio sent back copy we can’t use, so no first draft was built. Generate the site manually.";
+    }
+    return null;
+}
+
 // ── The owner's typed answers ─────────────────────────────────────────────
 
 export type QaPair = { q: string; a: string };

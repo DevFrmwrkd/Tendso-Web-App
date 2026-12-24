@@ -24,7 +24,7 @@ import { DetailsContent, type FoldKey } from "./_components/DetailsPanel";
 import { PregenOverview } from "./_components/PregenOverview";
 import { ReviewHeader } from "./_components/ReviewHeader";
 import { ReviewRail } from "./_components/ReviewRail";
-import { buildIntakeRows, checklistFor, clientEmailsFor, formatDate } from "./_components/review";
+import { buildIntakeRows, checklistFor, clientEmailsFor, formatDate, studioDraftProblem } from "./_components/review";
 import adminTheme from "@/app/admin/components/AdminShell.module.css";
 
 /**
@@ -1290,6 +1290,13 @@ function SubmissionReview() {
             Studio imported {imageImport.imported} of {imageImport.requested} enhanced photos. Re-export the missing renders from Studio.
         </p>
     ) : null;
+    // Wait for the website row, so a finished site never flashes this notice.
+    const draftProblem = existingWebsite === undefined ? null : studioDraftProblem(s, websiteGenerated || generatingWebsite);
+    const studioDraftNotice = draftProblem ? (
+        <p role="status" className="border-b border-r1-line bg-r1-fill-2 px-5 py-2 text-[13px] font-medium text-r1-gold-ink">
+            {draftProblem}
+        </p>
+    ) : null;
 
     return (
         <div className={`r1 flex h-dvh overflow-hidden ${adminTheme.shell}`}>
@@ -1368,6 +1375,7 @@ function SubmissionReview() {
                             }
                             moreItems={phase === "generating" ? undefined : pregenMoreItems()}
                         />
+                        {studioDraftNotice}
                         {studioImportNotice}
                         {phase === "generating" ? (
                             <div className="flex min-h-0 flex-1 items-center justify-center bg-r1-paper p-6">

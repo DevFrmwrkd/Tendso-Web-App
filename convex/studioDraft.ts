@@ -10,7 +10,9 @@ import { studioDraftContent, studioDraftFingerprint } from '../lib/studioDraftCo
 const attemptArgs = { submissionId: v.id('submissions'), attempt: v.number() };
 const BUILD_TIMEOUT_MS = 290_000;
 const RETRY_DELAY_MS = 30_000;
-const MAX_ATTEMPTS = 2;
+// Each build input gets one automatic retry. New photos restart that allowance,
+// so this caps the total across restarts: no retry starts past this attempt.
+const MAX_RETRY_ATTEMPT = 6;
 
 async function firstDraftWebsite(ctx: MutationCtx, sub: Doc<'submissions'>) {
     if (sub.contentSource !== 'owner_intake' || publishPolicyFor(sub) !== 'pay_then_publish'
@@ -43,7 +45,7 @@ export const begin = internalMutation({
             return false;
         }
         const inputFingerprint = await studioDraftFingerprint(sub, website);
-        await ctx.db.patch(sub._id, { studioDraft: { status: 'building', attempt: args.attempt, inputFingerprint } });
+        await ctx.db.patch(sub._id, { studioDraft: { ...sub.studioDraft, status: 'building', inputFingerprint } });
         // A scheduled action can be interrupted without reaching its catch block.
         await ctx.scheduler.runAfter(BUILD_TIMEOUT_MS + RETRY_DELAY_MS, internal.studioDraft.fail, { ...args, retry: true });
         return true;
@@ -100,9 +102,9 @@ export const fail = internalMutation({
         }
         const sub = await ctx.db.get(submissionId);
         if (sub?.studioDraft?.status !== 'building' || sub.studioDraft.attempt !== attempt) return;
-        if (retry && attempt < MAX_ATTEMPTS) {
+        if (retry && !sub.studioDraft.retryUsed && attempt < MAX_RETRY_ATTEMPT) {
             const next = attempt + 1;
-            await ctx.db.patch(submissionId, { studioDraft: { status: 'queued', attempt: next } });
+            await ctx.db.patch(submissionId, { studioDraft: { status: 'queued', attempt: next, retryUsed: true } });
             await ctx.scheduler.runAfter(RETRY_DELAY_MS, internal.studioDraft.build, { submissionId, attempt: next });
             return;
         }
