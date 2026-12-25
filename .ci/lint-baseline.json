@@ -1421,19 +1421,6 @@
       "reason": "Existing ESLint finding in unchanged reviewed main 3ef820093235c477a38ef75a3cb0ebd7c16ea9b2. New/changed errors are not covered; remove this allowance when fixed."
     },
     {
-      "file": "app/api/generate-website/route.ts",
-      "rule": "@typescript-eslint/no-explicit-any",
-      "message": "Unexpected any. Specify a different type.",
-      "column": 42,
-      "endColumn": 45,
-      "sourceLineSha256": "313ba8e9326cdd259bc5cea84a1aad986337cb1aff7648dbde2447195555fa3f",
-      "fatal": false,
-      "reviewedLine": 244,
-      "count": 1,
-      "id": "2766f295e7269c6e3210b31a6a17d195ba7905c1baaa2f4db9fa076d72b70dff",
-      "reason": "Existing ESLint finding in unchanged reviewed main 3ef820093235c477a38ef75a3cb0ebd7c16ea9b2. New/changed errors are not covered; remove this allowance when fixed."
-    },
-    {
       "file": "templates/NEO LAB/app.jsx",
       "rule": "react/jsx-no-undef",
       "message": "'HowItWorks' is not defined.",
@@ -4993,19 +4980,6 @@
       "reviewedLine": 82,
       "count": 1,
       "id": "902dedba125a7b0482e9a273d8d7e26a961766ccc1a515c8cb24f51f495a6e28",
-      "reason": "Existing ESLint finding in unchanged reviewed main 3ef820093235c477a38ef75a3cb0ebd7c16ea9b2. New/changed errors are not covered; remove this allowance when fixed."
-    },
-    {
-      "file": "app/api/generate-website/route.ts",
-      "rule": "@typescript-eslint/no-explicit-any",
-      "message": "Unexpected any. Specify a different type.",
-      "column": 55,
-      "endColumn": 58,
-      "sourceLineSha256": "396306d07a2915179e2d18636defdcba0d9f5562a7ee16856ae81d47e17f67ea",
-      "fatal": false,
-      "reviewedLine": 254,
-      "count": 1,
-      "id": "903f35e0073c0f93a692d1493c92a2b71014dcc0a1a47022044e7793d85a10d3",
       "reason": "Existing ESLint finding in unchanged reviewed main 3ef820093235c477a38ef75a3cb0ebd7c16ea9b2. New/changed errors are not covered; remove this allowance when fixed."
     },
     {

@@ -82,7 +82,7 @@ ${TRANSCRIPT_CLOSE}`
  * an owner who did mention one must not lose it. The last line cuts both ways:
  * counts must not be padded up to, and a one-entry example is not a limit of one.
  */
-const GROUNDING = `GROUNDING — the transcript, plus any BUSINESS details given above, is the only source:
+export const GROUNDING = `GROUNDING — the transcript, plus any BUSINESS details given above, is the only source:
 - INFER from what the owner said: "we also do LPG refills" is a service, "I check every order myself before it goes out" is a reason to choose them. Rephrase, condense, find their voice.
 - NEVER state what they did not say: no unsaid licences, memberships, awards, ratings, review counts, guarantees, response times, prices, customers, service areas or dates.
 - An empty field is CORRECT output, not a failure. Leave it "", [] or null rather than write something plausible — the page hides what is empty.
@@ -237,8 +237,7 @@ function isAdminAuthoredTestimonial(item: any): boolean {
  * Remove quoted customers the business never supplied.
  *
  * Two callers, one shape-knowledge:
- *   • GENERATION (default) — model JSON and the hardcoded
- *     `generateDefaultFeaturedProducts` fallback. Nothing survives.
+ *   • GENERATION (default) — model JSON. Nothing survives.
  *   • ASSEMBLY (`keepAdminAuthored: true`) — stored extractedContent on its way
  *     into the built page. Everything a human typed in the editor survives;
  *     everything a generator wrote does not. Stored content HAS to be filtered:
@@ -247,8 +246,7 @@ function isAdminAuthoredTestimonial(item: any): boolean {
  *     row written before this guard existed republishes its invented customers
  *     forever.
  *
- * Accepts a content object or a bare `featured_products` array, because the
- * default-products fallback hands over the array on its own.
+ * Accepts a content object or a bare `featured_products` array.
  *
  * `testimonials` has three live shapes — the legacy flat array (A–O templates
  * and ConversionBlocks), the generic-template wrapper `{ tag, headline, items[] }`,

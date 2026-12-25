@@ -102,7 +102,7 @@ export function buildTemplateContent(facts: Facts, copy: Copy, input: PipelineIn
         unique_selling_points: facts.customersLove.slice(0, 4),
         featured_headline: copy.servicesHeadline || 'Services',
         featured_subheadline: copy.heroSub || tagline,
-        // Must be non-empty, or the route fills in stock "projects".
+        // The owner's services, or the business itself when none were named.
         featured_products: serviceItems.length > 0
             ? serviceItems.slice(0, 3).map((s) => ({ title: s.title, description: s.desc, tags: s.price ? [s.price] : [] }))
             : [{ title: name, description: tagline, tags: [] }],

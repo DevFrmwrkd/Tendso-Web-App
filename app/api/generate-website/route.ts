@@ -17,8 +17,15 @@ import { websiteContentFields } from '@/lib/websiteContentFields'
 import { isAiPipelineBuildRequest } from '@/lib/aiPipeline/internalAuth'
 import { studioDraftContent, studioDraftFingerprint } from '@/lib/studioDraftContent'
 import {
+    fillContentGaps,
+    mainContentPrompt,
+    menuLinksFor,
+    needsMainContent,
+    parseMainContent,
+    siteEmailAndPhone,
+} from '@/lib/mainSiteContent'
+import {
     groqService,
-    delimitTranscript,
     hasSuppliedTestimonials,
     stripFabricatedTestimonials,
 } from '@/lib/services/groq.service'
@@ -176,7 +183,7 @@ export async function POST(request: NextRequest) {
         // quotable to type back in. See the JSON response at the end.
         const guardRemoved = { generated: 0, stored: 0 }
 
-        // Wrap GENERATED output — model JSON and the hardcoded default products.
+        // Wrap GENERATED output — model JSON.
         // Stored content goes through the assembly pass further down instead,
         // which keeps what an admin typed.
         const guardGenerated = <T>(label: string, generated: T): T => {
@@ -235,40 +242,11 @@ export async function POST(request: NextRequest) {
                 business_name: submission.business_name,
                 contact: {
                     ...((extractedContent as any)?.contact || {}),
-                    email: submission.owner_email || extractedContent.contact?.email || (firstDraftContent ? '' : 'contact@example.com'),
-                    phone: submission.owner_phone || extractedContent.contact?.phone || (firstDraftContent ? '' : '+63 900 000 0000'),
+                    ...siteEmailAndPhone(submission, extractedContent.contact),
                     address: submission.address ? `${submission.address}, ${submission.city}` : (extractedContent as any)?.contact?.address || submission.city
                 }
             }
         }
-
-        // Validate that extractedContent has required fields
-        const hasRequiredFields = extractedContent &&
-            extractedContent.business_name &&
-            extractedContent.tagline &&
-            extractedContent.about
-
-        // For beauty/salon businesses, the new design grids need 5-6 services.
-        // If a previous extraction only produced 3 (the old prompt's target),
-        // re-extract so the page fills out properly. Same for sparse 1-2.
-        const businessTypeLowerCheck = (submission.business_type || '').toLowerCase()
-        const isBeautyCheck = /salon|spa|beauty|barber|nail|hair|lash|brow|aesthetic/.test(businessTypeLowerCheck)
-        // Count BOTH shapes. `services` is a bare array in the legacy shape and
-        // `{tag, headline, items[]}` in the one Groq emits and every current
-        // template reads — so counting only the array read 0 for real, fully
-        // populated room lists, flipped servicesAreSparse true, and let the AI
-        // overwrite the owner's own rooms.
-        const svc = (extractedContent as any)?.services
-        const servicesCount = Array.isArray(svc)
-            ? svc.length
-            : (Array.isArray(svc?.items) ? svc.items.length : 0)
-        const servicesAreSparse =
-            (isBeautyCheck && servicesCount < 5) || servicesCount < 3
-
-        // Force re-extraction when content exists but doesn't meet the
-        // current grid requirements. Preserves admin-edited contact info
-        // (already merged above) by saving it as override before re-extraction.
-        const preservedContact = (extractedContent as any)?.contact
 
         // The AI pipeline writes its own content from the interview and never
         // asks a generator to fill gaps: a gap stays a gap (no invented facts).
@@ -277,89 +255,15 @@ export async function POST(request: NextRequest) {
         }
 
         // Owner builds never call a model: the owner's own words are the content,
-        // and a sparse-looking list must not be "improved" over what they typed.
-        if (!pipelineCall && !ownerBuild && (!extractedContent || !hasRequiredFields || (servicesAreSparse && submission.transcript))) {
-
-            // Build context from submission data
-            const context = `
-Business Name: ${submission.business_name}
-Business Type: ${submission.business_type}
-Owner: ${submission.owner_name}
-Location: ${submission.city}, ${submission.address}
-Phone: ${submission.owner_phone}
-${submission.owner_email ? `Email: ${submission.owner_email}` : ''}
-
-${submission.transcript ? delimitTranscript(submission.transcript, 'Business Interview Transcript') : ''}
-            `.trim()
+        // and nothing may be "improved" over what they typed. Admin builds only ask
+        // for what is missing: a short service list is the owner's real list.
+        if (!pipelineCall && !ownerBuild && needsMainContent(extractedContent, !!submission.transcript)) {
 
             // Extract structured content using Groq
             const Groq = (await import('groq-sdk')).default
             const groq = new Groq({ apiKey: process.env.GROQ_API_KEY })
 
-            // Count photos for featured projects generation.
-            // REAL photos, not array slots: the owner-intake path deliberately
-            // stores an empty string at index 0 when the owner skips the optional
-            // portrait, so the purely positional role mapping at
-            // convex/hyperagent.ts:85-88 keeps every other photo on its own index
-            // (see ownerIntake.normalizePhotos). Counting slots would tell Groq a
-            // photo exists that it can't write copy for.
-            const photoCount = (submission.photos || []).filter(Boolean).length
-
-            // Salon-aware service count — the Lumière + Maison Élite designs
-            // both feature 6-service grids, so we ask for more depth when the
-            // business type is in the beauty cluster.
-            const businessTypeLower = (submission.business_type || '').toLowerCase()
-            const isBeauty = /salon|spa|beauty|barber|nail|hair|lash|brow|aesthetic/.test(businessTypeLower)
-            const isYmyl = /clinic|dental|medical|doctor|aesthetic/.test(businessTypeLower)
-            const targetServices = isBeauty ? 6 : 4
-
-            const prompt = `You are a professional website content writer. Based on the following business information, create compelling website content.
-
-${context}
-
-Number of photos available: ${photoCount}
-Business category cues: ${isBeauty ? 'BEAUTY/SALON — high-touch personal service. Write to women + men who care about how they are treated, not just the result. Aspirational, intimate, never gimmicky.' : 'GENERAL — concrete, founder-voiced, no SaaS clichés.'}
-
-Generate a JSON response with the following structure:
-{
-  "business_name": "${submission.business_name}",
-  "tagline": "A catchy, memorable tagline (max 10 words)",
-  "about": "A compelling 2-3 sentence description of the business that highlights what makes it special",
-  "services": [
-    ${Array.from({ length: targetServices }, (_, i) =>
-      `{"name": "2-3 WORDS MAX", "description": "ONE single sentence, 12-20 words, no clauses, no semicolons"}`
-    ).join(',\n    ')}
-  ],
-  "unique_selling_points": ["USP 1", "USP 2", "USP 3", "USP 4"],
-  "tone": "${isBeauty ? 'warm, refined, aspirational' : 'professional-friendly'}",
-  "featured_headline": "Featured Products",
-  "featured_subheadline": "A brief description of what makes these projects special",
-  "featured_products": [
-    {
-      "title": "Project title related to the business",
-      "description": "A detailed 2-3 sentence description of this project showcasing quality work",
-      "tags": ["Tag1", "Duration"],
-      "testimonial": {
-        "quote": "the customer's words as the owner reported them (2-3 sentences)"
-      }
-    }
-  ]
-}
-
-IMPORTANT:
-- Make the tagline creative and memorable. For beauty: short, italic-ready, ends without a period.
-- Services MUST have exactly ${targetServices} items, specific to this business type. ${isBeauty ? 'Cover: cuts/styling · color · treatments · bridal/event · nails or lash · facials/skin (pick whichever fits this business).' : ''}
-- SERVICE NAMES: 2-3 words MAX. Editorial titles like "Cut & Style", "Couture Color", "Bridal & Events", "Glow Facials", "Brow & Lash Studio". NEVER full sentences or descriptions in the name.
-- SERVICE DESCRIPTIONS: ONE sentence only, 12-20 words. No clauses joined by semicolons. No "we offer" / "we provide" filler. Concrete and specific.
-- USPs should highlight what makes this business unique
-- Keep descriptions concise and compelling
-- Generate ${Math.min(photoCount, 3) || 3} featured_products (one for each photo if available, max 3)
-- Each featured project should have a unique title, description and tags
-- TESTIMONIALS: only what the owner reported customers saying, in the transcript. If it isn't there, omit "testimonial" entirely. Never invent a customer or a quote — and never output a name: nobody is ever asked who said it, so a name can only be made up.
-- Tags should include project type and estimated duration
-${isBeauty ? '- For beauty businesses, lean into ritual + intimacy + the "regular client" relationship. Avoid generic "we offer..." phrasing.' : ''}
-${isYmyl ? '- This is a YMYL business (medical/dental/aesthetic). Be precise; no medical claims; no specific outcomes promised.' : ''}
-- Return ONLY valid JSON, no markdown or additional text`
+            const prompt = mainContentPrompt(submission)
 
             try {
                 const completion = await groq.chat.completions.create({
@@ -371,19 +275,12 @@ ${isYmyl ? '- This is a YMYL business (medical/dental/aesthetic). Be precise; no
 
                 const content = completion.choices[0]?.message?.content || '{}'
 
-                // Clean up markdown code blocks if present
-                const cleanContent = content.replace(/```json\n?/g, '').replace(/```\n?/g, '').trim()
-                const freshExtraction = guardGenerated('main extraction', JSON.parse(cleanContent))
+                const generated = guardGenerated('main extraction', parseMainContent(content))
 
-                // Restore admin-edited contact info that was merged above so
-                // a re-extraction doesn't clobber owner phone/email/address.
-                if (preservedContact) {
-                    freshExtraction.contact = {
-                        ...(freshExtraction.contact || {}),
-                        ...preservedContact,
-                    }
+                extractedContent = {
+                    ...fillContentGaps(extractedContent, generated),
+                    business_name: submission.business_name,
                 }
-                extractedContent = freshExtraction
 
             } catch (error) {
                 console.error('Groq extraction error:', error)
@@ -469,6 +366,9 @@ ${isYmyl ? '- This is a YMYL business (medical/dental/aesthetic). Be precise; no
                     for (const [k, v] of Object.entries(sections)) {
                         if (merged[k] == null) merged[k] = v
                     }
+                    if (sections.navbar_links && merged.navbar_links === sections.navbar_links) {
+                        merged.navbar_links = menuLinksFor(sections.navbar_links, merged.services)
+                    }
                     extractedContent = merged
                 }
             } catch (err) {
@@ -478,8 +378,8 @@ ${isYmyl ? '- This is a YMYL business (medical/dental/aesthetic). Be precise; no
 
         // ── Stored content faces the same gate ────────────────────────
         // Every guard above only fires on something GENERATED this run, and a
-        // regenerate generates nothing: `servicesAreSparse` is false because the
-        // services are already populated and `hasAnyConversionBlock` is true
+        // regenerate generates nothing: `needsMainContent` is false because the
+        // main copy is already there and `hasAnyConversionBlock` is true
         // because the testimonials already exist. So the incident row's three
         // invented customers skip all four call sites and republish verbatim —
         // and would on every future publish, forever. The strip has to run on
@@ -924,12 +824,9 @@ ${isYmyl ? '- This is a YMYL business (medical/dental/aesthetic). Be precise; no
             business_name: extractedContent?.business_name || submission.business_name,
             tagline: extractedContent?.tagline || `Welcome to ${submission.business_name}`,
             about: extractedContent?.about || `${submission.business_name} is a ${submission.business_type} located in ${submission.city}.`,
-            services: extractedContent?.services || [
-                { name: 'Service 1', description: 'Quality service for our customers' },
-                { name: 'Service 2', description: 'Professional and reliable' },
-                { name: 'Service 3', description: 'Customer satisfaction guaranteed' }
-            ],
-            unique_selling_points: extractedContent?.unique_selling_points || ['Quality', 'Reliability', 'Service'],
+            // Nothing listed means nothing advertised: the page drops the section.
+            services: extractedContent?.services || [],
+            unique_selling_points: extractedContent?.unique_selling_points || [],
             tone: extractedContent?.tone || 'professional-friendly',
             // Optional fields
             hero_cta: extractedContent?.hero_cta,
@@ -987,29 +884,22 @@ ${isYmyl ? '- This is a YMYL business (medical/dental/aesthetic). Be precise; no
             services_headline: (extractedContent as any)?.services_headline,
             services_subheadline: (extractedContent as any)?.services_subheadline,
             services_image: resolvedServicesImage,
-            // Featured section fields - generate defaults if not present
+            // Featured section fields
             featured_headline: (extractedContent as any)?.featured_headline || 'Featured Products',
             featured_subheadline: (extractedContent as any)?.featured_subheadline || `Take a look at some of our recent work at ${submission.business_name}`,
-            // The defaults branch is machine-written down to the customer names
-            // (see generateDefaultFeaturedProducts), so it goes through the same
-            // guard as the models do. `resolvedProducts` derives from
-            // extractedContent, which the stored-content pass above already
-            // filtered.
-            featured_products: resolvedProducts.length > 0
-                ? resolvedProducts
-                : firstDraftContent ? []
-                    : guardGenerated('default featured products', generateDefaultFeaturedProducts(submission.business_name, submission.business_type, photos.length)),
+            // No stock projects: an empty list stays empty.
+            featured_products: resolvedProducts,
             featured_images: resolvedFeaturedImages.length > 0 ? resolvedFeaturedImages : undefined,
             // Featured CTA fields for style 4
             featured_cta_text: (extractedContent as any)?.featured_cta_text,
             featured_cta_link: (extractedContent as any)?.featured_cta_link,
             // Navbar links
-            navbar_links: extractedContent?.navbar_links || [
+            navbar_links: extractedContent?.navbar_links || menuLinksFor([
                 { label: 'About', href: '#about' },
                 { label: 'Services', href: '#services' },
                 { label: 'Featured', href: '#featured' },
                 { label: 'Contacts', href: '#contact' }
-            ],
+            ], extractedContent?.services),
             navbar_cta_text: (extractedContent as any)?.navbar_cta_text,
             navbar_cta_link: (extractedContent as any)?.navbar_cta_link,
             navbar_headline: (extractedContent as any)?.navbar_headline,
@@ -1019,8 +909,7 @@ ${isYmyl ? '- This is a YMYL business (medical/dental/aesthetic). Be precise; no
             images: hasValidUserEditedImages ? userEditedImages : photos,
             // Contact info from submission (or from existing extracted content if edited)
             contact: (extractedContent as any)?.contact || {
-                email: submission.owner_email || 'contact@example.com',
-                phone: submission.owner_phone || '+63 900 000 0000',
+                ...siteEmailAndPhone(submission),
                 address: submission.address ? `${submission.address}, ${submission.city}` : submission.city
             },
             // Footer section fields
@@ -1265,56 +1154,4 @@ ${isYmyl ? '- This is a YMYL business (medical/dental/aesthetic). Be precise; no
             { status: 500 }
         )
     }
-}
-
-/**
- * Generate default featured projects based on business info
- * Used when no featured_products are provided in extractedContent
- */
-function generateDefaultFeaturedProducts(businessName: string, businessType: string, photoCount: number) {
-    const productCount = Math.min(Math.max(photoCount, 1), 3) // 1-3 projects based on photos
-
-    // Business type specific project templates
-    const productTemplates: Record<string, Array<{ title: string; description: string; tags: string[] }>> = {
-        'restaurant': [
-            { title: 'Complete Kitchen Renovation', description: `We transformed the heart of ${businessName} with a modern kitchen setup featuring state-of-the-art equipment and efficient workflow design. The result is a space that enhances productivity while maintaining the highest standards of quality.`, tags: ['Kitchen', 'Renovation'] },
-            { title: 'Dining Area Enhancement', description: `A complete refresh of the dining space at ${businessName}, creating an inviting atmosphere for guests. We focused on comfortable seating, ambient lighting, and décor that reflects the restaurant's unique character.`, tags: ['Interior', 'Design'] },
-            { title: 'Outdoor Patio Setup', description: `Expanded the dining capacity with a beautiful outdoor patio area. The space features weather-resistant furniture and ambient lighting, perfect for al fresco dining experiences.`, tags: ['Outdoor', 'Expansion'] }
-        ],
-        'retail': [
-            { title: 'Store Layout Optimization', description: `Redesigned the floor layout at ${businessName} to improve customer flow and product visibility. The new arrangement has significantly enhanced the shopping experience and increased customer engagement.`, tags: ['Retail', 'Layout'] },
-            { title: 'Display System Installation', description: `Installed custom display systems that showcase products beautifully while maximizing floor space. The modular design allows for easy reconfiguration for seasonal changes.`, tags: ['Display', 'Custom'] },
-            { title: 'Checkout Area Modernization', description: `Upgraded the checkout experience with modern POS systems and a welcoming counter design. The improvements have reduced wait times and improved customer satisfaction.`, tags: ['Technology', 'Service'] }
-        ],
-        'default': [
-            { title: 'Complete Business Setup', description: `A comprehensive project for ${businessName} that included space planning, equipment installation, and finishing touches. The result is a professional environment that perfectly serves business needs.`, tags: ['Setup', 'Complete'] },
-            { title: 'Service Area Enhancement', description: `Upgraded the main service area to improve workflow efficiency and customer experience. The modern design reflects the quality and professionalism of ${businessName}.`, tags: ['Enhancement', 'Service'] },
-            { title: 'Customer Experience Improvement', description: `Focused improvements on the customer-facing areas, creating a welcoming atmosphere that encourages return visits and positive reviews.`, tags: ['Customer', 'Experience'] }
-        ]
-    }
-
-    const templates = productTemplates[businessType.toLowerCase()] || productTemplates['default']
-
-    // Generate projects with testimonials.
-    // These names and quotes are invented — nobody named below is a customer of
-    // anything. The caller runs the result through the fabricated-testimonial
-    // guard, which strips `testimonial` outright unless the business actually
-    // supplied testimonial words, so they reach a page only when they have been
-    // replaced by real ones. Do not read them as safe defaults.
-    const testimonialAuthors = ['Maria Santos', 'Juan Dela Cruz', 'Ana Reyes', 'Carlo Mendoza', 'Lisa Garcia']
-    const testimonialQuotes = [
-        `${businessName} exceeded all our expectations. The attention to detail and professionalism was outstanding from start to finish.`,
-        `Working with ${businessName} was a pleasure. They truly understood our vision and delivered beyond what we imagined.`,
-        `The team at ${businessName} transformed our space completely. We couldn't be happier with the results and the service we received.`
-    ]
-
-    return templates.slice(0, productCount).map((template, index) => ({
-        title: template.title,
-        description: template.description,
-        tags: template.tags,
-        testimonial: {
-            quote: testimonialQuotes[index % testimonialQuotes.length],
-            author: testimonialAuthors[index % testimonialAuthors.length]
-        }
-    }))
 }
