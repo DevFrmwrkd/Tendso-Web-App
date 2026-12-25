@@ -619,7 +619,7 @@ export const approvePreview = mutation({
     },
 });
 
-/** "Ask for a change". Shows on the admin submission page. */
+/** "Ask for a change". Shows on the admin home and submission pages, and alerts the team once. */
 export const requestChange = mutation({
     args: { submissionId: v.id('submissions'), text: v.string() },
     handler: async (ctx, args) => {
@@ -635,6 +635,10 @@ export const requestChange = mutation({
             status: 'open',
             requestedBy: `owner:${owner._id}`,
             createdAt: Date.now(),
+        });
+        await ctx.scheduler.runAfter(0, internal.discord.notifyChangeRequest, {
+            submissionId: args.submissionId,
+            businessName: submission.businessName,
         });
         // A change means the owner checks again before publication.
         if (publishPolicyFor(submission) === 'pay_then_publish') await resetOwnerApproval(ctx, args.submissionId);

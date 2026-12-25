@@ -23,6 +23,7 @@ import {
     MoneyLines,
     PageHeader,
     RowLink,
+    ShowAllList,
     Skeleton,
     SkeletonRows,
     Status,
@@ -46,6 +47,11 @@ type Analytics = FunctionReturnType<typeof api.analytics.getAllAnalytics>
 type PromoStats = FunctionReturnType<typeof api.admin.getPromoStats>
 type VisitRequests = FunctionReturnType<typeof api.visitRequests.listAdmin>["requests"]
 type PendingAgents = FunctionReturnType<typeof api.creators.listPendingApproval>
+type OpenChanges = FunctionReturnType<typeof api.changeRequests.listOpen>
+
+const CHANGES_SECTION_ID = "changes-waiting"
+/** changeRequests.listOpen stops here, so a full list may not be all of them. */
+const CHANGES_LIMIT = 200
 
 /**
  * Real work queues, the shared call schedule and the existing money summary.
@@ -76,6 +82,7 @@ export default function AdminToday() {
     const pendingPayouts = useQuery(api.withdrawals.getByStatus, { status: "pending" })
     const processingPayouts = useQuery(api.withdrawals.getByStatus, { status: "processing" })
     const pendingAgents = useQuery(api.creators.listPendingApproval, {})
+    const openChanges = useQuery(api.changeRequests.listOpen, {})
     const visitResult = useQuery(api.visitRequests.listAdmin, userId ? { status: "requested", clerkId: userId } : "skip")
     const visits = visitResult?.actorClerkId === userId ? visitResult?.requests : undefined
 
@@ -92,6 +99,7 @@ export default function AdminToday() {
             processingPayouts === undefined ||
             visits === undefined ||
             pendingAgents === undefined ||
+            openChanges === undefined ||
             schedule.loading ||
             slotConfig === undefined
         ) {
@@ -103,10 +111,11 @@ export default function AdminToday() {
             inFlight: pendingPayouts.length + processingPayouts.length,
             visits,
             pendingAgents,
+            openChanges,
             unanswered: schedule.needsAttendance,
             windows: slotConfig.windows.map((w) => [w[0], w[1]] as [number, number]),
         })
-    }, [submissions, failedPayouts, pendingPayouts, processingPayouts, visits, pendingAgents, schedule.loading, schedule.needsAttendance, slotConfig])
+    }, [submissions, failedPayouts, pendingPayouts, processingPayouts, visits, pendingAgents, openChanges, schedule.loading, schedule.needsAttendance, slotConfig])
 
     const reviewCount = submissions?.filter(submission => submission.status === "submitted" || submission.status === "in_review").length
 
@@ -133,7 +142,7 @@ export default function AdminToday() {
                     <span className={styles.date}><CalendarDays size={16} aria-hidden="true" />{longDay(now)}</span>
                     {priorities === null ? <Loading label="Loading today's summary"><Skeleton width="80%" height={38} /></Loading> : <>
                         <h2>{priorities.length ? `${priorities.length} ${plural(priorities.length, "queue needs", "queues need")} your attention.` : "You’re up to date."}</h2>
-                        <p>{priorities.length ? "Start with the work waiting below. Each action takes you straight to the right queue." : "No reviews, visit requests, failed payouts or call outcomes are waiting on you."}</p>
+                        <p>{priorities.length ? "Start with the work waiting below. Each action takes you straight to the right queue." : "No reviews, owner changes, visit requests, failed payouts or call outcomes are waiting on you."}</p>
                     </>}
                     <span className={styles.overviewNote}><Dot tone="progress" />{schedule.loading ? "Loading call schedule…" : callsLeftLine(schedule.upcoming, now)} · Philippine time</span>
                 </div>
@@ -166,6 +175,7 @@ export default function AdminToday() {
                     <section className={styles.moneyCard} aria-label="Money summary"><div className={styles.smallHeading}><span className={styles.iconTile}><Wallet size={20} aria-hidden="true" /></span><div><h2>Money summary</h2><p>Recorded earnings and costs</p></div></div><MoneyFold analytics={allAnalytics} hostinger={totalHostingerCosts} promo={promoStats} /></section>
                 </aside>
             </div>
+            <ChangesWaiting changes={openChanges} />
             <div className={styles.recent}><RecentSubmissions submissions={submissions} /></div>
         </div>
     )
@@ -222,6 +232,7 @@ function buildPriorities({
     inFlight,
     visits,
     pendingAgents,
+    openChanges,
     unanswered,
     windows,
 }: {
@@ -230,6 +241,7 @@ function buildPriorities({
     inFlight: number
     visits: VisitRequests
     pendingAgents: PendingAgents
+    openChanges: OpenChanges
     unanswered: FinishedCall[]
     windows: Array<[number, number]>
 }): Priority[] {
@@ -254,6 +266,21 @@ function buildPriorities({
                     : `Newest is ${newest.businessName} (${shortDate(newest._creationTime)}). ${oldest.businessName} has waited since ${shortDate(oldest._creationTime)}.`,
             // The queue itself: a bare /admin/submissions opens on Needs review.
             action: { label: "Start reviewing", href: "/admin/submissions" },
+        })
+    }
+
+    if (openChanges.length > 0) {
+        const oldest = openChanges[0]
+        rows.push({
+            key: "changes",
+            figure: changesCount(openChanges),
+            tone: "attn",
+            reason: `${plural(openChanges.length, "owner change is", "owner changes are")} waiting`,
+            meta:
+                openChanges.length === 1
+                    ? `${oldest.businessName} asked ${shortDate(oldest.createdAt)}.`
+                    : `${oldest.businessName} has waited since ${shortDate(oldest.createdAt)}.`,
+            action: { label: "See changes", href: `#${CHANGES_SECTION_ID}` },
         })
     }
 
@@ -322,6 +349,53 @@ function buildPriorities({
     // One primary per view: the first thing waiting gets it.
     if (rows[0]) rows[0].action = { ...rows[0].action, primary: true }
     return rows
+}
+
+// ── Changes waiting ────────────────────────────────────────────────────────
+
+function changesCount(changes: OpenChanges): number | string {
+    return changes.length >= CHANGES_LIMIT ? `${CHANGES_LIMIT}+` : changes.length
+}
+
+function excerpt(text: string): string {
+    const line = Array.from(text.replace(/\s+/g, " ").trim())
+    return line.length > 140 ? `${line.slice(0, 139).join("").trimEnd()}…` : line.join("")
+}
+
+/** Every open "Ask for a change" request, oldest first. It is handled on the submission's own page. */
+function ChangesWaiting({ changes }: { changes: OpenChanges | undefined }) {
+    const titleId = useId()
+    return (
+        <section id={CHANGES_SECTION_ID} className={`${styles.recent} ${styles.changes}`} aria-labelledby={titleId}>
+            <div className="flex items-baseline justify-between gap-4">
+                <h2 className="t-h2" id={titleId}>
+                    Changes waiting
+                </h2>
+                {changes && <span className="t-count">{changesCount(changes)}</span>}
+            </div>
+            {changes === undefined ? (
+                <Loading label="Loading changes waiting">
+                    <SkeletonRows count={2} />
+                </Loading>
+            ) : changes.length === 0 ? (
+                <p className={styles.quiet}>No changes waiting. Requests from owners will appear here.</p>
+            ) : (
+                <ShowAllList
+                    items={changes}
+                    moreLabel={`Show all ${changesCount(changes)}`}
+                    renderItem={(change) => (
+                        <RowLink key={change._id} href={`/admin/submissions/${change.submissionId}`} className="min-h-16 sm:px-5">
+                            <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+                                <span className="truncate text-[14px] font-medium leading-5 text-r1-ink">{change.businessName}</span>
+                                <span className="t-meta line-clamp-2 break-words">{excerpt(change.text)}</span>
+                            </span>
+                            <span className="t-meta t-num flex-none text-right">{shortDate(change.createdAt)}</span>
+                        </RowLink>
+                    )}
+                />
+            )}
+        </section>
+    )
 }
 
 // ── Money ──────────────────────────────────────────────────────────────────

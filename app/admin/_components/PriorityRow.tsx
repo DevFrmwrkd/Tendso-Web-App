@@ -4,8 +4,8 @@ import { ButtonLink, Dot, type Tone } from "@/components/r1"
 
 export type Priority = {
     key: string
-    /** The count. A row that would read 0 is not built at all (kit: cut, not shown). */
-    figure: number
+    /** The count, or "200+" for a capped list. A row that would read 0 is not built at all (kit: cut, not shown). */
+    figure: number | string
     tone: Tone
     /** What the count is of, read straight after it: "submissions need review". */
     reason: string
