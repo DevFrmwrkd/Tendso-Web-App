@@ -341,6 +341,54 @@ describe('the first Studio draft from owner web intake', { timeout: 15_000 }, ()
         }
     });
 
+    it('rebuilds a failed draft once on request and keeps it held from the owner', async () => {
+        const { t, submissionId, callback, begin, storeHtml, readSubmission, readWebsite, scheduled } = await setup();
+        const retry = () => t.mutation(internal.studioDraft.retryFailed, { submissionId });
+        const fail = (attempt: number) => t.mutation(internal.studioDraft.fail, { submissionId, attempt, retry: true });
+        const draft = async () => (await readSubmission())?.studioDraft;
+
+        await callback();
+        await expect(retry()).rejects.toThrow('no failed first draft');
+        await begin();
+        await fail(1);
+        expect(await t.mutation(internal.studioDraft.begin, { submissionId, attempt: 2 })).toBe(true);
+        await fail(2);
+        expect(await draft()).toEqual({ status: 'failed', attempt: 2 });
+
+        expect(await retry()).toEqual({ attempt: 3 });
+        await expect(retry()).rejects.toThrow('no failed first draft');
+        expect((await scheduled()).filter(job => job.name.includes('studioDraft') && job.name.includes('build')
+            && (job.args[0] as { attempt: number }).attempt === 3)).toHaveLength(1);
+        expect(await t.mutation(internal.studioDraft.begin, { submissionId, attempt: 3 })).toBe(true);
+        await fail(3);
+        expect(await draft()).toEqual({ status: 'failed', attempt: 3 });
+
+        await retry();
+        expect(await t.mutation(internal.studioDraft.begin, { submissionId, attempt: 4 })).toBe(true);
+        const htmlStorageId = await storeHtml('<html>Recovered draft</html>');
+        expect(await t.mutation(internal.studioDraft.finish, { submissionId, attempt: 4, ...builtWebsite, htmlStorageId })).toBe(true);
+        const row = await readSubmission();
+        expect(row).toMatchObject({ studioDraft: { status: 'ready', attempt: 4 }, previewHeldAt: expect.any(Number) });
+        expect(row?.previewReadyAt).toBeUndefined();
+        expect((await readWebsite())?.htmlStorageId).toBe(htmlStorageId);
+        expect((await scheduled()).filter(job => /ownerEmails|ownerInbox/.test(job.name))).toEqual([]);
+    });
+
+    it('refuses to retry a failed draft that a person has since replaced or rejected', async () => {
+        for (const change of ['built', 'rejected'] as const) {
+            const { t, submissionId, callback, begin, storeHtml, readSubmission, readWebsite } = await setup();
+            await callback();
+            await begin();
+            await t.mutation(internal.studioDraft.fail, { submissionId, attempt: 1, retry: false });
+            const website = await readWebsite();
+            const htmlStorageId = await storeHtml('<html>Built by an admin</html>');
+            await t.run(ctx => change === 'built'
+                ? ctx.db.patch(website!._id, { htmlStorageId }) : ctx.db.patch(submissionId, { status: 'rejected' }));
+            await expect(t.mutation(internal.studioDraft.retryFailed, { submissionId })).rejects.toThrow('can no longer use');
+            expect((await readSubmission())?.studioDraft).toEqual({ status: 'failed', attempt: 1 });
+        }
+    });
+
     it('tells admins to generate manually only when the automatic draft cannot arrive', async () => {
         const { t, submissionId, callback, begin, readSubmission } = await setup();
         const problem = async (hasWebsite = false) => {

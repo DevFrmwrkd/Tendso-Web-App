@@ -260,7 +260,9 @@ const __fontHref = buildFontHref(__themePairing);
       background-image: repeating-linear-gradient(0deg, rgba(var(--ink-rgb),.022) 0 1px, transparent 1px 5px);
     }
     html[data-page="BI"] img { max-width: 100%; display: block; }
-    html[data-page="BI"] a { color: inherit; text-decoration: none; }
+    /* :where(a), not a bare `a`: a bare one outranks the :where(.btn--*) colours
+       below, so link buttons lose their label colour. */
+    html[data-page="BI"] :where(a) { color: inherit; text-decoration: none; }
     html[data-page="BI"] ::selection { background: rgba(var(--accent-rgb),.28); color: var(--ink); }
     html[data-page="BI"] :where(h1,h2,h3,h4) {
       margin: 0; font-family: var(--disp); color: var(--ink);

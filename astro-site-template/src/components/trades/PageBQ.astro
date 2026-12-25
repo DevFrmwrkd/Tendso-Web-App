@@ -275,7 +275,9 @@ const __fontHref = buildFontHref(__themePairing);
       -webkit-font-smoothing: antialiased; overflow-x: hidden;
     }
     html[data-page="BQ"] img { max-width: 100%; display: block; }
-    html[data-page="BQ"] a { color: inherit; text-decoration: none; }
+    /* :where(a), not a bare `a`: a bare one outranks the :where(.btn--*) colours
+       below, so link buttons lose their label colour. */
+    html[data-page="BQ"] :where(a) { color: inherit; text-decoration: none; }
     html[data-page="BQ"] ::selection { background: var(--accent); color: var(--on-accent); }
     /* text-transform is DECLARED, not defaulted. Two templates once shipped an
        unscoped h1,h2,h3,h4{text-transform:uppercase} in an is:global block and,

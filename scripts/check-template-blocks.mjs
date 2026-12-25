@@ -27,7 +27,8 @@
  *      fails EVERY site build, not just this template: index.astro imports
  *      all 65 wrappers into one bundle. No CI job runs the astro build, so
  *      without this check nothing warns until a customer site fails to render
- *   6. no template is missing from the scan
+ *   6. no wrapper's page-wide link colour outranks its own button colours
+ *   7. no template is missing from the scan
  *
  * Run: node scripts/check-template-blocks.mjs
  */
@@ -271,6 +272,24 @@ for (const fam of fs.readdirSync(COMPONENTS)) {
                     "ALL templates, not only this one.",
                 );
         }
+    }
+}
+
+// ── A bare `a` colour that beats the button colours. `html[data-page="X"] a`
+//    scores (0,1,2) and `html[data-page="X"] :where(.btn--ink)` only (0,1,1), so
+//    a link button keeps its fill but takes the inherited text colour: three
+//    designs printed ink labels on ink buttons. `:where(a)` ties, and the later
+//    button rule wins.
+for (const fam of fs.readdirSync(COMPONENTS)) {
+    const d = path.join(COMPONENTS, fam);
+    if (!fs.statSync(d).isDirectory()) continue;
+    for (const f of fs.readdirSync(d)) {
+        if (!/^Page[A-Z]+[.]astro$/.test(f)) continue;
+        const css = fs.readFileSync(path.join(d, f), "utf8").replace(/\/\*[\s\S]*?\*\//g, " ");
+        const bareLink = /html\[data-page="[A-Z]+"\] a\s*\{[^}]*(?<![-\w])color\s*:/.test(css);
+        const softButton = /html\[data-page="[A-Z]+"\] :where\([.]btn[^)]*\)\s*\{[^}]*(?<![-\w])color\s*:/.test(css);
+        if (bareLink && softButton)
+            errors.push(`${fam}/${f}: the page-wide \`a { color }\` rule outranks its :where(.btn…) colours, so link buttons lose their label colour — write :where(a)`);
     }
 }
 

@@ -284,7 +284,9 @@ const __fontHref = buildFontHref(__themePairing);
       -webkit-font-smoothing: antialiased; overflow-x: hidden;
     }
     html[data-page="BJ"] img { max-width: 100%; display: block; }
-    html[data-page="BJ"] a { color: inherit; text-decoration: none; }
+    /* :where(a), not a bare `a`: a bare one outranks the :where(.btn--*) colours
+       below, so link buttons lose their label colour. */
+    html[data-page="BJ"] :where(a) { color: inherit; text-decoration: none; }
     html[data-page="BJ"] ::selection { background: var(--green); color: var(--paper); }
     /* text-transform is DECLARED, not defaulted — see the note in PageBK. Two
        templates shipped an unscoped h1,h2,h3,h4{text-transform:uppercase} in an

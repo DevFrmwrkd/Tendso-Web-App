@@ -7520,6 +7520,7 @@ export const TEMPLATE_FIELD_PATHS: Record<string, string[]> = {
         "about.image",
         "about.imageCaption",
         "about.images",
+        "about.lead",
         "about.paragraphs",
         "about.paragraphs.N",
         "about.quote",
