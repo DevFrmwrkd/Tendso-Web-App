@@ -67,7 +67,7 @@
 .recent :global(.t-h2) { font-size: 20px; font-weight: 600; letter-spacing: -.035em; }
 .recent :global(.t-card) { border-color: #e7e8e1; border-radius: 24px; }
 .recent :global(.t-row) { min-height: 82px; }
-.changes { display: flex; flex-direction: column; gap: 12px; scroll-margin-top: 88px; }
+.changes { display: flex; flex-direction: column; gap: 12px; }
 .staffMetrics { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 .staffSection { display: flex; flex-direction: column; gap: 15px; min-width: 0; }
 .staffCalls { min-width: 0; }
@@ -79,4 +79,6 @@
 @media (max-width: 1120px) { .workspace { grid-template-columns: minmax(0, 1.45fr) minmax(275px, 1fr); gap: 18px; } .overview { padding: 28px; } .overviewMark { flex-basis: 88px; width: 88px; height: 88px; } .metric { padding: 20px; } }
 @media (max-width: 930px) { .workspace { grid-template-columns: minmax(0, 1fr); } .sideColumn { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; } .staffAside { display: flex; } .metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); } .staffMetrics { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
 @media (max-width: 580px) { .dashboard { gap: 22px; } .overview { min-height: 0; padding: 25px 22px; border-radius: 24px; gap: 0; } .overviewCopy { gap: 12px; } .overview h2 { font-size: 28px; } .overview p { font-size: 13px; } .overviewMark { display: none; } .overviewNote { font-size: 10px; } .metrics { gap: 11px; } .metric { padding: 18px; gap: 11px; border-radius: 21px; } .metric strong { font-size: 30px; } .metric > span:last-child { font-size: 11px; } .metricHead .iconTile { width: 34px; height: 34px; flex-basis: 34px; border-radius: 12px; } .sideColumn { display: flex; } .priorityCard :global(.t-row) { padding: 20px 18px; column-gap: 12px; grid-template-columns: minmax(31px, auto) minmax(0, 1fr); } .priorityCard :global(.t-figure) { font-size: 27px; } .priorityCard :global(.t-row > div > p:first-child) { font-size: 14px; } .scheduleCard, .moneyCard { padding: 22px; } .sectionHeading h2 { font-size: 18px; } .sectionHeading > span { font-size: 10px; } .staffMetrics { grid-template-columns: minmax(0, 1fr); } .staffMetrics .metric { flex-direction: row; flex-wrap: wrap; align-items: center; gap: 12px; } .staffMetrics .metricHead { width: auto; } .staffMetrics .metricHead > svg { display: none; } .staffMetrics .metric > span:last-child { margin-left: auto; max-width: 170px; text-align: right; } }
+/* The sticky admin header can wrap onto two rows here (AdminShell.module.css). [id] is needed to outrank section[id] in globals.css. */
+@media (max-width: 600px) { .changes[id] { scroll-margin-top: 140px; } }
 @media (prefers-reduced-motion: reduce) { .dashboard * { transition: none !important; } }
