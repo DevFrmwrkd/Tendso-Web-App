@@ -745,6 +745,10 @@ async function transformToAstroData(
                     heroMerged.headlineLines = derived.hero.headlineLines
                 }
             }
+            // With no services the page has no Services section for this button to reach.
+            if (heroMerged.cta2?.href === '#services' && asServiceArray(c.services).length === 0) {
+                delete heroMerged.cta2
+            }
 
             return {
                 // Coerce to a string: an inline About edit can upgrade

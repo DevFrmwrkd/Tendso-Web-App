@@ -28,7 +28,7 @@ const sub = hero.sub || hero.description || '';
 // A neutral affordance keeps the hero usable without asserting anything.
 const cta1Text = hero.cta1?.text || 'Get in touch';
 const cta1Href = onPage(hero.cta1?.href, '#visit');
-const cta2Text = hero.cta2?.text || 'See services';
+const cta2Text = hero.cta2?.text || '';
 const cta2Href = onPage(hero.cta2?.href, '#services');
 // No stock rating or response-time line: "★★★★★ rated on Google" and
 // "< 15 min avg. response" both assert measurements nobody took for this
@@ -70,7 +70,7 @@ const hasTerm = Boolean(termCmd || termTitle) || termLines.length > 0;
       {sub && <p class="hero-sub reveal" data-field="hero.sub">{sub}</p>}
       <div class="hero-cta reveal" style="transition-delay:.1s;">
         <a href={cta1Href} class="btn btn-primary" data-field="hero.cta1.text" data-href-field="hero.cta1.href">{cta1Text}</a>
-        <a href={cta2Href} class="btn btn-ghost" data-field="hero.cta2.text" data-href-field="hero.cta2.href">{cta2Text}</a>
+        {cta2Text && <a href={cta2Href} class="btn btn-ghost" data-field="hero.cta2.text" data-href-field="hero.cta2.href">{cta2Text}</a>}
       </div>
       {/* Container hides with its contents: both meta lines are legitimately
           absent now (meta1's '★★★★★ rated on Google' is gone for good, meta2 is
