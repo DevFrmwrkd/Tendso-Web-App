@@ -4008,19 +4008,6 @@
       "reason": "Existing ESLint finding in unchanged reviewed main 3ef820093235c477a38ef75a3cb0ebd7c16ea9b2. New/changed errors are not covered; remove this allowance when fixed."
     },
     {
-      "file": "lib/services/groq.service.ts",
-      "rule": "@typescript-eslint/no-explicit-any",
-      "message": "Unexpected any. Specify a different type.",
-      "column": 70,
-      "endColumn": 73,
-      "sourceLineSha256": "1852f3cc0964dd0e4c6f045948fe60655dd12bcc56da9fdacabb17a5c4df8eee",
-      "fatal": false,
-      "reviewedLine": 886,
-      "count": 1,
-      "id": "70bd6ce1d6c0d99491eb704e76ccdffb7697ad52947d2eb0a484f1c8e4e5e222",
-      "reason": "Existing ESLint finding in unchanged reviewed main 3ef820093235c477a38ef75a3cb0ebd7c16ea9b2. New/changed errors are not covered; remove this allowance when fixed."
-    },
-    {
       "file": "convex/withdrawals.ts",
       "rule": "@typescript-eslint/no-explicit-any",
       "message": "Unexpected any. Specify a different type.",
