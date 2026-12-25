@@ -26,7 +26,7 @@ const LICENSED_TRANSCRIPT = `${SALON_TRANSCRIPT} I have a TESDA hairdressing cer
 
 const SALON = { name: 'Ganda Salon', type: 'salon', owner: 'Liza Ramos', location: 'Cebu City' };
 
-const PHOTOS = ['https://example.com/1.jpg', 'https://example.com/2.jpg', 'https://example.com/3.jpg'];
+const PHOTOS = [1, 2, 3, 4, 5, 6].map((n) => `https://example.com/${n}.jpg`);
 
 const reply = (content: unknown) =>
     mockCreate.mockResolvedValueOnce({
@@ -96,6 +96,17 @@ describe('content prompts ask only for what the owner said', () => {
         reply({});
         await run();
         expectNoInventingPhrases(sentPrompt());
+    });
+
+    it('generateGenericSections asks for a gallery heading but no captions', async () => {
+        reply({});
+        await groqService.generateGenericSections(SALON_TRANSCRIPT, SALON);
+        const prompt = sentPrompt();
+        const gallery = prompt.match(/"gallery": \{[^}]*\}/)?.[0];
+        expect(gallery).toContain('"tag"');
+        expect(gallery).toContain('"headline"');
+        expect(gallery).not.toContain('"items"');
+        expect(prompt).not.toMatch(/caption/i);
     });
 
     it('generateWebsite is limited to the extracted content', async () => {
@@ -179,9 +190,12 @@ describe('facts the owner did mention survive', () => {
     });
 });
 
-type BuiltContent = { gallery: { items: { image: string }[] }; area: { places: string[] } };
+type BuiltContent = {
+    gallery: { tag?: string; headline?: string; items: { image: string; caption?: string }[] };
+    area: { places: string[] };
+};
 
-describe('generateGenericSections with empty lists', () => {
+describe('generateGenericSections lists', () => {
     /** Runs the sections through the real builder, as the generate route does. */
     const build = async (sections: object) => {
         const data = await transformToAstroData(
@@ -206,15 +220,25 @@ describe('generateGenericSections with empty lists', () => {
         expect(content.area.places).toEqual(['Cebu City']);
     });
 
+    // The builder shows one photo per gallery item, so a short caption list hid the rest.
+    it.each([0, 1, 2, 5])('keeps all 6 photos when the model returns %i captions', async (count) => {
+        const items = Array.from({ length: count }, (_, i) => ({ caption: `Caption ${i + 1}` }));
+        reply({ gallery: { tag: 'Inside', headline: 'Our little salon', items } });
+        const sections = await groqService.generateGenericSections(SALON_TRANSCRIPT, SALON);
+        expect(sections?.gallery).toEqual({ tag: 'Inside', headline: 'Our little salon' });
+
+        const { gallery } = await build(sections!);
+        expect(gallery).toMatchObject({ tag: 'Inside', headline: 'Our little salon' });
+        expect(gallery.items).toEqual(PHOTOS.map((image) => ({ image })));
+    });
+
     it('drops blank rows and keeps the real ones', async () => {
         reply({
             services: { items: [{ title: 'Rebonding', desc: 'Straight and smooth.' }, { title: '', desc: '' }] },
-            gallery: { items: [{ caption: 'Color station' }, { caption: '' }] },
             area: { places: ['Mandaue', '', 'Lapu-Lapu'] },
         });
         const sections = await groqService.generateGenericSections(SALON_TRANSCRIPT, SALON);
         expect(sections?.services?.items).toEqual([{ title: 'Rebonding', desc: 'Straight and smooth.', note: undefined }]);
-        expect(sections?.gallery?.items).toEqual([{ caption: 'Color station' }]);
         expect(sections?.area?.places).toEqual(['Mandaue', 'Lapu-Lapu']);
     });
 });

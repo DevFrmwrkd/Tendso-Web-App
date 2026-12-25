@@ -785,8 +785,7 @@ OUTPUT — return ONLY a JSON object with these exact keys:
   },
   "gallery": {
     "tag": "2-3 word eyebrow ('Inside the shop')",
-    "headline": "3-6 word headline",
-    "items": [up to 5 of { "caption": "2-4 word caption" } — captioning only things the owner described] or []
+    "headline": "3-6 word headline"
   },
   "area": {
     "tag": "2-3 word eyebrow ('Where we serve')",
@@ -870,19 +869,17 @@ Return ONLY the JSON object, no markdown fence, no commentary.`
                     })).filter((it: { title: string; desc: string }) => it.title.trim() || it.desc.trim()) : undefined,
                 }
             }
-            // Empty lists are left off gallery and area, not passed on: mergeShallow
-            // (lib/astro-builder.ts) lets [] replace the owner's photos and city.
+            // No gallery items, even if the model sends some: it never sees the
+            // photos, and lib/astro-builder.ts shows only as many as there are items.
             if (parsed.gallery && typeof parsed.gallery === 'object') {
                 const g = parsed.gallery
                 out.gallery = {
                     tag: typeof g.tag === 'string' ? g.tag : undefined,
                     headline: typeof g.headline === 'string' ? g.headline : undefined,
-                    items: Array.isArray(g.items) ? g.items.map((it: any) => ({ caption: String(it?.caption || '') })) : undefined,
                 }
-                const captioned = out.gallery.items?.filter((it) => it.caption.trim())
-                if (captioned?.length) out.gallery.items = captioned
-                else delete out.gallery.items
             }
+            // An empty places list is left off, not passed on: mergeShallow
+            // (lib/astro-builder.ts) lets [] replace the owner's city.
             if (parsed.area && typeof parsed.area === 'object') {
                 const ar = parsed.area
                 const places: string[] = (Array.isArray(ar.places) ? ar.places : [])
@@ -997,7 +994,6 @@ export interface GenericSections {
     gallery?: {
         tag?: string
         headline?: string
-        items?: { caption: string }[]
     }
     area?: {
         tag?: string
