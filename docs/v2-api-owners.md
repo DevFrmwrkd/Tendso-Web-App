@@ -136,8 +136,15 @@ agent app uses). Pass the returned `publicUrl`. Any other URL is refused.
 Change requests (table `changeRequests`: `submissionId, text, status
 'open'|'done'|'dismissed', requestedBy, createdAt, resolvedAt?, resolvedBy?,
 adminNote?`) show in the admin submission page (`ChangeRequests` card in the
-details panel). Admin functions: `api.changeRequests.listForSubmission({ submissionId })`
-and `api.changeRequests.setStatus({ id, status, adminNote? })`.
+details panel), and open ones in the "Changes waiting" list on `/admin`. Admin
+functions: `api.changeRequests.listOpen({})` (oldest first, at most 200),
+`api.changeRequests.listForSubmission({ submissionId })` and
+`api.changeRequests.setStatus({ id, status, adminNote? })`.
+
+Each new request posts one Discord alert (`internal.discord.notifyChangeRequest`)
+with the business name and admin link. It uses `DISCORD_BOT_TOKEN` and
+`DISCORD_CHANGE_REQUESTS_CHANNEL_ID`, or `DISCORD_PENDING_APPROVALS_CHANNEL_ID`
+when that is not set. A failed alert is logged and never blocks the request.
 
 ### Native owner creator codes
 

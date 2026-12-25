@@ -106,7 +106,7 @@ Legend "Who": owner = business owner (anonymous or claimed), agent = field creat
 | ID | Feature | Files / functions | Who | What it does |
 |---|---|---|---|---|
 | C-100 | `/ask` slash command | `discord.ts` (registerCommands, answerInteraction), `POST /discord/interactions` (Ed25519 verify, deferred reply) | field agents | Wiki RAG answer with sources |
-| C-101 | Operational alerts | `discord.notifyGiveawayMilestone`, withdrawals unfunded alert, approvals + escalation posts | system | Channel messages via bot token |
+| C-101 | Operational alerts | `discord.notifyGiveawayMilestone`, `discord.notifyChangeRequest`, withdrawals unfunded alert, approvals + escalation posts | system | Channel messages via bot token |
 
 ### 1.11 Emails
 All through `lib/email/service.ts` (Resend; env RESEND_API_KEY/RESEND_FROM_EMAIL/RESEND_REPLY_TO; nodemailer kept as rollback). Convex actions call Next routes `/api/internal/send-*-email` with `INTERNAL_API_SECRET`. Templates in `lib/email/templates.ts` and `giveawayTemplates.ts`. Emails: approval, payment link, payment follow-up, payment confirmation, promo website live, completed-website, domain live / setup in progress / renewal reminder, withdrawal requested/status, announcement, creator reminder, intake received, giveaway approved/rejected. Booking emails go via Gmail API as tendso.hr (`sendAsTendso`).

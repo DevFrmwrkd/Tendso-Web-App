@@ -53,6 +53,44 @@ export const notifyGiveawayMilestone = internalAction({
     },
 });
 
+const MAX_ALERT_NAME = 100;
+
+/** Owner-entered text as plain Discord text: one line, short, no formatting, links or mentions. */
+function plainDiscordText(value: string): string {
+    const line = Array.from(value.replace(/\s+/g, ' ').trim());
+    const short = line.length > MAX_ALERT_NAME ? `${line.slice(0, MAX_ALERT_NAME - 1).join('')}…` : line.join('');
+    return short.replace(/[!-/:-@[-`{-~]/g, '\\$&');
+}
+
+/**
+ * One alert per new "Ask for a change" request (ownerApp.requestChange). Names
+ * the business and links to the admin page; the owner's words and contact
+ * details stay in the admin. Never throws: the request is already saved.
+ */
+export const notifyChangeRequest = internalAction({
+    args: { submissionId: v.id('submissions'), businessName: v.string() },
+    handler: async (_ctx, args) => {
+        const botToken = process.env.DISCORD_BOT_TOKEN;
+        const channelId = process.env.DISCORD_CHANGE_REQUESTS_CHANNEL_ID || process.env.DISCORD_PENDING_APPROVALS_CHANNEL_ID;
+        if (!botToken || !channelId) {
+            console.warn(`[CHANGES] Discord alert not delivered for submission ${args.submissionId}: bot token or channel not set`);
+            return;
+        }
+        const baseUrl = (process.env.NEXT_PUBLIC_APP_URL || process.env.SITE_URL || 'https://www.tendso.com').replace(/\/$/, '');
+        const content = `**${plainDiscordText(args.businessName) || 'A business'}** asked for a website change.\n${baseUrl}/admin/submissions/${args.submissionId}`;
+        try {
+            const response = await fetch(`${DISCORD_API}/channels/${channelId}/messages`, {
+                method: 'POST',
+                headers: { Authorization: `Bot ${botToken}`, 'Content-Type': 'application/json' },
+                body: JSON.stringify({ content, allowed_mentions: { parse: [] } }),
+            });
+            if (!response.ok) console.error(`[CHANGES] Discord alert failed (${response.status}): ${(await response.text()).slice(0, 300)}`);
+        } catch (error) {
+            console.error('[CHANGES] Discord alert failed:', error);
+        }
+    },
+});
+
 /** Register (or refresh) the /ask slash command. Guild-scoped if DISCORD_GUILD_ID is set (instant), else global. */
 export const registerCommands = internalAction({
     args: {},

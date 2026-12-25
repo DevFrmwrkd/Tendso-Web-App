@@ -11,6 +11,7 @@ const state = vi.hoisted(() => ({
     visitsLoading: false,
     submissions: [] as Array<Record<string, unknown>>,
     pendingAgents: [] as Array<{ firstName: string; lastName: string; quizPassedAt: number }> | undefined,
+    changes: [] as Array<{ _id: string; submissionId: string; businessName: string; text: string; createdAt: number }> | undefined,
     failed: [] as Array<{ creatorName: string; amount: number; createdAt: number }>,
     queries: [] as Array<{ name: string; args: unknown }>,
     scheduleLoading: false,
@@ -40,6 +41,7 @@ vi.mock('convex/react', () => ({
             case 'admin:getPromoStats': return { compedCount: 0, compedPayoutTotal: 0 };
             case 'withdrawals:getByStatus': return (args as { status: string }).status === 'failed' ? state.failed : [];
             case 'creators:listPendingApproval': return state.pendingAgents;
+            case 'changeRequests:listOpen': return state.changes;
             case 'visitRequests:listAdmin': return state.visitsLoading ? undefined : { actorClerkId: state.visitActor, requests: state.visits };
             case 'nativeBookings:getSlotConfig': return { windows: [[540, 1020]] };
             default: throw new Error(`Unexpected dashboard query: ${name}`);
@@ -67,6 +69,9 @@ function submission(id: string, status: string) {
     return { _id: id, _creationTime: NOW - 60_000, businessName: `${id} shop`, businessType: 'Other',
         city: 'Marikina', status, creator: { firstName: 'Test', lastName: 'Agent' } };
 }
+function change(id: string, extra: Record<string, unknown> = {}) {
+    return { _id: id, submissionId: `site-${id}`, businessName: `${id} shop`, text: `Please fix ${id}`, createdAt: NOW - 86_400_000, ...extra };
+}
 function call(id: string, startMs = NOW + 15 * 60_000, extra: Record<string, unknown> = {}) {
     return { key: id, name: `${id} caller`, startMs, endMs: startMs + 10 * 60_000, email: `${id}@example.test`,
         meetUrl: `https://meet.google.com/test-${id}`, source: 'page', origin: 'page', bookingId: null,
@@ -82,7 +87,7 @@ function body($: CheerioAPI) { return $('body').text(); }
 
 beforeEach(() => {
     state.actor = 'admin-one'; state.visitActor = 'admin-one'; state.visits = []; state.visitsLoading = false;
-    state.submissions = []; state.pendingAgents = []; state.failed = []; state.queries = [];
+    state.submissions = []; state.pendingAgents = []; state.changes = []; state.failed = []; state.queries = [];
     state.scheduleLoading = false; state.calendarError = null; state.calls = []; state.unanswered = [];
     state.write.mockReset(); state.refresh.mockReset();
 });
@@ -171,6 +176,76 @@ describe('admin Today work queues', () => {
         const $ = render(AdminToday);
         expect(body($)).toContain('Showing calls booked through this app only.');
         expect(body($)).toContain('Calendar unavailable');
+    });
+});
+
+describe('admin Today changes waiting', () => {
+    const section = ($: CheerioAPI) => $('#changes-waiting');
+
+    it('lists each open request in order with its excerpt and date, linked to its submission', () => {
+        state.changes = [
+            change('first', { text: `Use  the blue\nphoto ${'x'.repeat(300)}END` }),
+            change('second', { createdAt: NOW }),
+        ];
+        const $ = render(AdminToday);
+        expect(state.queries.find(query => query.name === 'changeRequests:listOpen')?.args).toEqual({});
+        expect(section($).find('.t-count').text()).toBe('2');
+        const links = section($).find('a').toArray();
+        expect(links.map(link => $(link).attr('href'))).toEqual(['/admin/submissions/site-first', '/admin/submissions/site-second']);
+        expect($(links[0]).text()).toContain('first shop');
+        expect($(links[0]).text()).toContain('Use the blue photo xxx');
+        expect($(links[0]).text()).not.toContain('END');
+        expect($(links[0]).text()).toContain('Nov 3');
+        expect($(links[1]).text()).toContain('Nov 4');
+    });
+
+    it('counts as a queue that needs attention and jumps to the list', () => {
+        state.changes = [change('first'), change('second')];
+        const $ = render(AdminToday);
+        expect(body($)).toContain('1 queue needs your attention.');
+        expect(body($)).toContain('owner changes are waiting');
+        expect(body($)).not.toContain('You’re up to date.');
+        expect($('a').filter((_index, element) => $(element).text() === 'See changes').attr('href')).toBe('#changes-waiting');
+        expect(section($)).toHaveLength(1);
+        expect(state.write).not.toHaveBeenCalled();
+    });
+
+    it('shows 200+ in the heading, the attention row and the expander when the list is full', () => {
+        state.changes = Array.from({ length: 200 }, (_unused, index) => change(`c${index}`));
+        const $ = render(AdminToday);
+        expect(section($).find('.t-count').text()).toBe('200+');
+        expect(section($).find('button').text()).toBe('Show all 200+');
+        expect($('section[aria-label="Needs you"] .t-figure').text()).toBe('200+');
+        state.changes = state.changes.slice(1);
+        expect(section(render(AdminToday)).find('.t-count').text()).toBe('199');
+    });
+
+    it('shows a loading state, not an all-clear or an empty list, while requests load', () => {
+        state.changes = undefined;
+        const $ = render(AdminToday);
+        expect(section($).find('[role="status"]').text()).toContain('Loading changes waiting');
+        expect(section($).find('.t-count')).toHaveLength(0);
+        expect(body($)).not.toContain('No changes waiting.');
+        expect(body($)).not.toContain('You’re up to date.');
+        expect(body($)).not.toContain('Everything is moving.');
+    });
+
+    it('says so when nothing is waiting', () => {
+        const $ = render(AdminToday);
+        expect(section($).find('.t-count').text()).toBe('0');
+        expect(section($).text()).toContain('No changes waiting.');
+        expect(section($).find('a')).toHaveLength(0);
+        expect(body($)).not.toContain('See changes');
+        expect(body($)).toContain('You’re up to date.');
+        expect(body($)).toContain('No reviews, owner changes,');
+    });
+
+    it('is never asked for or shown on the staff view', () => {
+        state.changes = [change('private')];
+        const $ = render(StaffDashboard);
+        expect(state.queries).toEqual([]);
+        expect(section($)).toHaveLength(0);
+        expect(body($)).not.toContain('private shop');
     });
 });
 
