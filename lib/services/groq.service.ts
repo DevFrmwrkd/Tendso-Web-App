@@ -72,6 +72,22 @@ ${safe}
 ${TRANSCRIPT_CLOSE}`
 }
 
+/**
+ * The grounding rule shared by every prompt that reads a transcript.
+ * generateWebsite never sees one, so it carries its own CONTENT paragraph:
+ * change the two together.
+ *
+ * Inference is allowed, invention is not. Every banned item is "unsaid" because
+ * the prompts also ask for most of them (founding year, places, licences), and
+ * an owner who did mention one must not lose it. The last line cuts both ways:
+ * counts must not be padded up to, and a one-entry example is not a limit of one.
+ */
+const GROUNDING = `GROUNDING — the transcript, plus any BUSINESS details given above, is the only source:
+- INFER from what the owner said: "we also do LPG refills" is a service, "I check every order myself before it goes out" is a reason to choose them. Rephrase, condense, find their voice.
+- NEVER state what they did not say: no unsaid licences, memberships, awards, ratings, review counts, guarantees, response times, prices, customers, service areas or dates.
+- An empty field is CORRECT output, not a failure. Leave it "", [] or null rather than write something plausible — the page hides what is empty.
+- Counts below are ceilings, not quotas, and a one-entry example is a shape, not a number: list every real one. Two real services beat four invented ones.`
+
 /* ────────────────────────────────────────────────────────────────────────────
  * FABRICATED-TESTIMONIAL GUARD
  *
@@ -515,24 +531,23 @@ export const groqService = {
 
 ${delimitTranscript(transcript, 'TRANSCRIPT')}
 
+${GROUNDING}
+
 Extract the following information in JSON format:
 {
-  "tagline": "A short, catchy tagline for the business (max 10 words)",
-  "about": "A compelling 2-3 sentence description of the business",
-  "services": ["Service 1", "Service 2", "Service 3"],
+  "tagline": "short tagline built from how the owner describes the place (max 10 words), or empty",
+  "about": "up to 3 sentences describing the business, drawn from the transcript, or empty",
+  "services": ["one entry per service the owner named, in their words"] or [],
   "contact": {
-    "phone": "Phone number if mentioned",
-    "email": "Email if mentioned",
-    "address": "Physical address if mentioned"
+    "phone": "phone number if mentioned, or empty",
+    "email": "email if mentioned, or empty",
+    "address": "physical address if mentioned, or empty"
   },
-  "highlights": ["Key highlight 1", "Key highlight 2", "Key highlight 3"]
+  "highlights": ["one entry per reason the owner gives for choosing them"] or []
 }
 
 IMPORTANT:
-- If information is not mentioned, use reasonable defaults or leave empty
-- Make the tagline creative and memorable
-- Services should be clear and specific
-- Highlights should emphasize unique selling points
+- A tagline is memorable because it is specific to THIS business — never a line that would fit any shop of this type.
 - Return ONLY valid JSON, no additional text`
 
             const groq = getGroqClient()
@@ -564,27 +579,33 @@ IMPORTANT:
      */
     async generateWebsite(businessContent: BusinessContent, businessInfo: BusinessInfo): Promise<string> {
         try {
+            // The value is JSON.parse of model output, so any field can be absent
+            // whatever the interface says, and an absent one is a valid answer.
+            const highlights = Array.isArray(businessContent.highlights) ? businessContent.highlights.filter(Boolean) : []
+
             const prompt = `You are a professional web designer. Create a beautiful, modern, single-page website for this business.
 
 BUSINESS INFORMATION:
 Name: ${businessInfo.name}
 Type: ${businessInfo.type}
-Tagline: ${businessContent.tagline}
-About: ${businessContent.about}
+Tagline: ${businessContent.tagline || ''}
+About: ${businessContent.about || ''}
 Services: ${asServiceArray(businessContent.services).map(serviceLabel).filter(Boolean).join(', ')}
-Contact: ${JSON.stringify(businessContent.contact)}
-Highlights: ${businessContent.highlights.join(', ')}
+Contact: ${JSON.stringify(businessContent.contact || {})}
+Highlights: ${highlights.join(', ')}
 
 Create a complete HTML page with:
 1. Modern, responsive design using Tailwind CSS (via CDN)
 2. Professional color scheme matching the business type
 3. Hero section with business name and tagline
-4. About section
-5. Services section with cards
-6. Highlights/Features section
+4. About section, when there is content for it
+5. Services section with cards, when services were named
+6. Highlights/Features section, when highlights were given
 7. Contact section
 8. Smooth animations and transitions
 9. Mobile-friendly layout
+
+CONTENT — the information above is the only source. A field that is blank means the business never told us: drop that section from the page rather than writing copy to fill it. A shorter true page is the goal. Never add contact details, prices, licences, memberships, credentials, awards, guarantees, star ratings, review counts, or service areas of your own.
 
 TESTIMONIALS: only what the owner reported customers saying, in the content above. If it isn't there, leave the section out. Never invent a customer, a name, or a quote.
 
@@ -638,43 +659,25 @@ Type: ${businessInfo.type}
 Location: ${businessInfo.location}
 Owner: ${businessInfo.owner}
 
-OUTPUT — return ONLY a JSON object with these exact keys:
+${GROUNDING}
 
-For beauty/salon/spa businesses specifically, MAXIMIZE the trust block — those
-buyers vet credentials hard. Aim for 3+ licenses and 3+ memberships if even
-remotely plausible from the transcript (PRC cosmetology, DOH facility permit,
-brand-trained colourist, professional association membership, training school
-affiliation, awards). Same for credentials: 3-4 entries (Licensed · Trained
-· Insured · Awarded). Other categories can be sparser.
+Beauty/salon/spa buyers vet credentials hard, so surface every licence, permit, training or membership the owner DID mention. If they mentioned none, the trust block stays empty — that is a true answer about the business, and the page drops the block.
+
+OUTPUT — return ONLY a JSON object with these exact keys:
 
 {
   "trust": {
-    "years": "string or null (e.g. 'A house of beauty since 2018'; only if a founding year is mentioned)",
-    "licenses": ["short claim 1", "short claim 2", "short claim 3"] or [],
-    "memberships": ["short claim 1", "short claim 2"] or []
+    "years": "string or null (e.g. 'A house of beauty since 2018'; only if the owner gave a founding year)",
+    "licenses": ["short claim, one per licence or permit the owner named"] or [],
+    "memberships": ["short claim, one per membership the owner named"] or []
   },
-  "why": [
-    { "title": "5-7 word concrete claim", "body": "2 sentence proof, specific" },
-    { "title": "...", "body": "..." },
-    { "title": "...", "body": "..." }
-  ],
-  "how": [
-    { "step": "01", "title": "2-4 word step name", "body": "1-2 sentence specifics" },
-    { "step": "02", "title": "...", "body": "..." },
-    { "step": "03", "title": "...", "body": "..." },
-    { "step": "04", "title": "...", "body": "..." }
-  ],
+  "why": [up to 3 of { "title": "5-7 word concrete claim", "body": "2 sentence proof, specific" } — each resting on something the owner said] or [],
+  "how": [up to 4 of { "step": "01", "title": "2-4 word step name", "body": "1-2 sentence specifics" } — numbered "01" upward, only steps the owner described] or [],
   "testimonials": [up to 3 of { "quote": "1 sentence, the customer's words as the owner reported them", "context": "1-3 word context (e.g. 'monthly client')" }] or [],
-  "faq": [
-    { "q": "real customer question, 5-9 words", "a": "1-3 sentence direct answer" },
-    { "q": "...", "a": "..." },
-    { "q": "...", "a": "..." },
-    { "q": "...", "a": "..." },
-    { "q": "...", "a": "..." }
-  ],
+  "faq": [up to 5 of { "q": "real customer question, 5-9 words", "a": "1-3 sentence direct answer" } — ONLY questions the transcript actually answers] or [],
   "credentials": [
-    { "label": "1-3 word category", "detail": "specific credential" }
-  ],
+    { "label": "1-3 word category", "detail": "the credential the owner named" }
+  ] or [],
   "ctaBand": {
     "heading": "5-9 word closing call",
     "body": "1 sentence reinforcement",
@@ -691,7 +694,6 @@ HARD RULES (the page is one of hundreds — must stay maintenance-free):
 - NEVER name individual staff members.
 - NEVER reference hours of operation — Google handles those.
 - TESTIMONIALS: only what the owner reported customers saying, in the transcript. If it isn't there, return []. Never invent a customer or a quote — and never output a name: the owner is asked what regulars SAY, never who said it, so a name can only be made up.
-- Every claim must be supportable from the transcript — if the transcript doesn't mention licenses, return an empty array.
 - No "we offer X service" filler. Concrete, opinionated, founder-voiced.
 - Avoid emoji and exclamation marks.
 
@@ -754,52 +756,43 @@ Type: ${businessInfo.type}
 Location: ${businessInfo.location}
 Owner: ${businessInfo.owner}
 
+${GROUNDING}
+
 OUTPUT — return ONLY a JSON object with these exact keys:
 
 {
-  "marquee": { "text": "5-10 short words separated by spaces, no punctuation, evocative of this trade (e.g. 'Fresh roasted daily Single origin Pour over')" },
+  "marquee": { "text": "5-10 short words separated by spaces, no punctuation, drawn from what this business actually does (a coffee roaster's might read 'Fresh roasted daily Single origin Pour over')" },
   "hero": {
     "kicker": "12-20 char tagline (location · trade descriptor)",
     "headlineLines": ["line 1 (2-4 words)", "line 2 (2-4 words)", "line 3 (1-3 words; may include <em>highlight</em>)"],
     "sub": "1-2 sentence elevator pitch in the founder's voice",
     "cta1": { "text": "2-3 word button (e.g. 'Visit us')",        "href": "#visit" },
     "cta2": { "text": "2-3 word secondary (e.g. 'See services')", "href": "#services" },
-    "meta1": "one checkable fact from the transcript ('open since 2019', 'cash or GCash') — NEVER a star line, a rating, or a review count: nobody in this pipeline can verify one, so it can only be made up",
-    "meta2": "second meta line ('open daily · address')"
+    "meta1": "one checkable fact from the transcript ('open since 2019', 'cash or GCash'), or empty when the transcript holds none — and NEVER a star line, a rating, or a review count: nobody in this pipeline can verify one, so it can only be made up",
+    "meta2": "second checkable fact ('cash or GCash', 'parking out front', the address), or empty — the HARD RULE against hours applies here too"
   },
   "about": {
     "tag": "2-3 word eyebrow ('Our story')",
     "headline": "8-14 word headline; may include <em>highlight</em>",
     "lead": "1-2 sentence lead paragraph in the founder's voice",
-    "signature": "5-9 word signature line (e.g. 'Pour by pour, since 2014.')",
-    "paragraphs": ["1-2 sentences", "1-2 sentences"]
+    "signature": "5-9 word signature line (e.g. 'Pour by pour, every single morning.')",
+    "paragraphs": ["1-2 sentences — one entry per point the owner actually made about the place"] or []
   },
   "services": {
     "tag": "What we offer / What we do",
     "headline": "5-10 word section headline",
-    "items": [
-      { "title": "2-4 word service name", "desc": "1-2 sentence value prop", "note": "1-3 word meta (e.g. 'walk-in · to-go')" },
-      { "title": "...", "desc": "...", "note": "..." },
-      { "title": "...", "desc": "...", "note": "..." },
-      { "title": "...", "desc": "...", "note": "..." }
-    ]
+    "items": [up to 4 of { "title": "2-4 word service name", "desc": "1-2 sentence value prop", "note": "1-3 word meta (e.g. 'walk-in · to-go'), or omit" } — ONE entry per service the owner actually named, never padded to fill the grid] or []
   },
   "gallery": {
     "tag": "2-3 word eyebrow ('Inside the shop')",
     "headline": "3-6 word headline",
-    "items": [
-      { "caption": "2-4 word caption" },
-      { "caption": "..." },
-      { "caption": "..." },
-      { "caption": "..." },
-      { "caption": "..." }
-    ]
+    "items": [up to 5 of { "caption": "2-4 word caption" } — captioning only things the owner described] or []
   },
   "area": {
     "tag": "2-3 word eyebrow ('Where we serve')",
     "headline": "4-8 word headline",
-    "body": "1 sentence describing the area",
-    "places": ["neighborhood/city 1", "neighborhood/city 2", "neighborhood/city 3", "neighborhood/city 4", "neighborhood/city 5", "neighborhood/city 6"]
+    "body": "1 sentence describing the area, or empty",
+    "places": ["only neighbourhoods, cities or barangays the owner named — [] if they named none, never the ones that merely sound nearby"]
   },
   "location": {
     "tag": "2-3 word eyebrow ('Come by')",
@@ -826,7 +819,6 @@ HARD RULES:
 - NEVER reference operating hours (Google handles those).
 - Use real, opinionated copy. Avoid generic SaaS phrasing.
 - No emoji. No exclamation marks. Sparing <em>highlights</em> in headlines only.
-- Every claim must be supportable from the transcript.
 
 Return ONLY the JSON object, no markdown fence, no commentary.`
 
@@ -875,9 +867,11 @@ Return ONLY the JSON object, no markdown fence, no commentary.`
                         title: String(it?.title || ''),
                         desc: String(it?.desc || ''),
                         note: typeof it?.note === 'string' ? it.note : undefined,
-                    })) : undefined,
+                    })).filter((it: { title: string; desc: string }) => it.title.trim() || it.desc.trim()) : undefined,
                 }
             }
+            // Empty lists are left off gallery and area, not passed on: mergeShallow
+            // (lib/astro-builder.ts) lets [] replace the owner's photos and city.
             if (parsed.gallery && typeof parsed.gallery === 'object') {
                 const g = parsed.gallery
                 out.gallery = {
@@ -885,14 +879,19 @@ Return ONLY the JSON object, no markdown fence, no commentary.`
                     headline: typeof g.headline === 'string' ? g.headline : undefined,
                     items: Array.isArray(g.items) ? g.items.map((it: any) => ({ caption: String(it?.caption || '') })) : undefined,
                 }
+                const captioned = out.gallery.items?.filter((it) => it.caption.trim())
+                if (captioned?.length) out.gallery.items = captioned
+                else delete out.gallery.items
             }
             if (parsed.area && typeof parsed.area === 'object') {
                 const ar = parsed.area
+                const places: string[] = (Array.isArray(ar.places) ? ar.places : [])
+                    .filter((place: unknown) => typeof place === 'string' && place.trim())
                 out.area = {
                     tag: typeof ar.tag === 'string' ? ar.tag : undefined,
                     headline: typeof ar.headline === 'string' ? ar.headline : undefined,
                     body: typeof ar.body === 'string' ? ar.body : undefined,
-                    places: Array.isArray(ar.places) ? ar.places.map(String) : undefined,
+                    ...(places.length > 0 ? { places } : {}),
                 }
             }
             if (parsed.location && typeof parsed.location === 'object') {
