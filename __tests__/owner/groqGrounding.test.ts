@@ -15,7 +15,7 @@ jest.mock('groq-sdk', () => ({
 }));
 
 import { transformToAstroData } from '../../lib/astro-builder';
-import { groqService, hasWebAddress, type BusinessContent } from '../../lib/services/groq.service';
+import { groqService, hasWebAddress, requestCopy, type BusinessContent } from '../../lib/services/groq.service';
 import { mainContentPrompt } from '../../lib/mainSiteContent';
 
 /** Names services. Mentions no licence, membership, training or award. */
@@ -262,6 +262,88 @@ describe('a reply that was cut off', () => {
         mockCreate.mockRejectedValueOnce(Object.assign(new Error('401'), { status: 401 }));
         await expect(groqService.generateConversionBlocks(SALON_TRANSCRIPT, SALON)).resolves.toBeNull();
         expect(mockCreate).toHaveBeenCalledTimes(1);
+    });
+});
+
+describe('a JSON-mode reply that is not an object', () => {
+    /** Stands in for the owner's words, which must never reach the log. */
+    const SECRET = 'Rebonding by Liza';
+    const GOOD = { why: [{ title: SECRET, body: 'b' }], hero: { sub: SECRET } };
+    const calls: [string, () => Promise<unknown>, object][] = [
+        ['generateConversionBlocks', () => groqService.generateConversionBlocks(SALON_TRANSCRIPT, SALON), { why: GOOD.why }],
+        ['generateGenericSections', () => groqService.generateGenericSections(SALON_TRANSCRIPT, SALON), { hero: { sub: SECRET } }],
+    ];
+
+    let warn: jest.SpyInstance;
+    let error: jest.SpyInstance;
+    beforeEach(() => {
+        warn = jest.spyOn(console, 'warn').mockImplementation(() => {});
+        error = jest.spyOn(console, 'error').mockImplementation(() => {});
+    });
+    afterEach(() => jest.restoreAllMocks());
+
+    const warnings = () => warn.mock.calls.map((args) => args.join(' '));
+    const expectNoReplyTextLogged = () => {
+        const logged = [...warn.mock.calls, ...error.mock.calls].flat().map((arg) => (arg instanceof Error ? arg.stack : String(arg))).join('\n');
+        expect(logged).not.toContain(SECRET);
+        expect(logged).not.toContain(SALON_TRANSCRIPT);
+    };
+
+    describe.each(calls)('%s', (_name, run, expected) => {
+        it.each([
+            ['array', [GOOD]],
+            ['null', 'null'],
+            ['string', JSON.stringify(SECRET)],
+            ['number', '42'],
+            ['unparseable text', `${SECRET} {`],
+        ])('asks once more after a reply that is %s', async (received, bad) => {
+            reply(bad);
+            reply(GOOD);
+            expect(await run()).toMatchObject(expected);
+            expect(mockCreate).toHaveBeenCalledTimes(2);
+            expect(warnings()).toEqual([expect.stringMatching(new RegExp(`attempt 1/2.*got ${received}$`))]);
+            expect(error).not.toHaveBeenCalled();
+            expectNoReplyTextLogged();
+        });
+
+        it('gives up after two lists and logs the real reason', async () => {
+            reply([GOOD]);
+            reply([GOOD]);
+            await expect(run()).resolves.toBeNull();
+            expect(mockCreate).toHaveBeenCalledTimes(2);
+            expect(warnings()).toEqual([expect.stringContaining('attempt 1/2'), expect.stringContaining('attempt 2/2')]);
+            const reason = error.mock.calls[0][1].message;
+            expect(reason).toContain('was not a JSON object (got array)');
+            expect(reason).not.toContain('cut off');
+            expectNoReplyTextLogged();
+        });
+
+        it.each([
+            ['a cut-off reply then a list', [cutOff, () => reply([GOOD])], 'was not a JSON object (got array)'],
+            ['a JSON-mode failure then a list', [invalidJson, () => reply([GOOD])], 'was not a JSON object (got array)'],
+            ['a list then a cut-off reply', [() => reply([GOOD]), cutOff], 'was cut off'],
+        ])('stops at two requests after %s', async (_case, replies, reason) => {
+            replies.forEach((send) => send());
+            await expect(run()).resolves.toBeNull();
+            expect(mockCreate).toHaveBeenCalledTimes(2);
+            expect(error.mock.calls[0][1].message).toContain(reason);
+            expectNoReplyTextLogged();
+        });
+
+        it.each([['a good reply', GOOD], ['an empty reply', '']])('accepts %s the first time', async (_case, first) => {
+            reply(first);
+            await run();
+            expect(mockCreate).toHaveBeenCalledTimes(1);
+            expect(warn).not.toHaveBeenCalled();
+            expect(error).not.toHaveBeenCalled();
+        });
+    });
+
+    it('leaves calls without JSON mode alone', async () => {
+        reply([GOOD]);
+        await expect(requestCopy('prompt', { temperature: 0.7 })).resolves.toBe(JSON.stringify([GOOD]));
+        expect(mockCreate).toHaveBeenCalledTimes(1);
+        expect(warn).not.toHaveBeenCalled();
     });
 });
 

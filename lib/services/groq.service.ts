@@ -34,10 +34,24 @@ const isInvalidJsonError = (error: unknown): boolean => {
     return status === 400 && (body?.error?.code ?? body?.code) === 'json_validate_failed'
 }
 
+/** What a JSON-mode reply holds when it is not the object we asked for, or null when it is one. */
+const nonObjectReply = (content: string): string | null => {
+    let value: unknown
+    try {
+        value = JSON.parse(content)
+    } catch {
+        return 'unparseable text' // the parser's own message quotes the reply
+    }
+    if (value === null) return 'null'
+    if (Array.isArray(value)) return 'array'
+    return typeof value === 'object' ? null : typeof value
+}
+
 /**
- * Ask the text model for copy, asking once more if the reply was cut off. How
- * long the model reasons varies from call to call, so the same request usually
- * fits the second time. Throws rather than return half a document.
+ * Ask the text model for copy, asking once more if the reply was cut off or, in
+ * JSON mode, was not an object (the live model sometimes wraps it in a list).
+ * Replies vary from call to call, so the same request usually works the second
+ * time. Throws rather than return a document the caller cannot read.
  */
 export async function requestCopy(
     prompt: string,
@@ -45,6 +59,7 @@ export async function requestCopy(
 ): Promise<string> {
     const groq = getGroqClient()
     for (let attempt = 1; ; attempt++) {
+        let problem: string
         try {
             const completion = await groq.chat.completions.create({
                 messages: [{ role: 'user', content: prompt }],
@@ -54,12 +69,20 @@ export async function requestCopy(
                 ...(options.json ? { response_format: { type: 'json_object' as const } } : {}),
             })
             const choice = completion.choices[0]
-            if (choice?.finish_reason !== 'length') return choice?.message?.content || '{}'
+            if (choice?.finish_reason === 'length') {
+                problem = `was cut off at ${COPY_MAX_TOKENS} tokens`
+            } else {
+                const content = choice?.message?.content || '{}'
+                const received = options.json ? nonObjectReply(content) : null
+                if (!received) return content
+                console.warn(`[GROQ] Copy reply was not a JSON object (attempt ${attempt}/2): got ${received}`)
+                problem = `was not a JSON object (got ${received})`
+            }
         } catch (error) {
             if (attempt > 1 || !isInvalidJsonError(error)) throw error
             continue
         }
-        if (attempt > 1) throw new Error(`Groq reply was cut off at ${COPY_MAX_TOKENS} tokens twice`)
+        if (attempt > 1) throw new Error(`Groq reply ${problem} on the second attempt`)
     }
 }
 
