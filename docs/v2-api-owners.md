@@ -192,7 +192,8 @@ and `previewReadyAt`.
    - schedules `publishIfReady`, which publishes if the owner already paid
      (for example, a rebuild after a change).
    - does none of these while `previewHeldAt` is set. An automatic Studio first
-     draft stays hidden from the owner until an admin sends the private preview
+     draft stays hidden from the owner, and from the creator who captured the
+     shop, until an admin sends the private preview
      (`studioDraft.claimPreviewSend`). For an owner-app order with an automatic
      draft, so does a site an admin builds by hand after that draft fails.
 4. For a rebuild (after a change request or a font/colour change), call
@@ -505,7 +506,12 @@ owner emails limits it to those orders. It is ignored while
 - **A resent capture** replaces an automatic draft nobody changed. A site someone
   edited or built is kept and held for the admin. The mark that tells them apart is
   on `generatedWebsites` (`studioDraftHtmlId`). Never put a held page's storage ID
-  on `submissions`: the owner can read that row, and `files.getUrl` opens any ID.
+  on `submissions`: the owner and the creator can read that row, and `files.getUrl`
+  opens any ID.
+- **Who sees a held draft.** Only admins, and server calls with the internal secret
+  (`canReadPrivateWebsite`). The owner and the creator who captured the shop both
+  get `null` for the site, its copy and its photos until an admin sends the preview
+  or the site is published. The creator can still read their own capture.
 - **Steps.** `reading_interview` runs first, then `writing_pages` and
   `polishing_photos`, then `building_site` until an admin sends the preview. A
   failed draft also shows `building_site` running, because a person takes over.

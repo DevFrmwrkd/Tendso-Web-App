@@ -10,7 +10,7 @@ export async function canReadPrivateSubmission(
     ctx: QueryCtx,
     submission: Doc<'submissions'> | null,
     internalSecret?: string,
-    ownerMayRead = true,
+    held = false,
 ): Promise<boolean> {
     if (!submission) return false;
     // Existing email/transcription/build endpoints already verify this
@@ -21,18 +21,19 @@ export async function canReadPrivateSubmission(
     const account = await ctx.db.query('creators')
         .withIndex('by_clerk_id', q => q.eq('clerkId', identity.subject)).first();
     const active = account && !account.isDeleted && account.status !== 'deleted' && account.status !== 'suspended';
-    if (active && (account.role === 'admin' || (isCreatorAccount(account) && account._id === submission.creatorId))) return true;
-    if (!ownerMayRead) return false;
+    if (active && account.role === 'admin') return true;
+    if (held) return false;
+    if (active && isCreatorAccount(account) && account._id === submission.creatorId) return true;
     const owner = await getOwner(ctx);
     return !!owner && await ownsSubmission(ctx, owner._id, submission._id);
 }
 
-/** The built site and its copy: as above, but never the owner while an admin still has to check it. */
+/** The built site and its copy: as above, but only admins and the server while an admin still has to check it. */
 export async function canReadPrivateWebsite(
     ctx: QueryCtx,
     submission: Doc<'submissions'> | null,
     website: Doc<'generatedWebsites'> | null,
     internalSecret?: string,
 ): Promise<boolean> {
-    return !!submission && await canReadPrivateSubmission(ctx, submission, internalSecret, !previewHeld(submission, website));
+    return !!submission && await canReadPrivateSubmission(ctx, submission, internalSecret, previewHeld(submission, website));
 }

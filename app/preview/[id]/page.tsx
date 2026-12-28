@@ -18,7 +18,7 @@ import { useMinWidth } from "@/components/editor/useMinWidth"
  *
  * Same rules as before: signed-out visitors go to /login; a signed-in creator
  * who does not own the submission (and is not an admin) is refused; a
- * submission with no site yet says so.
+ * submission with no site yet, or one an admin still has to check, says so.
  */
 export default function WebsitePreviewPage() {
     const params = useParams()
@@ -65,7 +65,7 @@ export default function WebsitePreviewPage() {
         : denied
             ? "You do not have permission to view this website"
             : website === null
-                ? "This website has not been generated yet"
+                ? "This website is not ready to view yet"
                 : null
 
     if (loading) {
@@ -89,7 +89,7 @@ export default function WebsitePreviewPage() {
             <div className="r1 flex min-h-dvh items-center justify-center bg-r1-paper p-4">
                 <EmptyState
                     title={error}
-                    body={website === null && !denied ? "It shows here once the site is generated." : undefined}
+                    body={website === null && !denied ? "It shows here once Tendso has built and checked it." : undefined}
                     action={<Button onClick={() => router.back()}>Go back</Button>}
                 />
             </div>
