@@ -13,7 +13,10 @@ import { ButtonLink, Icon, Loading, PageHeader, Skeleton, Status, formatMoney, s
 import { DRAFT_ID_KEY, errorText, firstNameOf } from "../_components/flow"
 import { useDraftId } from "../_components/useDraftId"
 
-type Transcription = { state: "idle" } | { state: "running" } | { state: "done" } | { state: "error"; message: string }
+type Transcription = { state: "idle" } | { state: "running" } | { state: "error"; message: string }
+
+/** The server already tried once, so a page visit adds a retry or two, not a loop. */
+const MAX_TRIES = 2
 
 const noSubscribe = () => () => {}
 
@@ -48,7 +51,8 @@ export default function SubmissionSuccessPage() {
     }, [submissionId])
 
     const [transcription, setTranscription] = useState<Transcription>({ state: "idle" })
-    const transcriptionRef = useRef<Transcription["state"]>("idle")
+    const running = useRef(false)
+    const tries = useRef(0)
 
     // Get creator from Convex
     const creator = useQuery(
@@ -69,14 +73,16 @@ export default function SubmissionSuccessPage() {
         }
     }, [isLoaded, isSignedIn, router])
 
-    // Trigger transcription when submission is loaded. Not again while one is
-    // running or after it succeeded; after a failure, the next change to the
-    // submission tries again (as before).
+    // Transcribe only when nobody else has: not while the server is working on
+    // it, and never over a transcript we already have. After a failure this
+    // tries again, because it can take files too large for Convex.
     useEffect(() => {
         const hasMedia = submission?.videoStorageId || submission?.audioStorageId || submission?.videoUrl || submission?.audioUrl
         if (!submissionId || !submission || !hasMedia) return
-        if (transcriptionRef.current === "running" || transcriptionRef.current === "done") return
-        transcriptionRef.current = "running"
+        if (submission.transcript?.trim() || submission.transcriptionStatus === "processing") return
+        if (running.current || tries.current >= MAX_TRIES) return
+        running.current = true
+        tries.current++
 
         const triggerTranscription = async () => {
             setTranscription({ state: "running" })
@@ -101,12 +107,12 @@ export default function SubmissionSuccessPage() {
                     throw new Error(data.error || "Transcription failed")
                 }
 
-                transcriptionRef.current = "done"
-                setTranscription({ state: "done" })
+                setTranscription({ state: "idle" })
             } catch (err) {
                 console.error("Transcription error:", err)
-                transcriptionRef.current = "error"
                 setTranscription({ state: "error", message: errorText(err, "Failed to transcribe audio") })
+            } finally {
+                running.current = false
             }
         }
         void triggerTranscription()
@@ -129,6 +135,10 @@ export default function SubmissionSuccessPage() {
         )
     }
 
+    // The saved status is the truth: the server may finish what this page did not start.
+    const progress = submission?.transcript?.trim() ? "done"
+        : submission?.transcriptionStatus === "processing" || transcription.state === "running" ? "running"
+        : submission?.transcriptionStatus === "failed" || transcription.state === "error" ? "error" : null
     const businessName = submission?.businessName
     const firstName = firstNameOf(submission?.ownerName)
     const who = firstName || "the owner"
@@ -166,12 +176,12 @@ export default function SubmissionSuccessPage() {
                 <ol className="m-0 flex list-none flex-col gap-4 p-0">
                     <NextStep n={1} title="We build the site">
                         <span className="t-meta">The interview is transcribed now. We write the site from it, pick a design, and check it.</span>
-                        {transcription.state === "running" && <Status tone="progress" word="Transcribing the interview" className="pt-1" />}
-                        {transcription.state === "done" && <Status tone="done" word="Interview transcribed" className="pt-1" />}
-                        {transcription.state === "error" && (
+                        {progress === "running" && <Status tone="progress" word="Transcribing the interview" className="pt-1" />}
+                        {progress === "done" && <Status tone="done" word="Interview transcribed" className="pt-1" />}
+                        {progress === "error" && (
                             <>
                                 <Status tone="bad" word="Transcription failed" className="pt-1" />
-                                <span className="t-error">{transcription.message}</span>
+                                <span className="t-error">{transcription.state === "error" ? transcription.message : "Failed to transcribe audio"}</span>
                             </>
                         )}
                     </NextStep>

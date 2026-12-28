@@ -30,6 +30,7 @@ import { internalAction } from './_generated/server';
 import { internal } from './_generated/api';
 import { chunkMediaFile, getFileExtension } from './lib/mediaChunker';
 import { interviewRecordingFingerprint, interviewRecordingSources } from './lib/interviewRecording';
+import { isUnreadAnswer } from './lib/ownerApp';
 
 /** The file and its chunks, twice this, have to fit in a Node action's 512 MB. */
 const MAX_MEDIA_BYTES = 200 * 1024 * 1024;
@@ -151,6 +152,41 @@ export async function transcribeFrom(mediaUrl: string, groqKey: string): Promise
     }
     return fullTranscript;
 }
+
+/**
+ * Read the owner-app answers that are only a recording, one at a time, before
+ * their Studio draft starts. A clip that fails twice is left unread, and the
+ * admin is told how many there are.
+ */
+export const transcribeOwnerAnswers = internalAction({
+    args: { submissionId: v.id('submissions'), round: v.number() },
+    handler: async (ctx, { submissionId, round }): Promise<void> => {
+        const sub = await ctx.runQuery(internal.submissions.getByIdInternal, { id: submissionId });
+        if (sub?.studioRound?.number !== round) return;
+        const groqKey = process.env.GROQ_API_KEY;
+        const r2Prefix = process.env.R2_PUBLIC_URL?.replace(/\/$/, '');
+        if (!groqKey) console.error('[transcribeOwnerAnswers] GROQ_API_KEY env var not set on this Convex deployment');
+        for (const answer of groqKey ? (sub.ownerInterview ?? []).filter(isUnreadAnswer) : []) {
+            const url = mediaUrlOf(answer.mediaUrl, r2Prefix);
+            for (let attempt = 1; url && attempt <= 2; attempt++) {
+                let transcript: string;
+                try {
+                    transcript = await transcribeFrom(url, groqKey!);
+                } catch (error) {
+                    console.warn(`[transcribeOwnerAnswers] ${submissionId} answer ${answer.index}, try ${attempt}:`,
+                        error instanceof Error ? error.message : error);
+                    continue;
+                }
+                const saved = await ctx.runMutation(internal.studioDraft.saveAnswerTranscript, {
+                    submissionId, round, index: answer.index, mediaUrl: answer.mediaUrl!, transcript,
+                });
+                if (!saved) return;
+                break;
+            }
+        }
+        await ctx.runMutation(internal.studioDraft.finishAnswers, { submissionId, round });
+    },
+});
 
 /** Trigger transcription for a submission's media file. */
 export const transcribeMedia = internalAction({

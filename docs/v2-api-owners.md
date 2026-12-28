@@ -192,8 +192,9 @@ and `previewReadyAt`.
    - schedules `publishIfReady`, which publishes if the owner already paid
      (for example, a rebuild after a change).
    - does none of these while `previewHeldAt` is set. An automatic Studio first
-     draft from `/start` stays hidden from the owner until an admin sends the
-     private preview (`studioDraft.claimPreviewSend`).
+     draft stays hidden from the owner until an admin sends the private preview
+     (`studioDraft.claimPreviewSend`). For an owner-app order with an automatic
+     draft, so does a site an admin builds by hand after that draft fails.
 4. For a rebuild (after a change request or a font/colour change), call
    `internal.buildProgress.restart({ submissionId })`. It sets the steps back
    to `pending` and keeps the last preview, then reports the steps again.
@@ -481,8 +482,34 @@ Reused: `SELF_SERVE_CREATOR_ID`, `R2_PUBLIC_URL`.
   the app yet, and no creator code or discount.
 - The admin queue's "Owner-submitted" badge filters on `owner_intake`. Owner-app
   rows show without it.
-- `startPipeline` is a placeholder. Owner-app submissions wait at "building"
-  until the pipeline agent wires it, or until an admin uses `adminSetStep`.
+- With `AI_PIPELINE_ENABLED` and `APP_STUDIO_DRAFTS` both off, owner-app
+  submissions wait at "building" until an admin builds the site and uses
+  `adminSetStep`.
+
+### Automatic first drafts (`APP_STUDIO_DRAFTS`)
+
+A Convex setting for new creator-app, `/submit` and owner-app orders that are
+`pay_then_publish`. Unset is off, `all` is on, and a comma-separated list of
+owner emails limits it to those orders. It is ignored while
+`AI_PIPELINE_ENABLED` is on. The rules are in `convex/lib/studioRound.ts`.
+
+- **Rounds.** Each send is a round (`submissions.studioRound`). Later rounds send
+  Studio `<submissionId>_r<number>`, and a result from an older round is ignored.
+- **Interview first.** Studio starts once the interview has text, checked every
+  15 seconds for up to 20 minutes. Recorded owner answers are read into
+  `ownerInterview[].transcript`, never into `answerText`. With no text, the draft
+  stops with `studioRound.problem: 'interview'`. For an owner-app order, ops can
+  run `studioDraft:retryInterview`.
+- **No answer from Studio** after 3 hours stops it with `'studio_timeout'`.
+- **Enhance photos** (admin menu) restarts a stopped draft when the interview has text.
+- **A resent capture** replaces an automatic draft nobody changed. A site someone
+  edited or built is kept and held for the admin. The mark that tells them apart is
+  on `generatedWebsites` (`studioDraftHtmlId`). Never put a held page's storage ID
+  on `submissions`: the owner can read that row, and `files.getUrl` opens any ID.
+- **Steps.** `reading_interview` runs first, then `writing_pages` and
+  `polishing_photos`, then `building_site` until an admin sends the preview. A
+  failed draft also shows `building_site` running, because a person takes over.
+- **Turning it off** sends new orders back to manual. Rounds already started finish.
 
 ---
 

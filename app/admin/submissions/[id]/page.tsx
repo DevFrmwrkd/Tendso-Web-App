@@ -19,12 +19,13 @@ import SandboxEditorV3 from "@/components/editor/SandboxEditorV3";
 import type { EditorJson, EditorTools } from "@/components/editor/editorProps";
 import { useMinWidth } from "@/components/editor/useMinWidth";
 import { Button, ButtonLink, Dot, Drawer, EmptyState, Icon, Loading, Skeleton, SkeletonText, type MenuItem } from "@/components/r1";
+import { errorText } from "../../payouts/_lib/model";
 import { DeleteDialog, GiveFreeDialog, MarkPaidDialog, RejectDialog } from "./_components/ActionDialogs";
 import { DetailsContent, type FoldKey } from "./_components/DetailsPanel";
 import { PregenOverview } from "./_components/PregenOverview";
 import { ReviewHeader } from "./_components/ReviewHeader";
 import { ReviewRail } from "./_components/ReviewRail";
-import { buildIntakeRows, checklistFor, clientEmailsFor, formatDate, studioDraftProblem, studioDraftSendNotice } from "./_components/review";
+import { buildIntakeRows, checklistFor, clientEmailsFor, formatDate, studioDraftProblem, studioDraftSendNotice, unreadRecordingsNotice } from "./_components/review";
 import adminTheme from "@/app/admin/components/AdminShell.module.css";
 
 /**
@@ -525,7 +526,7 @@ function SubmissionReview() {
             }
             toast.success("Photo enhancement queued");
         } catch (error: unknown) {
-            toast.error(error instanceof Error && error.message ? error.message : "Failed to trigger image enhancement");
+            toast.error(errorText(error, "Failed to trigger image enhancement"));
         } finally {
             setEnhancing(false);
         }
@@ -1303,6 +1304,12 @@ function SubmissionReview() {
             {sendNotice}
         </p>
     ) : null;
+    const unreadRecordings = published ? null : unreadRecordingsNotice(s);
+    const unreadNotice = unreadRecordings ? (
+        <p role="status" className="border-b border-r1-line bg-r1-fill-2 px-5 py-2 text-[13px] font-medium text-r1-gold-ink">
+            {unreadRecordings}
+        </p>
+    ) : null;
 
     return (
         <div className={`r1 flex h-dvh overflow-hidden ${adminTheme.shell}`}>
@@ -1383,6 +1390,7 @@ function SubmissionReview() {
                             moreItems={phase === "generating" ? undefined : pregenMoreItems()}
                         />
                         {studioDraftNotice}
+                        {unreadNotice}
                         {studioImportNotice}
                         {phase === "generating" ? (
                             <div className="flex min-h-0 flex-1 items-center justify-center bg-r1-paper p-6">

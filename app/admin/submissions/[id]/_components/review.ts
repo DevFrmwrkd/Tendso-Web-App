@@ -2,7 +2,7 @@ import type { FunctionReturnType } from "convex/server";
 
 import type { api } from "@/convex/_generated/api";
 import { INTAKE_QUESTIONS, type IntakeQuestionKey } from "@/lib/narrativeFromQa";
-import { publishPolicyFor } from '@/convex/lib/ownerApp';
+import { isOwnerApp, isUnreadAnswer, publishPolicyFor } from '@/convex/lib/ownerApp';
 
 /** The submission row with its creator joined (submissions.getByIdWithCreator). */
 export type SubmissionDoc = NonNullable<FunctionReturnType<typeof api.submissions.getByIdWithCreator>>;
@@ -37,8 +37,17 @@ export function checklistFor(s: SubmissionDoc): { label: string; done: boolean }
 }
 
 /** Why the automatic first draft will not arrive, or null while it still can (or is no longer needed). */
-export function studioDraftProblem(s: Pick<SubmissionDoc, "studioDraft" | "airtableSyncStatus" | "status">, hasWebsite: boolean): string | null {
+export function studioDraftProblem(s: Pick<SubmissionDoc, "studioDraft" | "airtableSyncStatus" | "status"> & Partial<Pick<SubmissionDoc, "studioRound" | "transcript" | "contentSource">>, hasWebsite: boolean): string | null {
     if (hasWebsite || s.status === "rejected") return null;
+    if (s.studioDraft?.status === "failed" && s.studioRound?.problem === "interview") {
+        if (s.transcript?.trim()) return "The interview arrived after we stopped waiting for it. Press Enhance photos to start the first draft.";
+        return isOwnerApp(s)
+            ? "We couldn’t read the owner’s recorded answers, so no first draft was started. Listen to them and generate the site manually."
+            : "We couldn’t read the interview, so no first draft was started. Generate the transcript again, then press Enhance photos.";
+    }
+    if (s.studioDraft?.status === "failed" && s.studioRound?.problem === "studio_timeout") {
+        return "Studio didn’t send anything back, so no first draft was built. Press Enhance photos to try again, or generate the site manually.";
+    }
     if (s.studioDraft?.status === "failed") return "The automatic first draft failed. Generate the site manually.";
     // Skipped usually means a person's site replaced the draft. With no site, a rejection or an edit stopped it.
     if (s.studioDraft?.status === "skipped") return "The automatic first draft was stopped. Generate the site manually.";
@@ -52,14 +61,31 @@ export function studioDraftProblem(s: Pick<SubmissionDoc, "studioDraft" | "airta
     return null;
 }
 
+/** An owner-app site stays hidden until its send is claimed, even one built by hand, so opening it means an email was due. */
+function previewEmailUnsent(s: Pick<SubmissionDoc, "studioDraft" | "previewReadyAt" | "previewEmailSentAt"> & Partial<Pick<SubmissionDoc, "studioRound" | "contentSource">>): boolean {
+    return !!s.previewReadyAt && !s.previewEmailSentAt && (s.studioDraft?.status === "ready" || (!!s.studioRound && isOwnerApp(s)));
+}
+
+/** How many of the owner's recorded answers we could not turn into text, once we have stopped trying. */
+export function unreadRecordingsNotice(s: Pick<SubmissionDoc, "studioRound" | "ownerInterview" | "status">): string | null {
+    const round = s.studioRound;
+    if (s.status === "rejected" || !round || !(round.answersDoneAt || round.sentAt || round.problem)) return null;
+    const unread = (s.ownerInterview ?? []).filter(isUnreadAnswer).length;
+    if (!unread) return null;
+    return `We couldn’t read ${unread} of the owner’s recorded answers. Listen to ${unread === 1 ? "it" : "them"} before you send the preview.`;
+}
+
 /** What the admin still has to do before the owner hears about a Studio first draft, or null. */
 export function studioDraftSendNotice(
-    s: Pick<SubmissionDoc, "studioDraft" | "status" | "previewHeldAt" | "previewReadyAt" | "previewEmailSentAt" | "ownerApprovedAt">,
+    s: Pick<SubmissionDoc, "studioDraft" | "status" | "previewHeldAt" | "previewReadyAt" | "previewEmailSentAt" | "ownerApprovedAt"> & Partial<Pick<SubmissionDoc, "studioRound" | "contentSource">>,
     published: boolean,
 ): string | null {
     if (published || s.status === "rejected") return null;
+    if (s.previewHeldAt && s.studioDraft?.status === "skipped" && (s.studioRound?.number ?? 1) > 1) {
+        return "The capture was resent, and we kept the website someone had already worked on. Check it against the new capture. The owner can’t see it until you send the private preview.";
+    }
     if (s.previewHeldAt) return "The first draft is ready for you to check. The owner hasn’t been told and can’t see it until you send the private preview.";
-    if (s.studioDraft?.status === "ready" && s.previewReadyAt && !s.previewEmailSentAt && !s.ownerApprovedAt) {
+    if (previewEmailUnsent(s) && !s.ownerApprovedAt) {
         return "The owner can open the preview, but the email didn’t send. Send the private preview again.";
     }
     return null;
@@ -194,7 +220,7 @@ export function clientEmailsFor(s: SubmissionDoc): ClientEmail[] {
 
     if (publishPolicyFor(s) === 'pay_then_publish' && !['paid', 'completed'].includes(status)) {
         // Opening a Studio draft and emailing it are separate steps, and the row records the email.
-        if (!s.previewReadyAt || (s.studioDraft?.status === 'ready' && !s.previewEmailSentAt)) return [];
+        if (!s.previewReadyAt || previewEmailUnsent(s)) return [];
         return [{ type: 'approval', label: 'Private website preview',
             description: 'The owner signs in to check the private preview, approve it and pay before the website becomes public.',
             sentAt: s.previewEmailSentAt,
