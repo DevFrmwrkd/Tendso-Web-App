@@ -863,7 +863,19 @@ async function transformToAstroData(
                     // owner's real phone when there is one).
                     return band
                 })(),
-                footer: mergeShallow<any>(c.footer, derived.footer),
+                footer: (() => {
+                    const footer = mergeShallow<{ notes?: unknown }>(c.footer, derived.footer)
+                    if (!Array.isArray(footer.notes)) return footer
+                    // Older generated pages saved our own instruction, "© year +
+                    // business name (we'll fill it in)", as the copyright line.
+                    // Swapped in place: the editor addresses notes by index.
+                    const copyright = derived.footer.notes[0] ?? ''
+                    return {
+                        ...footer,
+                        notes: footer.notes.map((note: unknown) =>
+                            typeof note === 'string' && /we.ll fill it in/i.test(note) ? copyright : note),
+                    }
+                })(),
                 navCtaText: c.navCtaText || 'Get in touch',
                 navCtaHref: c.navCtaHref || '#visit',
                 navbar_links: Array.isArray(c.navbar_links) && c.navbar_links.length

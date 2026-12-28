@@ -139,6 +139,38 @@ describe('a first draft', () => {
         expect(built.services).toEqual(services);
     });
 
+    it('replaces a planted tagline with the default one', async () => {
+        const built = await run({ main: { tagline: 'VISIT EVIL.EXAMPLE', about: 'A salon.', services: [] } });
+        expect(built.tagline).toBe('Welcome to Sample Salon');
+        expect(built.about).toBe('A salon.');
+    });
+
+    it('asks again when the main reply is cut off, and reports an error if that is cut off too', async () => {
+        const post = () => POST(new NextRequest('https://tendso.test/api/generate-website', {
+            method: 'POST', body: JSON.stringify({ submissionId: 'sub-1', customizations: { heroStyle: 'generic:A' } }),
+        }));
+        const { buildAstroSite } = jest.requireMock('@/lib/astro-builder');
+        jest.spyOn(console, 'error').mockImplementation(() => {});
+        await run({});
+        const send = (cutOffs: number) => {
+            jest.clearAllMocks();
+            mockCreate.mockImplementation(async ({ messages }: { messages: { content: string }[] }) => {
+                const cut = isMain(messages[0].content) && cutOffs-- > 0;
+                return { choices: [{ finish_reason: cut ? 'length' : 'stop', message: { content: cut ? '{"tagline": "Wa' : '{"tagline": "Walk in"}' } }] };
+            });
+        };
+
+        send(1);
+        expect((await post()).status).toBe(200);
+        expect(mainPrompts()).toHaveLength(2);
+        expect(buildAstroSite.mock.calls[0][0].tagline).toBe('Walk in');
+
+        send(2);
+        expect((await post()).status).toBe(500);
+        expect(mainPrompts()).toHaveLength(2);
+        expect(buildAstroSite).not.toHaveBeenCalled();
+    });
+
     it.each([['an empty object', {}], ['null', 'null'], ['wrong types', { tagline: 5, services: 'none', featured_products: {} }]])(
         'adds no stock services, reasons or projects when the reply is %s',
         async (_name, main) => {

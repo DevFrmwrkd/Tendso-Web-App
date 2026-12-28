@@ -8,7 +8,6 @@ import { applySectionOrder } from '@/lib/sectionOrder'
 import { signOwnerBuild } from '@/lib/ownerBuildProof'
 import { cleanOwnerCustomizations } from '@/lib/ownerSiteEdits'
 import { asServiceArray } from '@/lib/services-shape'
-import { GROQ_TEXT_MODEL } from '@/lib/services/groqModels'
 import { autoTemplateFor, resolveHeroStyle } from '@/lib/templatePicker'
 import { validCaptureDesignCode } from '@/lib/captureDesign'
 import { generationFontDefaults } from '@/lib/generationTypography'
@@ -27,6 +26,7 @@ import {
 import {
     groqService,
     hasSuppliedTestimonials,
+    requestCopy,
     stripFabricatedTestimonials,
 } from '@/lib/services/groq.service'
 
@@ -259,21 +259,8 @@ export async function POST(request: NextRequest) {
         // for what is missing: a short service list is the owner's real list.
         if (!pipelineCall && !ownerBuild && needsMainContent(extractedContent, !!submission.transcript)) {
 
-            // Extract structured content using Groq
-            const Groq = (await import('groq-sdk')).default
-            const groq = new Groq({ apiKey: process.env.GROQ_API_KEY })
-
-            const prompt = mainContentPrompt(submission)
-
             try {
-                const completion = await groq.chat.completions.create({
-                    messages: [{ role: "user", content: prompt }],
-                    model: GROQ_TEXT_MODEL,
-                    temperature: 0.7,
-                    max_tokens: 2000,
-                })
-
-                const content = completion.choices[0]?.message?.content || '{}'
+                const content = await requestCopy(mainContentPrompt(submission), { temperature: 0.7 })
 
                 const generated = guardGenerated('main extraction', parseMainContent(content))
 
