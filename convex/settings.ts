@@ -38,24 +38,21 @@ export const getAll = query({
 // ==================== MUTATIONS ====================
 
 /**
- * Upsert a setting
+ * Upsert a setting. Admins only, for every key: these values steer the public
+ * site (store links, featured sites, booking hours, the poster QR).
  */
 export const set = mutation({
     args: {
         key: v.string(),
         value: v.any(),
         description: v.optional(v.string()),
+        // Accepted for existing callers, never trusted: see `updatedBy` below.
         adminId: v.optional(v.string()),
     },
     handler: async (ctx, args) => {
+        const { identity } = await requireAdmin(ctx);
+        const updatedBy = identity.subject;
         let value = args.value;
-        let updatedBy = args.adminId;
-        // Entitlements and the printed QR's destination are operator controls.
-        // Other settings keep their existing API.
-        if (args.key === 'giveaway' || args.key === 'poster_redirect_target') {
-            const { identity } = await requireAdmin(ctx);
-            updatedBy = identity.subject;
-        }
         if (args.key === 'giveaway') {
             const config = validateGiveawayConfig(value);
             value = config;
@@ -97,12 +94,12 @@ export const set = mutation({
 });
 
 /**
- * Delete a setting
+ * Delete a setting. Admins only, for every key.
  */
 export const remove = mutation({
     args: { key: v.string() },
     handler: async (ctx, args) => {
-        if (args.key === 'giveaway' || args.key === 'poster_redirect_target') await requireAdmin(ctx);
+        await requireAdmin(ctx);
         const setting = await ctx.db
             .query('settings')
             .withIndex('by_key', (q) => q.eq('key', args.key))
