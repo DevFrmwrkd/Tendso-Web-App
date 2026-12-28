@@ -12,11 +12,14 @@ type StudioBusiness = {
 
 /** The builder and its save must agree on the copy, images and intake they read. */
 export async function studioDraftFingerprint(
-    submission: StudioBusiness & { photos?: string[]; templateId?: string; interviewQa?: unknown; transcript?: string },
+    submission: StudioBusiness & { contentSource?: string; photos?: string[]; templateId?: string; interviewQa?: unknown; transcript?: string },
     website: Record<string, unknown>,
 ): Promise<string> {
     const input = [studioDraftContent(website, submission), submission.photos, submission.templateId,
-        submission.interviewQa, submission.transcript, website.enhancedImages];
+        submission.interviewQa,
+        // The builder never reads an app interview's transcript, and a repeat transcription must not cancel its draft.
+        submission.contentSource === 'owner_intake' ? submission.transcript : null,
+        website.enhancedImages];
     const hash = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(JSON.stringify(input)));
     return Array.from(new Uint8Array(hash), byte => byte.toString(16).padStart(2, '0')).join('');
 }

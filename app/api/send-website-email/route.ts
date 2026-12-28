@@ -62,10 +62,10 @@ export async function POST(request: NextRequest) {
             if (!website || !(await resolveWebsiteHtml(website))) {
                 return NextResponse.json({ error: 'Build the private preview before inviting the owner.' }, { status: 409 })
             }
-            // The owner cannot open a Studio first draft until this step, so it
+            // The owner cannot open a held site until this step, so it
             // comes before the email that links to it.
             let claimedAt: number | null = null
-            if (submission.studioDraft) {
+            if (submission.studioDraft || submission.previewHeldAt) {
                 const claim = await fetchMutation(api.studioDraft.claimPreviewSend, {
                     submissionId: submissionId as Id<'submissions'>,
                 }, { token })

@@ -115,6 +115,9 @@ export const upsert = mutation({
     handler: async (ctx, args) => {
         await requireAdmin(ctx);
         if (args.status === 'published') await requirePublishReady(ctx, args.submissionId);
+        // A person's save can keep the automatic draft's HTML, so the ID alone cannot show it was edited.
+        const round = (await ctx.db.get(args.submissionId))?.studioRound;
+        if (round?.draftHtmlId) await ctx.db.patch(args.submissionId, { studioRound: { ...round, draftHtmlId: undefined } });
         return await upsertGeneratedWebsiteRow(ctx, args);
     },
 });
@@ -147,9 +150,12 @@ export async function upsertGeneratedWebsiteRow(
 
     const submission = await ctx.db.get(args.submissionId);
     if (existing?.status === 'published' && args.status !== 'draft') await requirePublishReady(ctx, args.submissionId);
-    if (submission && !isOwnerApp(submission) && publishPolicyFor(submission) === 'pay_then_publish'
-        && submission.status !== 'draft' && submission.status !== 'rejected'
-        && (args.htmlStorageId || args.htmlContent?.trim()) && !submission.previewReadyAt && !submission.previewHeldAt) {
+    const firstPreview = !!submission && publishPolicyFor(submission) === 'pay_then_publish'
+        && !!(args.htmlStorageId || args.htmlContent?.trim()) && !submission.previewReadyAt && !submission.previewHeldAt;
+    if (firstPreview && isOwnerApp(submission) && submission.studioDraft) {
+        // Built by hand after the automatic draft stopped: the owner still waits for the admin's send.
+        await ctx.db.patch(submission._id, { previewHeldAt: Date.now() });
+    } else if (firstPreview && !isOwnerApp(submission) && submission.status !== 'draft' && submission.status !== 'rejected') {
         const now = Date.now();
         const done = { status: 'done', updatedAt: now, finishedAt: now };
         await ensureSubmissionOwnerLink(ctx, submission);

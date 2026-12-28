@@ -52,6 +52,11 @@ export function isOwnerApp(s: Pick<Doc<'submissions'>, 'contentSource'> | null |
     return s?.contentSource === OWNER_APP_SOURCE;
 }
 
+/** A recorded answer with no text yet, typed or machine-read. */
+export function isUnreadAnswer(answer: NonNullable<Doc<'submissions'>['ownerInterview']>[number]): boolean {
+    return !!answer.mediaUrl?.trim() && !answer.answerText?.trim() && !answer.transcript?.trim();
+}
+
 /**
  * Publish rule per source.
  *  - 'publish_first'    field-agent sales (and every legacy source): the site is
@@ -73,7 +78,7 @@ export function publishPolicyFor(s: Pick<Doc<'submissions'>, 'contentSource' | '
  * A Studio first draft no admin has sent yet. Studio's copy and photos are saved
  * before the build that sets `previewHeldAt`, and stay if that build fails or is
  * skipped, so they are held until a site exists. A site an admin builds by hand
- * is not held. A published site is public, so nothing is left to hold.
+ * is held only for the owner app, where saving it sets `previewHeldAt` too. A published site is public, so nothing is left to hold.
  */
 export function previewHeld(
     s: Pick<Doc<'submissions'>, 'previewHeldAt' | 'previewReadyAt' | 'studioDraft'>,

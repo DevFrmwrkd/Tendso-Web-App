@@ -4,6 +4,7 @@ import { httpAction, type ActionCtx } from './_generated/server';
 import { internal } from './_generated/api';
 import type { Id } from './_generated/dataModel';
 import { importStudioResult, normalizeImageKey } from './hyperagent';
+import { parseStudioRequestId } from './lib/studioRound';
 import { verifyWiseWebhook, WISE_SIGNATURE_HEADER } from './lib/wiseWebhookVerify';
 import { clientIpFromHeaders, hashIp } from './lib/attribution';
 import nacl from 'tweetnacl';
@@ -350,7 +351,7 @@ const STUDIO_MAX_UPLOAD_BYTES = 16 * 1024 * 1024;
 const STUDIO_MAX_RESULT_BYTES = 64 * 1024;
 
 type StudioCallbackBody = {
-    submissionId?: Id<'submissions'>;
+    submissionId?: string;
     content?: unknown;
     images?: Record<string, unknown>;
     unavailableImageCount?: number;
@@ -400,13 +401,15 @@ async function receiveStudioFiles(ctx: ActionCtx, request: Request): Promise<Res
     }
     if (!files.size) return jsonResponse({ error: 'expected at least one photo file' }, 400);
 
-    const target = await ctx.runQuery(internal.hyperagent.getStudioFileImportTarget, { submissionId });
+    const studioRequest = parseStudioRequestId(submissionId);
+    const target = await ctx.runQuery(internal.hyperagent.getStudioFileImportTarget, studioRequest);
     if (!target) return jsonResponse({ status: 'ignored', success: false, imageImport: { requested: files.size + unavailableImageCount, imported: 0 } });
     return jsonResponse(await importStudioResult(ctx, {
         submissionId: target,
         content,
         images: {},
         unavailableImageCount,
+        round: studioRequest.round,
     }, Object.fromEntries(files)));
 }
 
@@ -441,8 +444,10 @@ http.route({
             || Object.keys(images).length + unavailableImageCount > STUDIO_MAX_PHOTOS) {
             return jsonResponse({ error: 'invalid photo import payload' }, 400);
         }
+        const studioRequest = parseStudioRequestId(submissionId);
         const result = {
-            submissionId,
+            submissionId: studioRequest.submissionId as Id<'submissions'>,
+            round: studioRequest.round,
             content: body?.content ?? {},
             images,
             unavailableImageCount,

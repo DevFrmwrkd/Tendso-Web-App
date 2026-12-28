@@ -330,6 +330,18 @@ export default defineSchema({
             // The current photos have used their one automatic retry.
             retryUsed: v.optional(v.boolean()),
         })),
+        // One send of a creator-app or owner-app capture that gets an automatic
+        // first draft (convex/lib/studioRound.ts). Never set on /start orders.
+        studioRound: v.optional(v.object({
+            number: v.number(), // 1 = first send; the callback must carry the same number
+            baseAttempt: v.number(), // studioDraft.attempt when the round began
+            startedAt: v.number(),
+            sentAt: v.optional(v.number()), // the Studio job was scheduled
+            answersDoneAt: v.optional(v.number()), // the owner's recorded answers were all tried
+            problem: v.optional(v.union(v.literal('interview'), v.literal('studio_timeout'))),
+            draftHtmlId: v.optional(v.id('_storage')), // the automatic build; cleared when a person saves
+            draftReadyAt: v.optional(v.number()),
+        })),
         // Snapshotted on new field-agent captures; absence keeps legacy publication behavior.
         publishPolicy: v.optional(v.union(v.literal('publish_first'), v.literal('pay_then_publish'))),
         // Giveaway evidence is separate from photos: each photos index is a
@@ -384,6 +396,7 @@ export default defineSchema({
             questionTl: v.string(),
             lang: v.string(), // 'en' | 'tl'
             answerText: v.optional(v.string()),
+            transcript: v.optional(v.string()), // machine text of the recording, never the owner's typing
             mediaUrl: v.optional(v.string()),
             mediaType: v.optional(v.string()), // 'video' | 'audio'
             durationSec: v.optional(v.number()),

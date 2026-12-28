@@ -25,6 +25,8 @@ import { giveawayCanRender } from './lib/giveaway';
 import { aiPipelineEnabled } from '../lib/aiPipeline/config';
 import { imageInfo, MAX_BYTES } from '../lib/aiPipeline/qc';
 import { validCaptureDesignCode } from '../lib/captureDesign';
+import { publishPolicyFor } from './lib/ownerApp';
+import { hasBuiltSite, interviewState, isStaleStudioRound, roundSteps, sendRound, studioRequestId } from './lib/studioRound';
 import { studioDraftContent } from '../lib/studioDraftContent';
 
 // Tendso's fixed photo order → roles. Products only when hasProducts.
@@ -67,6 +69,20 @@ export const triggerStudioRenderPublic = mutation({
         if (!submission) throw new Error('Submission not found');
         if (!giveawayCanRender(submission)) throw new Error('Approve the giveaway poster before enhancing its photos.');
         if (submission.status === 'draft' || submission.status === 'rejected') throw new Error('Submit the corrected capture before enhancing its photos.');
+        const { studioRound: round, studioDraft: draft } = submission;
+        if (round && draft && ['waiting', 'failed', 'skipped'].includes(draft.status) && publishPolicyFor(submission) === 'pay_then_publish') {
+            const website = await ctx.db.query('generatedWebsites')
+                .withIndex('by_submissionId', q => q.eq('submissionId', submission._id)).first();
+            // Never write a site without the interview: when none is coming, this only prepares the photos.
+            const interview = await hasBuiltSite(ctx, website) ? null : interviewState(submission, Date.now());
+            if (interview === 'waiting') {
+                throw new Error('We are still reading the interview. If Studio has not started in 20 minutes, try again.');
+            }
+            if (interview === 'ready') {
+                await sendRound(ctx, submission, { status: 'waiting', attempt: draft.attempt }, { ...round, baseAttempt: draft.attempt });
+                return { success: true };
+            }
+        }
         await ctx.db.patch(args.submissionId, { airtableSyncStatus: 'pending_push' });
         await ctx.scheduler.runAfter(0, internal.hyperagent.triggerStudioRender, {
             submissionId: args.submissionId,
@@ -141,7 +157,8 @@ export const triggerStudioRender = internalAction({
 
         const templateId = validCaptureDesignCode(submission.templateId);
         const payload = {
-            submissionId: args.submissionId,
+            // Studio echoes this back, so a result can be matched to the send it came from.
+            submissionId: studioRequestId(args.submissionId, submission.studioRound?.number ?? 1),
             ...(templateId ? { templateId } : {}),
             business: {
                 name: submission.businessName,
@@ -209,6 +226,7 @@ type StudioResult = {
     content: unknown;
     images: Record<string, unknown>;
     unavailableImageCount?: number;
+    round?: number;
 };
 type StudioImportReceipt = {
     status: 'imported' | 'image_import_partial' | 'image_import_failed' | 'ignored';
@@ -236,11 +254,12 @@ export function normalizeImageKey(rawKey: string): string | null {
 }
 
 export const getStudioFileImportTarget = internalQuery({
-    args: { submissionId: v.string() },
-    handler: async (ctx, { submissionId }): Promise<Id<'submissions'> | null> => {
+    args: { submissionId: v.string(), round: v.optional(v.number()) },
+    handler: async (ctx, { submissionId, round }): Promise<Id<'submissions'> | null> => {
         const id = ctx.db.normalizeId('submissions', submissionId);
         const submission = id ? await ctx.db.get(id) : null;
-        if (!submission || submission.status === 'draft' || submission.status === 'rejected' || !giveawayCanRender(submission)) return null;
+        if (!submission || submission.status === 'draft' || submission.status === 'rejected' || !giveawayCanRender(submission)
+            || isStaleStudioRound(submission, round)) return null;
         return submission._id;
     },
 });
@@ -321,6 +340,7 @@ export async function importStudioResult(ctx: ActionCtx, args: StudioResult, fil
             enhancedImages: Object.fromEntries(enhancedImages),
             content: args.content,
             imageImport,
+            ...(args.round !== undefined ? { round: args.round } : {}),
             ...(files ? { fileUpload: true } : {}),
         });
     } catch (error) {
@@ -335,7 +355,7 @@ export async function importStudioResult(ctx: ActionCtx, args: StudioResult, fil
 }
 
 export const ingestStudioResult = internalAction({
-    args: { submissionId: v.id('submissions'), content: v.any(), images: v.any(), unavailableImageCount: v.optional(v.number()) },
+    args: { submissionId: v.id('submissions'), content: v.any(), images: v.any(), unavailableImageCount: v.optional(v.number()), round: v.optional(v.number()) },
     handler: importStudioResult,
 });
 
@@ -380,10 +400,11 @@ function normalizeCopy(raw: Record<string, unknown>): Record<string, unknown> {
 }
 
 export const saveStudioContent = internalMutation({
-    args: { submissionId: v.id('submissions'), enhancedImages: v.any(), content: v.any(), imageImport: v.optional(imageImportValidator), fileUpload: v.optional(v.boolean()) },
+    args: { submissionId: v.id('submissions'), enhancedImages: v.any(), content: v.any(), imageImport: v.optional(imageImportValidator), fileUpload: v.optional(v.boolean()), round: v.optional(v.number()) },
     handler: async (ctx, args): Promise<boolean> => {
         const submission = await ctx.db.get(args.submissionId);
-        if (!submission || submission.status === 'rejected' || submission.status === 'draft' || (args.fileUpload && !giveawayCanRender(submission))) {
+        if (!submission || submission.status === 'rejected' || submission.status === 'draft' || (args.fileUpload && !giveawayCanRender(submission))
+            || isStaleStudioRound(submission, args.round)) {
             for (const image of storedImages(args.enhancedImages)) {
                 if (image.storageId) await ctx.scheduler.runAfter(0, internal.generatedWebsites.deleteBlob, { storageId: image.storageId });
             }
@@ -471,7 +492,7 @@ export const saveStudioContent = internalMutation({
         // delivery still leaves the copy available for an original-photo draft.
         const firstAttempt = canSeedDraft && studioDraftContent({ ...existing, ...firstDraftCopy }, submission);
         const updatedDuringBuild = draft?.status === 'building' && canBuildDraft && changedImages > 0;
-        const attempt = firstAttempt ? 1 : updatedDuringBuild ? draft.attempt + 1 : null;
+        const attempt = firstAttempt ? draft.attempt + 1 : updatedDuringBuild ? draft.attempt + 1 : null;
         if (attempt === null) {
             // A retry already waiting to run will read these photos, so it needs its own retry.
             const updatedBeforeRetry = draft?.status === 'queued' && draft.retryUsed && canBuildDraft && changedImages > 0;
@@ -480,7 +501,7 @@ export const saveStudioContent = internalMutation({
                 ...(updatedBeforeRetry ? { studioDraft: { status: 'queued' as const, attempt: draft.attempt } } : {}),
             });
         } else {
-            await ctx.db.patch(args.submissionId, { ...syncFields, studioDraft: { status: 'queued', attempt } });
+            await ctx.db.patch(args.submissionId, { ...syncFields, studioDraft: { status: 'queued', attempt }, ...roundSteps(submission, 'building') });
             await ctx.scheduler.runAfter(0, internal.studioDraft.build, { submissionId: args.submissionId, attempt });
         }
         return true;

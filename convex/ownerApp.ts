@@ -27,6 +27,7 @@ import {
     previewHeld,
     previewReadyFor,
 } from './lib/ownerApp';
+import { ownerInterviewText, startStudioRound } from './lib/studioRound';
 
 /**
  * Owner self-serve in the app (contentSource 'owner_app'). Contract:
@@ -550,9 +551,6 @@ export const submit = mutation({
 
         const now = Date.now();
         const pending = { status: 'pending', updatedAt: now };
-        const qa = interview
-            .filter((a) => a.answerText)
-            .map((a) => ({ q: a.questionEn, a: a.answerText! }));
         const version = nextDraftWrite(submission, args.expectedRevision);
         await ctx.db.patch(args.submissionId, {
             ...version,
@@ -562,8 +560,7 @@ export const submit = mutation({
             ownerEmail: owner.email,
             // Existing readers (admin, Studio, generate route) read these two.
             photos: [...guided, ...extras].map((s) => s.url),
-            interviewQa: qa.length > 0 ? qa : undefined,
-            transcript: qa.length > 0 ? qa.map((p) => `Q: ${p.q}\nA: ${p.a}`).join('\n\n') : undefined,
+            ...ownerInterviewText(interview),
             buildSteps: {
                 reading_interview: pending,
                 writing_pages: pending,
@@ -590,7 +587,9 @@ export const submit = mutation({
             });
         }
 
-        await ctx.scheduler.runAfter(0, internal.buildProgress.startPipeline, { submissionId: args.submissionId });
+        if (!await startStudioRound(ctx, args.submissionId, false)) {
+            await ctx.scheduler.runAfter(0, internal.buildProgress.startPipeline, { submissionId: args.submissionId });
+        }
         await ctx.scheduler.runAfter(0, internal.ownerEmails.send, { submissionId: args.submissionId, kind: 'building' });
         return { submissionId: args.submissionId, status: 'submitted', draftRevision: version.ownerDraftRevision };
     },
@@ -678,11 +677,14 @@ export const getSubmission = query({
             coordinates: s.coordinates ?? null,
             shotListKey: s.shotListKey ?? null,
             // lang / mediaType are stored as strings; saveAnswer only accepts these values.
-            interview: (s.ownerInterview ?? []).map((a) => ({
-                ...a,
-                lang: (a.lang === 'tl' ? 'tl' : 'en') as 'en' | 'tl',
-                mediaType: (a.mediaType === 'audio' || a.mediaType === 'video' ? a.mediaType : undefined) as 'audio' | 'video' | undefined,
-            })),
+            interview: (s.ownerInterview ?? []).map(({ transcript, ...a }) => {
+                void transcript; // machine text, for Studio and the admin only
+                return {
+                    ...a,
+                    lang: (a.lang === 'tl' ? 'tl' : 'en') as 'en' | 'tl',
+                    mediaType: (a.mediaType === 'audio' || a.mediaType === 'video' ? a.mediaType : undefined) as 'audio' | 'video' | undefined,
+                };
+            }),
             shots: s.ownerShots ?? [],
             templateId: s.templateId ?? null,
             templateIds: s.templateIds ?? [],

@@ -16,6 +16,7 @@ import { isCaptureShopLead } from './lib/shopCaptureProgress';
 import { interviewRecordingFingerprint } from './lib/interviewRecording';
 import { isOwnerApp, publishPolicyFor } from './lib/ownerApp';
 import { resetOwnerApproval } from './lib/ownerAuth';
+import { startStudioRound } from './lib/studioRound';
 import { ensureSubmissionOwnerLink } from './owners';
 
 function requireCaptureOwnerEmail(value: string | undefined): string {
@@ -1058,10 +1059,13 @@ export const submit = mutation({
 
         // 4. Trigger Tendso Studio (Hyperagent) render — replaces the Airtable AI step.
         // airtable.ts stays wired as the rollback (revert this one line to restore it).
-        await ctx.scheduler.runAfter(0, internal.hyperagent.triggerStudioRender, {
-            submissionId: args.id,
-            ...(isResubmission ? { resubmitted: true } : {}),
-        });
+        // A capture that gets an automatic first draft waits for its interview first.
+        if (!await startStudioRound(ctx, args.id, isResubmission)) {
+            await ctx.scheduler.runAfter(0, internal.hyperagent.triggerStudioRender, {
+                submissionId: args.id,
+                ...(isResubmission ? { resubmitted: true } : {}),
+            });
+        }
 
         // 5. Owner app v2: invite the owner ("Sign in with this email to see
         // your website"). Once per order; also tried again at payment.
