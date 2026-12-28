@@ -5958,19 +5958,6 @@
       "reason": "Existing ESLint finding in unchanged reviewed main 3ef820093235c477a38ef75a3cb0ebd7c16ea9b2. New/changed errors are not covered; remove this allowance when fixed."
     },
     {
-      "file": "lib/astro-builder.ts",
-      "rule": "@typescript-eslint/no-explicit-any",
-      "message": "Unexpected any. Specify a different type.",
-      "column": 38,
-      "endColumn": 41,
-      "sourceLineSha256": "13e2397b5a9b68f8bc629efeb49590e21293e4dcb0952a518138abf4e2cc23b9",
-      "fatal": false,
-      "reviewedLine": 860,
-      "count": 1,
-      "id": "aee981228e45db3f57300ba0f7c1c1cb63a8dae4e04e13511da8b43ff8a72a70",
-      "reason": "Existing ESLint finding in unchanged reviewed main 3ef820093235c477a38ef75a3cb0ebd7c16ea9b2. New/changed errors are not covered; remove this allowance when fixed."
-    },
-    {
       "file": "__tests__/editor/listRowWrites.test.ts",
       "rule": "@typescript-eslint/no-explicit-any",
       "message": "Unexpected any. Specify a different type.",

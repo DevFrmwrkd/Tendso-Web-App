@@ -1,5 +1,5 @@
 import { asServiceArray } from './services-shape'
-import { GROUNDING, delimitTranscript } from './services/groq.service'
+import { GROUNDING, delimitTranscript, hasWebAddress } from './services/groq.service'
 
 /**
  * The main content generation behind /api/generate-website: what the model is
@@ -88,9 +88,10 @@ export function parseMainContent(raw: string): MainSiteContent {
     const parsed: unknown = JSON.parse(raw.replace(/```json\n?/g, '').replace(/```\n?/g, '').trim())
     const reply = isRecord(parsed) ? parsed : {}
     const list = (value: unknown): unknown[] => (Array.isArray(value) ? value : [])
+    const tagline = text(reply.tagline)
 
     return {
-        tagline: text(reply.tagline),
+        tagline: hasWebAddress(tagline) ? '' : tagline,
         about: text(reply.about),
         services: list(reply.services).flatMap((row) => {
             const name = text(isRecord(row) ? row.name : row)
