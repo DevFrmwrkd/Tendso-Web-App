@@ -89,8 +89,8 @@ export const finish = internalMutation({
                 });
                 await upsertWebsiteContentRow(ctx, { websiteId, ...args.websiteContent });
                 // Lets a resent capture tell this build from one a person has changed.
-                if (sub.studioRound) await ctx.db.patch(sub._id, {
-                    studioRound: { ...sub.studioRound, draftHtmlId: args.htmlStorageId, draftReadyAt: Date.now() },
+                if (sub.studioRound) await ctx.db.patch(websiteId, {
+                    studioDraftHtmlId: args.htmlStorageId, studioDraftReadyAt: Date.now(),
                 });
                 return true;
             }

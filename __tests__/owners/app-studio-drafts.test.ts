@@ -13,6 +13,7 @@ const modules = {
     './aiPipeline/orchestrator.ts': () => import('../../convex/aiPipeline/orchestrator'),
     './analytics.ts': () => import('../../convex/analytics'),
     './buildProgress.ts': () => import('../../convex/buildProgress'),
+    './files.ts': () => import('../../convex/files'),
     './generatedWebsites.ts': () => import('../../convex/generatedWebsites'),
     './http.ts': () => import('../../convex/http'),
     './hyperagent.ts': () => import('../../convex/hyperagent'),
@@ -166,6 +167,21 @@ async function world() {
     });
     const previewEmails = async () => (await jobs('ownerEmails:send')).filter(job => (job.args[0] as { kind: string }).kind === 'preview_ready');
 
+    /** files.getUrl opens any storage ID, so no value the owner can read may be the held page's. */
+    const expectNoPageLink = async (submissionId: Id<'submissions'>) => {
+        const mine = await owner.query(api.submissions.getById, { id: submissionId });
+        expect(mine?._id).toBe(submissionId);
+        const shown = await owner.query(api.ownerApp.getSubmission, { submissionId });
+        const storageIds: string[] = [];
+        JSON.stringify([mine, shown], (_key, value) => { if (typeof value === 'string') storageIds.push(value); return value; });
+        const page = (await website(submissionId))?.htmlStorageId;
+        if (!page) return;
+        const link = await t.run(ctx => ctx.storage.getUrl(page));
+        expect(link).toEqual(expect.any(String));
+        expect(await owner.query(api.files.getMultipleUrls, { storageIds })).not.toContain(link);
+        expect(storageIds.filter(value => value.includes(page))).toEqual([]);
+    };
+
     const expectHidden = async (submissionId: Id<'submissions'>) => {
         expect(await previewEmails()).toEqual([]);
         expect((await row(submissionId)).previewReadyAt).toBeUndefined();
@@ -176,6 +192,7 @@ async function world() {
         expect(await owner.query(api.generatedWebsites.getBySubmissionId, { submissionId })).toBeNull();
         expect(await owner.query(api.websiteContent.getBySubmissionId, { submissionId })).toBeNull();
         await expect(owner.mutation(api.ownerApp.approvePreview, { submissionId })).rejects.toThrow('still being built');
+        await expectNoPageLink(submissionId);
         await t.mutation(internal.ownerInbox.captureSiteUpdates, { submissionId });
         expect((await t.run(ctx => ctx.db.query('ownerSiteEvents').collect())).filter(event => event.type === 'preview_ready')).toEqual([]);
     };
@@ -302,13 +319,14 @@ describe('waiting for a creator interview', { timeout: 30_000 }, () => {
         expect(w.studio).toMatchObject([{ transcript: 'Recovered.' }]);
     });
 
-    it('stops on a lasting failure, never writes without the interview, and restarts from Enhance Images', async () => {
+    it('stops on a lasting failure, never writes without the interview, and restarts from Enhance photos', async () => {
         const w = await world();
         w.services.unreadable.add('audio/interview.mp3');
         const id = await w.creatorSend();
         const enhance = () => w.admin.mutation(api.hyperagent.triggerStudioRenderPublic, { submissionId: id });
         await w.run(MINUTE);
-        await expect(enhance()).rejects.toThrow('still reading the interview');
+        // Production shows only a ConvexError's data.
+        await expect(enhance()).rejects.toMatchObject({ data: expect.stringContaining('still reading the interview') });
         await w.run(4 * MINUTE);
         expect(await w.row(id)).toMatchObject({ studioDraft: { status: 'failed', attempt: 0 }, studioRound: { problem: 'interview' } });
         expect(w.studio).toEqual([]);
@@ -322,7 +340,7 @@ describe('waiting for a creator interview', { timeout: 30_000 }, () => {
         expect((await w.row(id)).studioDraft?.status).toBe('failed');
 
         await w.t.mutation(internal.submissions.updateTranscription, { submissionId: id, transcription: 'Now readable.' });
-        expect(studioDraftProblem(await w.row(id) as SubmissionDoc, false)).toMatch(/Press Enhance Images/);
+        expect(studioDraftProblem(await w.row(id) as SubmissionDoc, false)).toMatch(/Press Enhance photos/);
         await enhance();
         await w.run();
         expect((await w.row(id)).studioRound?.problem).toBeUndefined();

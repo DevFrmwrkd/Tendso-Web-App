@@ -15,7 +15,7 @@
  *   TENDSO_CALLBACK_SECRET    shared secret; must match the skill credential
  *   R2_PUBLIC_URL             (already set) used to resolve photo paths
  */
-import { v } from 'convex/values';
+import { ConvexError, v } from 'convex/values';
 import { internalAction, internalMutation, internalQuery, mutation, type ActionCtx } from './_generated/server';
 import { internal } from './_generated/api';
 import type { Id } from './_generated/dataModel';
@@ -76,7 +76,8 @@ export const triggerStudioRenderPublic = mutation({
             // Never write a site without the interview: when none is coming, this only prepares the photos.
             const interview = await hasBuiltSite(ctx, website) ? null : interviewState(submission, Date.now());
             if (interview === 'waiting') {
-                throw new Error('We are still reading the interview. If Studio has not started in 20 minutes, try again.');
+                // ConvexError, because production hides the text of a plain Error.
+                throw new ConvexError('We are still reading the interview. If Studio has not started in 20 minutes, try again.');
             }
             if (interview === 'ready') {
                 await sendRound(ctx, submission, { status: 'waiting', attempt: draft.attempt }, { ...round, baseAttempt: draft.attempt });

@@ -19,6 +19,7 @@ import SandboxEditorV3 from "@/components/editor/SandboxEditorV3";
 import type { EditorJson, EditorTools } from "@/components/editor/editorProps";
 import { useMinWidth } from "@/components/editor/useMinWidth";
 import { Button, ButtonLink, Dot, Drawer, EmptyState, Icon, Loading, Skeleton, SkeletonText, type MenuItem } from "@/components/r1";
+import { errorText } from "../../payouts/_lib/model";
 import { DeleteDialog, GiveFreeDialog, MarkPaidDialog, RejectDialog } from "./_components/ActionDialogs";
 import { DetailsContent, type FoldKey } from "./_components/DetailsPanel";
 import { PregenOverview } from "./_components/PregenOverview";
@@ -525,7 +526,7 @@ function SubmissionReview() {
             }
             toast.success("Photo enhancement queued");
         } catch (error: unknown) {
-            toast.error(error instanceof Error && error.message ? error.message : "Failed to trigger image enhancement");
+            toast.error(errorText(error, "Failed to trigger image enhancement"));
         } finally {
             setEnhancing(false);
         }

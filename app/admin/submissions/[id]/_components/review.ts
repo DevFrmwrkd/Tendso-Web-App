@@ -40,13 +40,13 @@ export function checklistFor(s: SubmissionDoc): { label: string; done: boolean }
 export function studioDraftProblem(s: Pick<SubmissionDoc, "studioDraft" | "airtableSyncStatus" | "status"> & Partial<Pick<SubmissionDoc, "studioRound" | "transcript" | "contentSource">>, hasWebsite: boolean): string | null {
     if (hasWebsite || s.status === "rejected") return null;
     if (s.studioDraft?.status === "failed" && s.studioRound?.problem === "interview") {
-        if (s.transcript?.trim()) return "The interview arrived after we stopped waiting for it. Press Enhance Images to start the first draft.";
+        if (s.transcript?.trim()) return "The interview arrived after we stopped waiting for it. Press Enhance photos to start the first draft.";
         return isOwnerApp(s)
             ? "We couldn’t read the owner’s recorded answers, so no first draft was started. Listen to them and generate the site manually."
-            : "We couldn’t read the interview, so no first draft was started. Generate the transcript again, then press Enhance Images.";
+            : "We couldn’t read the interview, so no first draft was started. Generate the transcript again, then press Enhance photos.";
     }
     if (s.studioDraft?.status === "failed" && s.studioRound?.problem === "studio_timeout") {
-        return "Studio didn’t send anything back, so no first draft was built. Press Enhance Images to try again, or generate the site manually.";
+        return "Studio didn’t send anything back, so no first draft was built. Press Enhance photos to try again, or generate the site manually.";
     }
     if (s.studioDraft?.status === "failed") return "The automatic first draft failed. Generate the site manually.";
     // Skipped usually means a person's site replaced the draft. With no site, a rejection or an edit stopped it.

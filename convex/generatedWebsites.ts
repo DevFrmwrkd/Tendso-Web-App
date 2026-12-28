@@ -115,9 +115,6 @@ export const upsert = mutation({
     handler: async (ctx, args) => {
         await requireAdmin(ctx);
         if (args.status === 'published') await requirePublishReady(ctx, args.submissionId);
-        // A person's save can keep the automatic draft's HTML, so the ID alone cannot show it was edited.
-        const round = (await ctx.db.get(args.submissionId))?.studioRound;
-        if (round?.draftHtmlId) await ctx.db.patch(args.submissionId, { studioRound: { ...round, draftHtmlId: undefined } });
         return await upsertGeneratedWebsiteRow(ctx, args);
     },
 });
@@ -176,6 +173,9 @@ export async function upsertGeneratedWebsiteRow(
             htmlContent: args.htmlContent,
             cssContent: args.cssContent,
             htmlStorageId: args.htmlStorageId,
+            // A person's save can keep the automatic draft's HTML, so the ID alone cannot show it was edited.
+            studioDraftHtmlId: undefined,
+            studioDraftReadyAt: undefined,
             status: args.status || existing.status,
         });
         // GC the superseded HTML blob AFTER the new reference is committed

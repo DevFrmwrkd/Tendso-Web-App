@@ -339,8 +339,6 @@ export default defineSchema({
             sentAt: v.optional(v.number()), // the Studio job was scheduled
             answersDoneAt: v.optional(v.number()), // the owner's recorded answers were all tried
             problem: v.optional(v.union(v.literal('interview'), v.literal('studio_timeout'))),
-            draftHtmlId: v.optional(v.id('_storage')), // the automatic build; cleared when a person saves
-            draftReadyAt: v.optional(v.number()),
         })),
         // Snapshotted on new field-agent captures; absence keeps legacy publication behavior.
         publishPolicy: v.optional(v.union(v.literal('publish_first'), v.literal('pay_then_publish'))),
@@ -497,6 +495,11 @@ export default defineSchema({
         htmlContent: v.optional(v.string()),
         cssContent: v.optional(v.string()),
         htmlStorageId: v.optional(v.id('_storage')),
+        // The automatic app draft (convex/lib/studioRound.ts); cleared by any later save.
+        // Kept here, not on the submission: the owner can read that row while the draft
+        // is held, and files.getUrl turns any storage ID into a link.
+        studioDraftHtmlId: v.optional(v.id('_storage')),
+        studioDraftReadyAt: v.optional(v.number()),
         // Publishing/deployment
         status: v.optional(v.union(v.literal('draft'), v.literal('published'))),
         publishedUrl: v.optional(v.string()),

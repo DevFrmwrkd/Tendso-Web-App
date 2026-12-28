@@ -501,9 +501,11 @@ owner emails limits it to those orders. It is ignored while
   stops with `studioRound.problem: 'interview'`. For an owner-app order, ops can
   run `studioDraft:retryInterview`.
 - **No answer from Studio** after 3 hours stops it with `'studio_timeout'`.
-- **Enhance Images** restarts a stopped draft when the interview has text.
+- **Enhance photos** (admin menu) restarts a stopped draft when the interview has text.
 - **A resent capture** replaces an automatic draft nobody changed. A site someone
-  edited or built is kept and held for the admin.
+  edited or built is kept and held for the admin. The mark that tells them apart is
+  on `generatedWebsites` (`studioDraftHtmlId`). Never put a held page's storage ID
+  on `submissions`: the owner can read that row, and `files.getUrl` opens any ID.
 - **Steps.** `reading_interview` runs first, then `writing_pages` and
   `polishing_photos`, then `building_site` until an admin sends the preview. A
   failed draft also shows `building_site` running, because a person takes over.

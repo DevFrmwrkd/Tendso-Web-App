@@ -115,7 +115,7 @@ const websiteOf = (ctx: MutationCtx, submissionId: Id<'submissions'>) => ctx.db.
 async function clearUntouchedDraft(ctx: MutationCtx, sub: Submission, website: Website | null): Promise<boolean> {
     if (!website) return false;
     if (await hasBuiltSite(ctx, website)) {
-        const { draftHtmlId, draftReadyAt } = sub.studioRound!;
+        const { studioDraftHtmlId: draftHtmlId, studioDraftReadyAt: draftReadyAt } = website;
         const contents = await ctx.db.query('websiteContent').withIndex('by_websiteId', q => q.eq('websiteId', website._id)).collect();
         const untouched = !!draftHtmlId && website.htmlStorageId === draftHtmlId
             && contents.every(content => (content.updatedAt ?? 0) <= (draftReadyAt ?? 0));
