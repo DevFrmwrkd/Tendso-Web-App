@@ -1,5 +1,15 @@
 import { v } from 'convex/values';
-import { query, mutation } from './_generated/server';
+import type { Id } from './_generated/dataModel';
+import { query, mutation, type MutationCtx } from './_generated/server';
+import { requireAccountOwner } from './lib/auth';
+
+/** Saved payout accounts are private: only the account they belong to, or an admin. */
+async function requireOwnMethod(ctx: MutationCtx, id: Id<'payoutMethods'>) {
+    const method = await ctx.db.get(id);
+    if (!method) throw new Error('Payout method not found');
+    await requireAccountOwner(ctx, method.creatorId);
+    return method;
+}
 
 // ==================== MUTATIONS ====================
 
@@ -15,6 +25,7 @@ export const save = mutation({
         isDefault: v.optional(v.boolean()),
     },
     handler: async (ctx, args) => {
+        await requireAccountOwner(ctx, args.creatorId);
         // Check if this is the first method (auto-default)
         const existing = await ctx.db
             .query('payoutMethods')
@@ -52,6 +63,7 @@ export const update = mutation({
         accountNumber: v.optional(v.string()),
     },
     handler: async (ctx, args) => {
+        await requireOwnMethod(ctx, args.id);
         const updates: any = {};
         if (args.accountName !== undefined) updates.accountName = args.accountName;
         if (args.accountNumber !== undefined) updates.accountNumber = args.accountNumber;
@@ -65,8 +77,7 @@ export const update = mutation({
 export const setDefault = mutation({
     args: { id: v.id('payoutMethods') },
     handler: async (ctx, args) => {
-        const method = await ctx.db.get(args.id);
-        if (!method) throw new Error('Payout method not found');
+        const method = await requireOwnMethod(ctx, args.id);
 
         // Unset previous default
         const allMethods = await ctx.db
@@ -90,8 +101,7 @@ export const setDefault = mutation({
 export const remove = mutation({
     args: { id: v.id('payoutMethods') },
     handler: async (ctx, args) => {
-        const method = await ctx.db.get(args.id);
-        if (!method) throw new Error('Payout method not found');
+        const method = await requireOwnMethod(ctx, args.id);
 
         await ctx.db.delete(args.id);
 
@@ -116,6 +126,7 @@ export const remove = mutation({
 export const getByCreator = query({
     args: { creatorId: v.id('creators') },
     handler: async (ctx, args) => {
+        await requireAccountOwner(ctx, args.creatorId);
         return await ctx.db
             .query('payoutMethods')
             .withIndex('by_creator', (q) => q.eq('creatorId', args.creatorId))
@@ -129,6 +140,7 @@ export const getByCreator = query({
 export const getDefault = query({
     args: { creatorId: v.id('creators') },
     handler: async (ctx, args) => {
+        await requireAccountOwner(ctx, args.creatorId);
         const methods = await ctx.db
             .query('payoutMethods')
             .withIndex('by_creator', (q) => q.eq('creatorId', args.creatorId))

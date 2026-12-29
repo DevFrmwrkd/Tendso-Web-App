@@ -2,6 +2,7 @@ import { v } from 'convex/values';
 import { query, action } from './_generated/server';
 import { S3Client, PutObjectCommand, DeleteObjectCommand, GetObjectCommand } from '@aws-sdk/client-s3';
 import { getSignedUrl } from '@aws-sdk/s3-request-presigner';
+import { requireAdmin } from './lib/auth';
 
 /**
  * Get the R2 client instance
@@ -197,7 +198,7 @@ export const generateR2UploadUrl = action({
 });
 
 /**
- * Delete a file from R2.
+ * Delete a file from R2. Admin only: the site settings page is the one caller.
  *
  * Accepts either `{ key }` (web) or `{ fileKey }` (mobile).
  * Mobile-referenced — do not remove the fileKey alias.
@@ -207,7 +208,8 @@ export const deleteFile = action({
         key: v.optional(v.string()),
         fileKey: v.optional(v.string()),
     },
-    handler: async (_ctx, args) => {
+    handler: async (ctx, args) => {
+        await requireAdmin(ctx);
         const k = args.key ?? args.fileKey;
         if (!k) throw new Error('key or fileKey is required');
         const client = getR2Client();
