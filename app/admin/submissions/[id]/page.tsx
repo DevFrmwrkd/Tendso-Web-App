@@ -11,6 +11,7 @@ import type { Id } from "@/convex/_generated/dataModel";
 import { isComped, normalizeCampaign } from "@/lib/pricing";
 import { isHouseCreator } from "@/lib/houseCreator";
 import { publishPolicyFor } from '@/convex/lib/ownerApp';
+import { freeSitePayout } from '@/convex/lib/paymentPricing';
 import { giveawayReview } from "@/lib/giveawayReview";
 import { buildMediaFileList, downloadMediaZip } from "@/lib/mediaZip";
 import { orderedEnhancedEntries } from "@/convex/lib/enhancedImages";
@@ -1444,7 +1445,7 @@ function SubmissionReview() {
                 onConfirm={() => void handleGiveFree()}
                 busy={markingComped}
                 businessName={s.businessName}
-                creatorPayout={s.creatorPayout ?? 0}
+                creatorPayout={freeSitePayout(s)}
                 selfServe={selfServe}
                 published={published}
                 reason={giveFreeReason}

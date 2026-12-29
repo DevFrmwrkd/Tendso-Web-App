@@ -17,6 +17,7 @@ import { interviewRecordingFingerprint } from './lib/interviewRecording';
 import { isOwnerApp, publishPolicyFor } from './lib/ownerApp';
 import { resetOwnerApproval } from './lib/ownerAuth';
 import { startStudioRound } from './lib/studioRound';
+import { splitOrder } from './lib/paymentPricing';
 import { ensureSubmissionOwnerLink } from './owners';
 
 function requireCaptureOwnerEmail(value: string | undefined): string {
@@ -474,6 +475,7 @@ export const create = mutation({
         if (prospectLead?.source === 'community' && args.status && args.status !== 'draft') {
             throw new Error('Start a community shop capture as a draft, then submit the completed interview');
         }
+        const amount = args.amount ?? STANDARD_PRICE;
         const submissionId = await ctx.db.insert('submissions', {
             creatorId: args.creatorId,
             businessName: args.businessName,
@@ -494,8 +496,10 @@ export const create = mutation({
             transcript: args.transcript,
             status: args.status ?? 'draft',
             publishPolicy: 'pay_then_publish',
-            amount: args.amount ?? STANDARD_PRICE,
-            creatorPayout: args.creatorPayout ?? commissionFor(BASE_PRICE),
+            amount,
+            // Installed apps send their own figure. Only an admin's counts.
+            creatorPayout: me.role === 'admin' && args.creatorPayout !== undefined
+                ? args.creatorPayout : splitOrder({ amount }).creatorPayout,
             prospectLeadId,
         });
 
@@ -614,6 +618,17 @@ export const update = mutation({
             delete filteredUpdates.amount;
             delete filteredUpdates.creatorPayout;
             delete filteredUpdates.platformFee;
+        }
+        if (editor.role !== 'admin') {
+            // Commission and fee follow the price. Installed apps may still send their own figures, so ignore those.
+            const hasFee = 'platformFee' in filteredUpdates || submission.platformFee !== undefined;
+            delete filteredUpdates.creatorPayout;
+            delete filteredUpdates.platformFee;
+            if (typeof filteredUpdates.amount === 'number') {
+                const split = splitOrder({ ...submission, amount: filteredUpdates.amount });
+                filteredUpdates.creatorPayout = split.creatorPayout;
+                if (hasFee) filteredUpdates.platformFee = split.platformFee;
+            }
         }
         if (submission.giveawayApplication) {
             // An applicant's zero-price offer survives shared mobile/admin edits.

@@ -1,8 +1,22 @@
 import type { Doc } from '../_generated/dataModel';
-import { BASE_PRICE, PRICE_CEILING, commissionFor, domainAddOnFor } from '../../lib/pricing';
+import { BASE_PRICE, PRICE_CEILING, clampSellPrice, commissionFor, domainAddOnFor } from '../../lib/pricing';
 
 type StoredPricing = Pick<Doc<'submissions'>,
     'amount' | 'creatorPayout' | 'submissionType' | 'domainCostPHP' | 'domainChargedPHP'>;
+
+/** How an order's price splits: half the website price to the creator, without the domain and inside the price band. The rest is the fee. */
+export function splitOrder(order: Omit<StoredPricing, 'creatorPayout'>) {
+    const domainCharge = domainAddOnFor(order.submissionType ?? 'standard', order.domainCostPHP, order.domainChargedPHP);
+    const websitePrice = clampSellPrice((order.amount ?? BASE_PRICE) - domainCharge);
+    const creatorPayout = commissionFor(websitePrice);
+    return { creatorPayout, platformFee: websitePrice - creatorPayout };
+}
+
+/** What giving a website away credits: the stored commission, never more than its price allows. */
+export function freeSitePayout(submission: StoredPricing & Pick<Doc<'submissions'>, 'giveawayApplication'>): number {
+    const stored = submission.creatorPayout ?? 0;
+    return !submission.giveawayApplication && stored > 0 ? Math.min(stored, splitOrder(submission).creatorPayout) : 0;
+}
 
 /** Validate stored ordinary-sale money without changing the invoice or legacy commission. */
 export function validatePaymentPricing(submission: StoredPricing) {

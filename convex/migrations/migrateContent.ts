@@ -1,5 +1,6 @@
 import { v } from 'convex/values';
 import { mutation, query } from '../_generated/server';
+import { requireAdmin } from '../lib/auth';
 
 /**
  * Get migration status
@@ -7,6 +8,7 @@ import { mutation, query } from '../_generated/server';
 export const getMigrationStatus = query({
     args: {},
     handler: async (ctx) => {
+        await requireAdmin(ctx);
         const generatedWebsites = await ctx.db.query('generatedWebsites').collect();
         const websiteContent = await ctx.db.query('websiteContent').collect();
 
@@ -30,6 +32,7 @@ export const getMigrationStatus = query({
 export const migrateWebsiteContent = mutation({
     args: {},
     handler: async (ctx) => {
+        await requireAdmin(ctx);
         const generatedWebsites = await ctx.db.query('generatedWebsites').collect();
         let migratedCount = 0;
         let skippedCount = 0;
@@ -224,6 +227,7 @@ export const migrateWebsiteContent = mutation({
 export const verifyMigration = query({
     args: {},
     handler: async (ctx) => {
+        await requireAdmin(ctx);
         const issues: string[] = [];
 
         const generatedWebsites = await ctx.db.query('generatedWebsites').collect();

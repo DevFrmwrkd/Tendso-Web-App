@@ -573,14 +573,13 @@ export const downloadAndStoreEnhancedImage = internalAction({
 export const triggerAirtablePush = mutation({
     args: { submissionId: v.id('submissions') },
     handler: async (ctx, args) => {
+        await requireAdmin(ctx);
         const submission = await ctx.db.get(args.submissionId);
         if (!submission) throw new Error('Submission not found');
 
-        // Preserve ordinary installed-client contracts, while protecting the
-        // campaign's pending-review marker and eligibility-before-spend rule.
-        if (submission.giveawayApplication) {
-            await requireAdmin(ctx);
-            if (!giveawayCanRender(submission)) throw new Error('Approve the giveaway poster before enhancing its photos.');
+        // Protect the campaign's pending-review marker and eligibility-before-spend rule.
+        if (submission.giveawayApplication && !giveawayCanRender(submission)) {
+            throw new Error('Approve the giveaway poster before enhancing its photos.');
         }
 
         // Reset sync status but keep airtableRecordId if it exists
