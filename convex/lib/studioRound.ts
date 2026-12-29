@@ -138,8 +138,8 @@ export async function startStudioRound(ctx: MutationCtx, submissionId: Id<'submi
     const sub = await ctx.db.get(submissionId);
     if (!sub) return false;
     const website = await websiteOf(ctx, submissionId);
-    const published = !!(website?.status === 'published' || website?.publishedUrl || website?.publishedAt
-        || sub.websiteUrl || sub.websiteCode || sub.unpublishedAt);
+    // The site row is the proof. `sub.websiteUrl` and `sub.websiteCode` are not: creators could once set them.
+    const published = !!(website?.status === 'published' || website?.publishedUrl || website?.publishedAt || sub.unpublishedAt);
     const pipelineOn = aiPipelineEnabled(process.env);
     const previous = sub.studioRound;
     let kept = false;

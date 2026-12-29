@@ -24,7 +24,8 @@ const SEND_CLAIM_MS = 60_000;
 async function firstDraftWebsite(ctx: MutationCtx, sub: Doc<'submissions'>) {
     if ((sub.contentSource !== 'owner_intake' && !sub.studioRound) || publishPolicyFor(sub) !== 'pay_then_publish'
         || sub.status === 'draft' || sub.status === 'rejected' || sub.previewReadyAt
-        || sub.websiteUrl || sub.websiteCode) return null;
+        // An app capture can carry an address its creator once typed. The site row below shows what was published.
+        || (!sub.studioRound && (sub.websiteUrl || sub.websiteCode))) return null;
 
     const website = await ctx.db.query('generatedWebsites')
         .withIndex('by_submissionId', q => q.eq('submissionId', sub._id)).first();

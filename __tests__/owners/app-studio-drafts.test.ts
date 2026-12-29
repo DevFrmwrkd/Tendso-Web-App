@@ -545,6 +545,10 @@ describe('resending a rejected capture', { timeout: 30_000 }, () => {
             await w.admin.mutation(api.websiteContent.update, { websiteId: (await w.website(id))!._id, tagline: 'Edited' });
         }],
         ['a site built by hand', (w, id) => w.manualBuild(id)],
+        ['a site built by hand, with a website address the creator once saved', async (w, id) => {
+            await w.patch(id, { websiteUrl: 'https://typed-by-creator.example.test' });
+            await w.manualBuild(id);
+        }],
     ])('keeps and holds %s', async (_case, edit) => {
         const w = await world();
         const id = await readyCapture(w);
@@ -576,6 +580,7 @@ describe('resending a rejected capture', { timeout: 30_000 }, () => {
         await w.resend(id);
         expect(await w.website(id)).toEqual(site);
         expect(await w.row(id)).toMatchObject({ studioDraft: { status: 'ready', attempt: 1 }, studioRound: { number: 2 } });
+        expect(await w.row(id)).not.toHaveProperty('previewHeldAt');
         expect(w.studio).toHaveLength(2);
         expect(w.buildCount()).toBe(1);
     });
@@ -620,7 +625,7 @@ describe('orders that keep their old path', { timeout: 30_000 }, () => {
         ['publish_first', { publishPolicy: 'publish_first' }],
         ['comped', { pricingMode: 'comped' }],
         ['giveaway', { giveawayApplication: true, pricingMode: 'comped' }],
-        ['once-published', { websiteUrl: 'https://old.example.test' }],
+        ['once-published', { unpublishedAt: NOW - 1 }],
     ])('leaves a %s order alone', async (_case, fields) => {
         const w = await world();
         const id = await w.creatorDraft();
@@ -706,22 +711,16 @@ describe('a creator capture whose site an admin builds', { timeout: 30_000 }, ()
             expect((await w.row(id)).studioDraft).toEqual({ status: 'failed', attempt: 1 });
             return id;
         }],
-        ['with a website address saved before it was sent', async w => {
+        ...(['pay_then_publish', undefined] as const).map((publishPolicy): typeof cases[number] => [`before a draft saved with policy ${publishPolicy} was first sent`, async w => {
             const id = await w.creatorDraft();
-            await w.patch(id, { websiteUrl: 'https://typed-by-creator.example.test' });
-            await w.agent.mutation(api.submissions.submit, { id });
-            expect((await w.row(id)).studioRound).toBeUndefined();
-            return id;
-        }],
-        ['before an older draft was first sent', async w => {
-            const id = await w.creatorDraft();
-            await w.patch(id, { publishPolicy: undefined });
             await w.manualBuild(id);
-            expect(await w.row(id)).not.toHaveProperty('previewHeldAt');
+            // What the older code left behind: a built site and no hold.
+            await w.patch(id, { publishPolicy, previewHeldAt: undefined });
             await w.agent.mutation(api.submissions.submit, { id });
             await w.expectHidden(id);
+            expect((await creatorReads(w, id))[0]).toBeNull();
             return id;
-        }],
+        }]),
     ];
 
     it.each(cases)('stays hidden %s until the admin sends it', async (_case, prepare) => {
@@ -775,9 +774,11 @@ describe('a creator capture whose site an admin builds', { timeout: 30_000 }, ()
         expect(await w.website(id)).toMatchObject({ heroHeadline: copy.heroHeadline, enhancedImages: { enhanced_hero: expect.anything() } });
         expect(await creatorReads(w, id)).toEqual([null, null, null]);
         await w.expectHidden(id);
+        // There is no site to check yet, so the admin is not told there is one.
+        expect(studioDraftSendNotice(await w.row(id) as SubmissionDoc, false)).toBeNull();
     });
 
-    it('hides a rebuilt site again after the capture is rejected and resent', async () => {
+    it('hides the site again after the capture is rejected and resent, before and after a rebuild', async () => {
         vi.stubEnv('APP_STUDIO_DRAFTS', '');
         const w = await world();
         const id = await w.creatorSend();
@@ -785,10 +786,48 @@ describe('a creator capture whose site an admin builds', { timeout: 30_000 }, ()
         await w.expectSends(id);
         await w.reject(id);
         await w.resend(id);
+        await w.expectHidden(id);
+        expect((await creatorReads(w, id))[0]).toBeNull();
         await w.manualBuild(id);
         await w.expectHidden(id);
         expect((await creatorReads(w, id))[0]).toBeNull();
         await w.run(2 * MINUTE);
+        await w.expectSends(id);
+    });
+
+    it.each<[string, Partial<Doc<'submissions'>>, Partial<Doc<'generatedWebsites'>>]>([
+        ['with a public history', {}, { publishedUrl: 'https://corner.example.test' }],
+        ['of a publish-first order', { publishPolicy: 'publish_first' }, {}],
+        ['of a free order', { pricingMode: 'comped' }, {}],
+    ])('does not hold a site %s when its draft is sent', async (_case, fields, site) => {
+        const w = await world();
+        const id = await w.creatorDraft();
+        await w.manualBuild(id);
+        await w.patch(id, { previewHeldAt: undefined, ...fields });
+        await w.t.run(async ctx => ctx.db.patch((await ctx.db.query('generatedWebsites').first())!._id, site));
+        await w.agent.mutation(api.submissions.submit, { id });
+        expect(await w.row(id)).not.toHaveProperty('previewHeldAt');
+    });
+
+    it('does not take a website address the creator once saved for a published site', async () => {
+        const w = await world();
+        const id = await w.creatorDraft();
+        await w.patch(id, { websiteUrl: 'https://typed-by-creator.example.test', websiteCode: '<html>Typed</html>' });
+        await w.agent.mutation(api.submissions.submit, { id });
+        await w.run(15 * SECOND);
+        await w.answer();
+        const first = (await w.website(id))!.htmlStorageId;
+        await w.expectHidden(id);
+        await w.reject(id);
+        await w.resend(id);
+        // The rejected capture's draft is gone, and the new one gets its own.
+        expect(await w.website(id)).not.toHaveProperty('htmlStorageId');
+        expect(await w.row(id)).toMatchObject({ studioRound: { number: 2 }, studioDraft: { status: 'waiting' } });
+        expect(await creatorReads(w, id)).toEqual([null, null, null]);
+        await w.answer();
+        expect((await w.website(id))!.htmlStorageId).not.toBe(first);
+        await w.expectHidden(id);
+        expect(await creatorReads(w, id)).toEqual([null, null, null]);
         await w.expectSends(id);
     });
 

@@ -515,9 +515,11 @@ owner emails limits it to those orders. It is ignored while
   get `null` for the site, its copy and its photos until an admin sends the preview
   or the site is published. The creator can still read their own capture. For a
   creator's paid capture this holds even when `APP_STUDIO_DRAFTS` is off.
-- **A creator cannot set `websiteUrl` or `websiteCode`.** They mark a published
-  site, so a creator's value would skip the automatic draft. `submissions.update`
-  ignores them unless an admin sends them.
+- **Sending or resending a capture holds any unpublished site it already has,**
+  including one built for the capture that was rejected.
+- **A creator cannot set `websiteUrl` or `websiteCode`.** `submissions.update`
+  ignores them unless an admin sends them. A value saved earlier does not count as
+  a published site; only the `generatedWebsites` row does.
 - **Steps.** `reading_interview` runs first, then `writing_pages` and
   `polishing_photos`, then `building_site` until an admin sends the preview. A
   failed draft also shows `building_site` running, because a person takes over.
