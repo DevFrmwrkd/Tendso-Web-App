@@ -46,7 +46,7 @@ import { buildRoleColorCss, roleForField, COLOR_ROLES, roleColorKey, sectionForF
 import { useEditorDraft } from "./useEditorDraft";
 import { applyImageSlot, isImageField, uploadImage } from "./editorImageSlots";
 import ContentFieldsAuto from "./ContentFieldsAuto";
-import { isSchemaEditablePath, isSchemaListRowPath } from "./genericContentSchema";
+import { setupInlineEditing } from "./inlineEditing";
 import { rowWriteFromSchema } from "./listRowWrites";
 import { deriveContentDefaults, getDerivedAt } from "@/lib/derive-content-defaults";
 import ImagePickerModal from "./ImagePickerModal";
@@ -486,76 +486,10 @@ export default function SandboxEditorV3(props: SandboxEditorProps) {
         try { iframeRef.current?.contentWindow?.postMessage({ type: "ed:update", field: path, value }, "*"); } catch { /* ignore */ }
     }, []);
 
-    // ── Safe in-iframe contenteditable (v2:201-252, unchanged SKIP set) ───
-    const setupInlineEditing = useCallback(() => {
+    // ── Safe in-iframe contenteditable ────────────────────────────────────
+    const wireInlineEditing = useCallback(() => {
         const doc = iframeRef.current?.contentDocument;
-        if (!doc) return;
-        // Allow-list, not deny-list. A node is inline-editable only if the
-        // sidebar schema declares that exact path, so a template that ships a new
-        // data-field cannot silently acquire a destructive editor (see
-        // isSchemaEditablePath). The three structural exclusions stay on top:
-        // hero.headline is a whole <h1> assembled from lines, and nav.* is
-        // layout-backed, so editing either as raw text corrupts the structure.
-        const SKIP = (f: string) =>
-            !isSchemaEditablePath(f) ||
-            f === "hero.headline" ||
-            /^(nav\.brand|nav\.status|nav\.links|navbar_links)(\.|$)/.test(f) ||
-            // Array rows stay OUT, even though the schema owns them. An earlier
-            // adversarial pass on the inline editor found that committing one
-            // row inline dropped its siblings, which is why they were excluded
-            // in the first place. The allow-list above must only ever NARROW
-            // what is editable — never re-open something that was closed for a
-            // data-loss reason. Rows are edited in the sidebar, which writes the
-            // whole array at once.
-            //
-            // ASK THE SCHEMA WHAT A ROW IS. This was
-            // `/\.(items|steps|paragraphs)\.\d+/`, which keys on list NAMES and
-            // so covered only 10 of the 20 lists the schema declares —
-            // hero.headlineLines.0, trust.cells.0.num, about.specs.0.label,
-            // area.places.0, area.rows.0.place, location.rules.0.label,
-            // footer.visit.lines.0, footer.explore.links.0.text,
-            // footer.hours.0.day, footer.social.0.platform and footer.notes.0
-            // were all still inline-editable, each one a single-leaf commit into
-            // a list the draft may not hold yet (the sparse-array/null bug).
-            // footer.hours.<i>.day is the same path family that already cost
-            // data at location.hours. isSchemaListRowPath reads the shape off
-            // the ListSpecs, so a list declared tomorrow is excluded for free.
-            isSchemaListRowPath(f);
-        const readVal = (node: Element) =>
-            ((node as HTMLElement).innerText ?? node.textContent ?? "")
-                .replace(/[ \t]+/g, " ").replace(/\n{3,}/g, "\n\n").trim();
-        const wire = (target: HTMLElement, ownerField: string) => {
-            const orig = readVal(target);
-            target.setAttribute("contenteditable", "true");
-            target.setAttribute("spellcheck", "false");
-            target.addEventListener("keydown", (ev: KeyboardEvent) => {
-                if (ev.key === "Enter" && !ev.shiftKey) { ev.preventDefault(); target.blur(); }
-            });
-            target.addEventListener("blur", () => {
-                const val = readVal(target);
-                if (val === orig) return;
-                m.setDeepDraft(ownerField, val);
-            });
-        };
-        doc.querySelectorAll<HTMLElement>("[data-field]").forEach((el) => {
-            const field = el.getAttribute("data-field") || "";
-            const wiredEl = el as HTMLElement & { __v3wired?: boolean };
-            if (!field || wiredEl.__v3wired) return;
-            if (el.hasAttribute("data-href-field") || el.hasAttribute("data-image-field")) return;
-            if (el.tagName.toLowerCase() === "a" && /^(tel:|mailto:)/i.test(el.getAttribute("href") || "")) return;
-            if (SKIP(field)) return;
-            const childEls = Array.from(el.children);
-            const looseText = Array.from(el.childNodes).filter((n) => n.nodeType === 3 && !!n.nodeValue && !!n.nodeValue.trim());
-            wiredEl.__v3wired = true;
-            if (childEls.length === 0) {
-                wire(el, field);
-            } else if (looseText.length === 1 && childEls.every((c) => !(c.textContent || "").trim())) {
-                const s = doc.createElement("span");
-                el.replaceChild(s, looseText[0]);
-                s.appendChild(looseText[0]);
-                wire(s, field);
-            }
-        });
+        if (doc) setupInlineEditing(doc, m.setDeepDraft);
     }, [m]);
 
     // ── Focus a sidebar input by data-field path (v1:566-630) ─────────────
@@ -644,12 +578,12 @@ export default function SandboxEditorV3(props: SandboxEditorProps) {
     }, [m]);
 
     const handleIframeLoad = useCallback(() => {
-        setupInlineEditing();
+        wireInlineEditing();
         applyTheme();
         applyRoleColors();
         applyBlockVisibility();
         if (colorMode) { try { iframeRef.current?.contentWindow?.postMessage({ type: "ed:set-mode", mode: "color" }, "*"); } catch { /* ignore */ } }
-    }, [setupInlineEditing, applyTheme, applyRoleColors, applyBlockVisibility, colorMode]);
+    }, [wireInlineEditing, applyTheme, applyRoleColors, applyBlockVisibility, colorMode]);
 
     // ── ed:* click routing (from v1, adapted to the 3-panel rail) ─────────
     useEffect(() => {

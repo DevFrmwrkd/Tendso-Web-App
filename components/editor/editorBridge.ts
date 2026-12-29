@@ -16,6 +16,9 @@
  *     `data-field`, or from the one inside it when the words share the link
  *     with an arrow or icon.
  *
+ *   A link with no hook at all, such as a menu word, sends nothing: the frame
+ *   scrolls to the section it names, and never leaves the page.
+ *
  *   iframe → parent : { type: "ed:image-click", field }
  *     Sent when an `[data-image-field]` is clicked. Parent opens the
  *     image picker modal which lists originals + AI-enhanced.
@@ -83,6 +86,29 @@ export const EDITOR_BRIDGE_SCRIPT = `
         return (link.getAttribute('data-field') ? null : link.querySelector('[data-field]')) || link;
     }
 
+    // A link with no hook, such as a menu word. This frame resolves "#services"
+    // against the editor's own address, so following it would load the editor in
+    // here. Go to the section instead, once the page's own handlers have closed
+    // their menus. Only this window scrolls: scrollIntoView would also move the
+    // editor around the frame.
+    function stayInFrame(e, link) {
+        if (!link) return;
+        e.preventDefault();
+        var href = link.getAttribute('href') || '';
+        if (href.charAt(0) !== '#') return;
+        setTimeout(function () {
+            var section = document.getElementById(href.slice(1));
+            if (!section && href !== '#' && href !== '#top') return;
+            var top = 0;
+            if (section) {
+                top = section.getBoundingClientRect().top + window.pageYOffset
+                    - (parseFloat(window.getComputedStyle(section).scrollMarginTop) || 0)
+                    - (parseFloat(window.getComputedStyle(document.documentElement).scrollPaddingTop) || 0);
+            }
+            window.scrollTo({ top: top });
+        }, 0);
+    }
+
     // ── Click handler — disambiguate link / image / text ─────────────────
     var edColorMode = false;
     document.addEventListener('click', function (e) {
@@ -112,6 +138,8 @@ export const EDITOR_BRIDGE_SCRIPT = `
                         curFg: _cs ? rgbToHex(_cs.color) : '',
                     }, '*');
                 } catch (err) {}
+            } else {
+                stayInFrame(e, target.closest('a[href]'));
             }
             return;
         }
@@ -157,7 +185,10 @@ export const EDITOR_BRIDGE_SCRIPT = `
 
         // 3. Plain text click — focus matching input.
         var textEl = target.closest('[data-field]');
-        if (!textEl) return;
+        if (!textEl) {
+            stayInFrame(e, target.closest('a[href]'));
+            return;
+        }
         e.preventDefault();
         e.stopPropagation();
         focusEl(textEl);
