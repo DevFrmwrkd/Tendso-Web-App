@@ -809,6 +809,41 @@ describe('a creator capture whose site an admin builds', { timeout: 30_000 }, ()
         expect(await w.row(id)).not.toHaveProperty('previewHeldAt');
     });
 
+    it.each<[string, string]>([['built by hand', ''], ['drafted automatically', 'all']])('opens a free site %s when it is published, and an edit does not hide it again', async (_case, setting) => {
+        vi.stubEnv('APP_STUDIO_DRAFTS', setting);
+        const w = await world();
+        const id = setting ? await readyCapture(w) : await w.creatorSend();
+        if (!setting) await w.manualBuild(id);
+        const reads = async () => [(await creatorReads(w, id))[0], await w.owner.query(api.generatedWebsites.getBySubmissionId, { submissionId: id })];
+        const notice = async () => studioDraftSendNotice(await w.row(id) as SubmissionDoc, false);
+        expect(await notice()).toMatch(/is ready for you to check/);
+
+        await w.admin.mutation(api.admin.markComped, { submissionId: id, adminId: 'admin' });
+        // Still hidden, but a free order has no Send private preview button to point the admin to.
+        expect(await reads()).toEqual([null, null]);
+        expect(await notice()).toBeNull();
+
+        await w.admin.mutation(api.generatedWebsites.publish, { submissionId: id, publishedUrl: 'https://corner.example.test' });
+        expect(await w.row(id)).not.toHaveProperty('previewHeldAt');
+        await w.manualBuild(id);
+        expect((await w.website(id))!.status).toBe('draft');
+        expect(await reads()).toEqual([expect.objectContaining({ submissionId: id }), expect.objectContaining({ submissionId: id })]);
+        expect(await notice()).toBeNull();
+    });
+
+    it('keeps the hold on a resend when the site was only marked offline, never published', async () => {
+        const w = await world();
+        const id = await readyCapture(w);
+        await w.manualBuild(id);
+        await w.admin.mutation(api.submissions.setUnpublished, { id });
+        await w.reject(id);
+        await w.resend(id);
+        expect(await w.row(id)).toMatchObject({ studioRound: { number: 2 }, unpublishedAt: expect.any(Number) });
+        await w.expectHidden(id);
+        expect((await creatorReads(w, id))[0]).toBeNull();
+        await w.expectSends(id);
+    });
+
     it('does not take a website address the creator once saved for a published site', async () => {
         const w = await world();
         const id = await w.creatorDraft();

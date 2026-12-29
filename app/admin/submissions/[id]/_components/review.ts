@@ -78,10 +78,12 @@ export function unreadRecordingsNotice(s: Pick<SubmissionDoc, "studioRound" | "o
 
 /** What the admin still has to do before the owner hears about a held website, or null. */
 export function studioDraftSendNotice(
-    s: Pick<SubmissionDoc, "studioDraft" | "status" | "previewHeldAt" | "previewReadyAt" | "previewEmailSentAt" | "ownerApprovedAt"> & Partial<Pick<SubmissionDoc, "studioRound" | "contentSource" | "previewEmailFailedAt">>,
+    s: Pick<SubmissionDoc, "studioDraft" | "status" | "previewHeldAt" | "previewReadyAt" | "previewEmailSentAt" | "ownerApprovedAt" | "publishPolicy" | "pricingMode" | "giveawayApplication"> & Partial<Pick<SubmissionDoc, "studioRound" | "contentSource" | "previewEmailFailedAt">>,
     published: boolean,
 ): string | null {
     if (published || s.status === "rejected") return null;
+    // Free and publish-first orders have no Send private preview button. The admin just publishes them.
+    if (publishPolicyFor(s) !== "pay_then_publish") return null;
     if (s.previewHeldAt && s.studioDraft?.status === "skipped" && (s.studioRound?.number ?? 1) > 1) {
         return "The capture was resent, and we kept the website someone had already worked on. Check it against the new capture. The owner can’t see it until you send the private preview.";
     }

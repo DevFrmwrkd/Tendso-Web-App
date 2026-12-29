@@ -459,6 +459,9 @@ export const publish = mutation({
             // site is live again by definition.
             offlineAt: undefined,
         });
+        // A free site goes live without a private preview. Live is public, so the
+        // hold ends here; otherwise the next edit would hide the site again.
+        await ctx.db.patch(args.submissionId, { previewHeldAt: undefined });
         await ctx.scheduler.runAfter(0, internal.ownerInbox.captureSiteUpdates, { submissionId: args.submissionId });
         return website._id;
     },
