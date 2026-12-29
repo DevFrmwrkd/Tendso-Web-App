@@ -24,6 +24,9 @@ coverage/
 # production
 /build
 
+# scratch folders of local checks
+/output/
+
 # misc
 .DS_Store
 # macOS AppleDouble files (created on non-native volumes like exFAT/SMB)
