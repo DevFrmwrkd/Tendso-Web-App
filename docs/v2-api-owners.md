@@ -194,8 +194,10 @@ and `previewReadyAt`.
    - does none of these while `previewHeldAt` is set. An automatic Studio first
      draft stays hidden from the owner, and from the creator who captured the
      shop, until an admin sends the private preview
-     (`studioDraft.claimPreviewSend`). For an owner-app order with an automatic
-     draft, so does a site an admin builds by hand after that draft fails.
+     (`studioDraft.claimPreviewSend`). So does every site built for a creator's
+     paid capture (`opensWhenSent`), by hand or not, with or without an automatic
+     draft. For an owner-app order with an automatic draft, so does a site an
+     admin builds by hand after that draft fails.
 4. For a rebuild (after a change request or a font/colour change), call
    `internal.buildProgress.restart({ submissionId })`. It sets the steps back
    to `pending` and keeps the last preview, then reports the steps again.
@@ -511,7 +513,11 @@ owner emails limits it to those orders. It is ignored while
 - **Who sees a held draft.** Only admins, and server calls with the internal secret
   (`canReadPrivateWebsite`). The owner and the creator who captured the shop both
   get `null` for the site, its copy and its photos until an admin sends the preview
-  or the site is published. The creator can still read their own capture.
+  or the site is published. The creator can still read their own capture. For a
+  creator's paid capture this holds even when `APP_STUDIO_DRAFTS` is off.
+- **A creator cannot set `websiteUrl` or `websiteCode`.** They mark a published
+  site, so a creator's value would skip the automatic draft. `submissions.update`
+  ignores them unless an admin sends them.
 - **Steps.** `reading_interview` runs first, then `writing_pages` and
   `polishing_photos`, then `building_site` until an admin sends the preview. A
   failed draft also shows `building_site` running, because a person takes over.

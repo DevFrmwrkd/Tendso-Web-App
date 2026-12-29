@@ -607,6 +607,11 @@ export const update = mutation({
             ['amount', 'creatorPayout', 'platformFee', 'websiteUrl', 'websiteCode'].some(key => key in filteredUpdates)) {
             throw new Error('Use capture pricing to change a rejected capture’s price');
         }
+        if (editor.role !== 'admin') {
+            // Where Tendso published the site. Set by a creator, it would make an unsent capture look published.
+            delete filteredUpdates.websiteUrl;
+            delete filteredUpdates.websiteCode;
+        }
         const attributedAccount = await ctx.db.get(submission.creatorId);
         if (submission.contentSource === 'owner_intake' || attributedAccount?.role === 'affiliate') {
             // Shared publish/transcription callers can still edit content. They
@@ -940,6 +945,8 @@ export const submit = mutation({
         await ctx.db.patch(args.id, {
             status: 'submitted',
             ...(newAgentPolicy ? { publishPolicy: 'pay_then_publish' as const } : {}),
+            // Built before this first send, when the order had no policy to hold it under.
+            ...(newAgentPolicy && (website?.htmlStorageId || website?.htmlContent?.trim()) ? { previewHeldAt: Date.now() } : {}),
             ...(resetPreview ? { ownerApprovedAt: undefined, previewReadyAt: undefined, buildSteps: {
                 reading_interview: pendingBuild, writing_pages: pendingBuild, polishing_photos: pendingBuild, building_site: pendingBuild,
             } } : {}),

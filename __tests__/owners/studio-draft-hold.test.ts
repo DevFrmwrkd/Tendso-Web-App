@@ -269,8 +269,23 @@ describe('a Studio first draft waits for an admin before the owner sees it', { t
 });
 
 describe('sites that are not Studio first drafts', () => {
+    it('sends a creator capture built by hand once, and again after a failed email', async () => {
+        const held = await heldDraft();
+        await held.t.run(ctx => ctx.db.patch(held.submissionId, { contentSource: undefined, studioDraft: undefined }));
+        await held.expectHidden();
+        mocks.previewEmail.mockRejectedValueOnce(new Error('Email service down'));
+        expect((await held.send()).status).toBe(500);
+        expect(await held.row()).toMatchObject({ previewReadyAt: NOW, previewEmailFailedAt: NOW });
+        expect(studioDraftSendNotice(await held.row() as SubmissionDoc, false)).toMatch(/email didn’t send/);
+        expect((await held.send()).status).toBe(200);
+        expect(await held.row()).not.toHaveProperty('previewEmailFailedAt');
+        const again = await held.send();
+        expect(again).toMatchObject({ status: 409, body: { error: expect.stringContaining('just sent') } });
+        expect(mocks.previewEmail).toHaveBeenCalledTimes(2);
+        expect(await held.owner.query(api.ownerApp.getPreview, { submissionId: held.submissionId })).toMatchObject({ ready: true });
+    });
+
     it.each([
-        ['a field-agent order', {}],
         ['an owner order built by hand after the draft failed', { contentSource: 'owner_intake', studioDraft: { status: 'failed' as const, attempt: 1 } }],
         ['an owner order from before automatic drafts', { contentSource: 'owner_intake' }],
     ])('keeps the automatic preview and email for %s', async (_case, fields) => {

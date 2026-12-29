@@ -452,11 +452,13 @@ export default defineSchema({
         })),
         buildStartedAt: v.optional(v.number()),
         previewReadyAt: v.optional(v.number()),
-        // The automatic Studio draft is waiting for an admin check, so neither the
-        // owner nor the capturing creator can see it. Only studioDraft.claimPreviewSend clears this.
+        // The site is waiting for an admin check, so neither the owner nor the
+        // capturing creator can see it. Only studioDraft.claimPreviewSend clears this.
         previewHeldAt: v.optional(v.number()),
-        // When an admin's preview email for a Studio draft was started. Cleared if it fails.
+        // When an admin's preview email for a held site was started. Cleared if it
+        // fails, which previewEmailFailedAt then records until the next send.
         previewEmailSentAt: v.optional(v.number()),
+        previewEmailFailedAt: v.optional(v.number()),
         // Owner said "Looks good" on the private preview.
         ownerApprovedAt: v.optional(v.number()),
         // Money received so far, for down payments. `status` 'deposit_paid'

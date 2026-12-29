@@ -233,8 +233,8 @@ export const claimPreviewSend = mutation({
         const { identity } = await requireAdmin(ctx);
         const sub = await ctx.db.get(args.submissionId);
         if (!sub) throw new Error('Submission not found');
-        // A held site can also be one a person built. Once sent, it keeps the double-click guard.
-        const claimed = sub.studioDraft?.status === 'ready' || !!sub.previewHeldAt || (!!sub.studioRound && !!sub.previewEmailSentAt);
+        // A held site can also be one a person built. Once claimed, it keeps the double-click guard, also after a failed email.
+        const claimed = sub.studioDraft?.status === 'ready' || !!sub.previewHeldAt || !!sub.previewEmailSentAt || !!sub.previewEmailFailedAt;
         if (!claimed || publishPolicyFor(sub) !== 'pay_then_publish') return { send: true, claimedAt: null };
         if (sub.status === 'rejected') return { send: false, reason: 'This submission was rejected. Reopen the review before sending the preview.' };
         const website = await ctx.db.query('generatedWebsites')
@@ -249,7 +249,7 @@ export const claimPreviewSend = mutation({
 
         // On every send: a failed email is often a wrong address the admin has since corrected.
         await ensureSubmissionOwnerLink(ctx, sub);
-        await ctx.db.patch(sub._id, { previewEmailSentAt: now });
+        await ctx.db.patch(sub._id, { previewEmailSentAt: now, previewEmailFailedAt: undefined });
         if (sub.previewHeldAt) {
             const done = { status: 'done', updatedAt: now, finishedAt: now };
             await ctx.db.patch(sub._id, { previewHeldAt: undefined, previewReadyAt: now, buildSteps: {
@@ -275,7 +275,7 @@ export const previewSendFailed = mutation({
     handler: async (ctx, args): Promise<void> => {
         await requireAdmin(ctx);
         const sub = await ctx.db.get(args.submissionId);
-        if (sub?.previewEmailSentAt === args.claimedAt) await ctx.db.patch(sub._id, { previewEmailSentAt: undefined });
+        if (sub?.previewEmailSentAt === args.claimedAt) await ctx.db.patch(sub._id, { previewEmailSentAt: undefined, previewEmailFailedAt: Date.now() });
     },
 });
 

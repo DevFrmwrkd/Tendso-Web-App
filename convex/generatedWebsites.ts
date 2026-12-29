@@ -6,7 +6,7 @@ import type { Doc, Id } from './_generated/dataModel';
 import { requireAdmin } from './lib/auth';
 import { ownerAppPublishBlockReason } from './lib/ownerAuth';
 import { canReadPrivateWebsite } from './lib/submissionAccess';
-import { isOwnerApp, publishPolicyFor } from './lib/ownerApp';
+import { isOwnerApp, opensWhenSent, publishPolicyFor } from './lib/ownerApp';
 import { ensureSubmissionOwnerLink } from './owners';
 
 async function requirePublishReady(ctx: MutationCtx, submissionId: Id<'submissions'>) {
@@ -150,8 +150,8 @@ export async function upsertGeneratedWebsiteRow(
     if (existing?.status === 'published' && args.status !== 'draft') await requirePublishReady(ctx, args.submissionId);
     const firstPreview = !!submission && publishPolicyFor(submission) === 'pay_then_publish'
         && !!(args.htmlStorageId || args.htmlContent?.trim()) && !submission.previewReadyAt && !submission.previewHeldAt;
-    if (firstPreview && isOwnerApp(submission) && submission.studioDraft) {
-        // Built by hand after the automatic draft stopped: the owner still waits for the admin's send.
+    if (firstPreview && (opensWhenSent(submission) || (isOwnerApp(submission) && submission.studioDraft))) {
+        // Also when built by hand: the owner and the creator still wait for the admin's send.
         await ctx.db.patch(submission._id, { previewHeldAt: Date.now() });
     } else if (firstPreview && !isOwnerApp(submission) && submission.status !== 'draft' && submission.status !== 'rejected') {
         const now = Date.now();

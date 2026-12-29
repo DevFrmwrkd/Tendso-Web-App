@@ -10,6 +10,7 @@ import { studioDraftFingerprint } from '../../lib/studioDraftContent';
 const modules = {
     './_generated/server.js': () => import('../../convex/_generated/server'),
     './admin.ts': () => import('../../convex/admin'),
+    './airtable.ts': () => import('../../convex/airtable'),
     './aiPipeline/orchestrator.ts': () => import('../../convex/aiPipeline/orchestrator'),
     './analytics.ts': () => import('../../convex/analytics'),
     './buildProgress.ts': () => import('../../convex/buildProgress'),
@@ -607,9 +608,6 @@ describe('orders that keep their old path', { timeout: 30_000 }, () => {
         const creator = await world();
         const id = await creator.creatorSend();
         await legacy(creator, id);
-        // Today's behaviour: a hand-built creator site opens itself.
-        await creator.manualBuild(id);
-        expect(await creator.previewEmails()).toHaveLength(1);
         const ownerApp = await world();
         const ownerId = await ownerApp.ownerSend([2]);
         expect(await ownerApp.steps(ownerId)).toEqual(['pending', 'pending', 'pending', 'pending']);
@@ -685,6 +683,130 @@ describe('a failed owner-app draft built by hand', { timeout: 30_000 }, () => {
         const failed = await w.row(id) as SubmissionDoc;
         expect(studioDraftSendNotice(failed, false)).toMatch(/email didn’t send/);
         expect(clientEmailsFor(failed)).toEqual([]);
+    });
+});
+
+describe('a creator capture whose site an admin builds', { timeout: 30_000 }, () => {
+    /** What the capturing creator gets back for the site, its copy and its Studio photos. */
+    const creatorReads = async (w: World, submissionId: Id<'submissions'>) => [
+        await w.agent.query(api.generatedWebsites.getBySubmissionId, { submissionId }),
+        await w.agent.query(api.websiteContent.getBySubmissionId, { submissionId }),
+        await w.agent.query(api.airtable.getEnhancedContent, { submissionId }),
+    ];
+    const cases: [string, (w: World) => Promise<Id<'submissions'>>][] = [
+        ['with automatic drafts off', async w => {
+            vi.stubEnv('APP_STUDIO_DRAFTS', '');
+            return w.creatorSend();
+        }],
+        ['after its automatic draft failed', async w => {
+            w.services.buildStatus = 400;
+            const id = await w.creatorSend();
+            await w.run(15 * SECOND);
+            await w.answer();
+            expect((await w.row(id)).studioDraft).toEqual({ status: 'failed', attempt: 1 });
+            return id;
+        }],
+        ['with a website address saved before it was sent', async w => {
+            const id = await w.creatorDraft();
+            await w.patch(id, { websiteUrl: 'https://typed-by-creator.example.test' });
+            await w.agent.mutation(api.submissions.submit, { id });
+            expect((await w.row(id)).studioRound).toBeUndefined();
+            return id;
+        }],
+        ['before an older draft was first sent', async w => {
+            const id = await w.creatorDraft();
+            await w.patch(id, { publishPolicy: undefined });
+            await w.manualBuild(id);
+            expect(await w.row(id)).not.toHaveProperty('previewHeldAt');
+            await w.agent.mutation(api.submissions.submit, { id });
+            await w.expectHidden(id);
+            return id;
+        }],
+    ];
+
+    it.each(cases)('stays hidden %s until the admin sends it', async (_case, prepare) => {
+        const w = await world();
+        const id = await prepare(w);
+        await w.manualBuild(id);
+        await w.t.run(async ctx => {
+            const site = await ctx.db.query('generatedWebsites').first();
+            await ctx.db.patch(site!._id, { enhancedImages: { enhanced_hero: { url: 'https://studio.test/hero.jpg' } } });
+            if (!await ctx.db.query('websiteContent').first()) await ctx.db.insert('websiteContent', { websiteId: site!._id, ...built.websiteContent, updatedAt: NOW });
+        });
+        await w.expectHidden(id);
+        expect(await creatorReads(w, id)).toEqual([null, null, null]);
+        // The builder reporting its last step does not open it either.
+        await w.admin.mutation(api.buildProgress.adminSetStep, { submissionId: id, step: 'polishing_photos', status: 'done' });
+        await w.t.mutation(internal.buildProgress.setStep, { submissionId: id, step: 'building_site', status: 'done' });
+        expect(await w.previewEmails()).toEqual([]);
+        expect(await creatorReads(w, id)).toEqual([null, null, null]);
+        expect(studioDraftSendNotice(await w.row(id) as SubmissionDoc, false)).toMatch(/^The website is ready for you to check/);
+        expect(clientEmailsFor(await w.row(id) as SubmissionDoc)).toEqual([]);
+
+        await w.expectSends(id);
+        for (const read of await creatorReads(w, id)) expect(read).not.toBeNull();
+        expect(await w.previewEmails()).toEqual([]);
+        expect(studioDraftSendNotice(await w.row(id) as SubmissionDoc, false)).toBeNull();
+        expect(clientEmailsFor(await w.row(id) as SubmissionDoc)).toMatchObject([{ type: 'approval', sentAt: expect.any(Number) }]);
+    });
+
+    it('tells the admin when the email fails, and clears that on the next send', async () => {
+        vi.stubEnv('APP_STUDIO_DRAFTS', '');
+        const w = await world();
+        const id = await w.creatorSend();
+        await w.manualBuild(id);
+        await w.expectSends(id);
+        await w.admin.mutation(api.studioDraft.previewSendFailed, { submissionId: id, claimedAt: (await w.row(id)).previewEmailSentAt! });
+        const failed = await w.row(id) as SubmissionDoc;
+        expect(studioDraftSendNotice(failed, false)).toMatch(/email didn’t send/);
+        expect(clientEmailsFor(failed)).toEqual([]);
+        await w.expectSends(id);
+        expect(await w.row(id)).not.toHaveProperty('previewEmailFailedAt');
+        expect(studioDraftSendNotice(await w.row(id) as SubmissionDoc, false)).toBeNull();
+    });
+
+    it('hides Studio’s copy and photos before anyone builds the site', async () => {
+        vi.stubEnv('APP_STUDIO_DRAFTS', '');
+        const w = await world();
+        const id = await w.creatorSend();
+        await w.run();
+        await w.callback(id, true);
+        await w.run();
+        expect(await w.website(id)).toMatchObject({ heroHeadline: copy.heroHeadline, enhancedImages: { enhanced_hero: expect.anything() } });
+        expect(await creatorReads(w, id)).toEqual([null, null, null]);
+        await w.expectHidden(id);
+    });
+
+    it('hides a rebuilt site again after the capture is rejected and resent', async () => {
+        vi.stubEnv('APP_STUDIO_DRAFTS', '');
+        const w = await world();
+        const id = await w.creatorSend();
+        await w.manualBuild(id);
+        await w.expectSends(id);
+        await w.reject(id);
+        await w.resend(id);
+        await w.manualBuild(id);
+        await w.expectHidden(id);
+        expect((await creatorReads(w, id))[0]).toBeNull();
+        await w.run(2 * MINUTE);
+        await w.expectSends(id);
+    });
+
+    it('ignores a website address from a creator, so the capture still gets its automatic draft', async () => {
+        const w = await world();
+        const id = await w.creatorDraft();
+        const address = { websiteUrl: 'https://typed-by-creator.example.test', websiteCode: '<html>Typed</html>' };
+        await w.agent.mutation(api.submissions.update, { id, city: 'Pasig', ...address });
+        const saved = await w.row(id);
+        expect(saved.city).toBe('Pasig');
+        for (const field of Object.keys(address)) expect(saved).not.toHaveProperty(field);
+        await w.agent.mutation(api.submissions.submit, { id });
+        await w.run(15 * SECOND);
+        await w.answer();
+        expect(await w.row(id)).toMatchObject({ studioDraft: { status: 'ready', attempt: 1 }, previewHeldAt: expect.any(Number) });
+        await w.expectHidden(id);
+        await w.admin.mutation(api.submissions.update, { id, ...address });
+        expect(await w.row(id)).toMatchObject(address);
     });
 });
 

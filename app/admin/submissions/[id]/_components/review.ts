@@ -62,8 +62,9 @@ export function studioDraftProblem(s: Pick<SubmissionDoc, "studioDraft" | "airta
 }
 
 /** An owner-app site stays hidden until its send is claimed, even one built by hand, so opening it means an email was due. */
-function previewEmailUnsent(s: Pick<SubmissionDoc, "studioDraft" | "previewReadyAt" | "previewEmailSentAt"> & Partial<Pick<SubmissionDoc, "studioRound" | "contentSource">>): boolean {
-    return !!s.previewReadyAt && !s.previewEmailSentAt && (s.studioDraft?.status === "ready" || (!!s.studioRound && isOwnerApp(s)));
+function previewEmailUnsent(s: Pick<SubmissionDoc, "studioDraft" | "previewReadyAt" | "previewEmailSentAt"> & Partial<Pick<SubmissionDoc, "studioRound" | "contentSource" | "previewEmailFailedAt">>): boolean {
+    return !!s.previewReadyAt && !s.previewEmailSentAt
+        && (!!s.previewEmailFailedAt || s.studioDraft?.status === "ready" || (!!s.studioRound && isOwnerApp(s)));
 }
 
 /** How many of the owner's recorded answers we could not turn into text, once we have stopped trying. */
@@ -75,16 +76,16 @@ export function unreadRecordingsNotice(s: Pick<SubmissionDoc, "studioRound" | "o
     return `We couldn’t read ${unread} of the owner’s recorded answers. Listen to ${unread === 1 ? "it" : "them"} before you send the preview.`;
 }
 
-/** What the admin still has to do before the owner hears about a Studio first draft, or null. */
+/** What the admin still has to do before the owner hears about a held website, or null. */
 export function studioDraftSendNotice(
-    s: Pick<SubmissionDoc, "studioDraft" | "status" | "previewHeldAt" | "previewReadyAt" | "previewEmailSentAt" | "ownerApprovedAt"> & Partial<Pick<SubmissionDoc, "studioRound" | "contentSource">>,
+    s: Pick<SubmissionDoc, "studioDraft" | "status" | "previewHeldAt" | "previewReadyAt" | "previewEmailSentAt" | "ownerApprovedAt"> & Partial<Pick<SubmissionDoc, "studioRound" | "contentSource" | "previewEmailFailedAt">>,
     published: boolean,
 ): string | null {
     if (published || s.status === "rejected") return null;
     if (s.previewHeldAt && s.studioDraft?.status === "skipped" && (s.studioRound?.number ?? 1) > 1) {
         return "The capture was resent, and we kept the website someone had already worked on. Check it against the new capture. The owner can’t see it until you send the private preview.";
     }
-    if (s.previewHeldAt) return "The first draft is ready for you to check. The owner hasn’t been told and can’t see it until you send the private preview.";
+    if (s.previewHeldAt) return `The ${s.studioDraft?.status === "ready" ? "first draft" : "website"} is ready for you to check. The owner hasn’t been told and can’t see it until you send the private preview.`;
     if (previewEmailUnsent(s) && !s.ownerApprovedAt) {
         return "The owner can open the preview, but the email didn’t send. Send the private preview again.";
     }
