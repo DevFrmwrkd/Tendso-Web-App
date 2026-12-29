@@ -51,6 +51,7 @@ import { rowWriteFromSchema } from "./listRowWrites";
 import { deriveContentDefaults, getDerivedAt } from "@/lib/derive-content-defaults";
 import ImagePickerModal from "./ImagePickerModal";
 import LinkPopover, { type LinkPopoverData } from "./LinkPopover";
+import { saveLinkEdit } from "./linkEdits";
 import { useMinWidth } from "./useMinWidth";
 
 /**
@@ -729,18 +730,18 @@ export default function SandboxEditorV3(props: SandboxEditorProps) {
 
     // ── Link popover save (v1:637-658) ────────────────────────────────────
     const handleLinkSave = useCallback((next: LinkPopoverData) => {
+        if (!linkData) return;
         try {
             iframeRef.current?.contentWindow?.postMessage({
                 type: "ed:link-update", field: next.field, hrefField: next.hrefField,
                 text: next.text, href: next.href, platformField: next.platformField, platform: next.platform,
             }, "*");
         } catch { /* ignore */ }
-        // Two writes, and both are safe to run back to back: setValue commits
-        // into draftRef SYNCHRONOUSLY, so the href write re-reads the array the
-        // text write just materialised instead of racing it.
-        if (next.field) setContentValue(next.field, next.text);
-        if (next.hrefField) setContentValue(next.hrefField, next.href);
-    }, [setContentValue]);
+        // Up to two writes, and both are safe to run back to back: setValue
+        // commits into draftRef SYNCHRONOUSLY, so the href write re-reads the
+        // array the text write just materialised instead of racing it.
+        saveLinkEdit(linkData, next, (path) => mRef.current.getValue(path), setContentValue);
+    }, [linkData, setContentValue]);
 
     // ── Upload a photo into a slot (v1 assignImageToSlot path) ────────────
     const handleUpload = useCallback(async (file: File, slot: string | null) => {

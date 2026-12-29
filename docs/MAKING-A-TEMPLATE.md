@@ -36,8 +36,15 @@ attributes and builds the editor's field list from what it finds:
 
 Two hard rules:
 
-**(a) Every visible piece of content carries one of those attributes.** No
-exceptions. Text with no `data-field` is text nobody can ever change.
+**(a) Every visible piece of content carries one of those attributes.** Text with
+no `data-field` is text nobody can ever change. The one exception is a header
+menu that repeats a section's label, heading or button: print those words without
+a hook. They follow the section's own field, and a hook there would also give the
+menu the colour an admin picks for labels, headings or buttons.
+
+When a link holds an arrow or icon beside its words, put `data-field` on a span
+around the words only: `<a data-href-field="hero.cta2.href"><span
+data-field="hero.cta2.text">…</span><span aria-hidden="true">↗</span></a>`.
 
 **(b) The path must start with a declared content root.** The roots are the
 `ROOTS` array in `scripts/gen-template-fields.mjs`:
@@ -278,7 +285,7 @@ committed preview.
 
 ## 10. Definition of done
 
-- [ ] Every visible string and image has a `data-field` / `data-image-field` / `data-href-field`
+- [ ] Every visible string and image has a `data-field` / `data-image-field` / `data-href-field`, except menu words that repeat a section's own
 - [ ] Every path starts with a declared root — `check-template-field-roots` passes
 - [ ] No forbidden class names; primitives declare their own background
 - [ ] Every `is:global` rule anchored to `html[data-page="XX"]`

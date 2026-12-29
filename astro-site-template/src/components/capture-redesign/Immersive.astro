@@ -58,16 +58,16 @@ const { services: servicesText, story: storyText, gallery: galleryText, process:
           <span data-field="business_name">{business.name}</span>
         </a>
         <nav class="im-desktop-nav" aria-label="Main navigation">
-          {servicesLink && <a href="#services" data-field={servicesLink.field}>{servicesLink.text}</a>}{storyLink && <a href="#about" data-field={storyLink.field}>{storyLink.text}</a>}{visitLink && <a href="#visit" data-field={visitLink.field}>{visitLink.text}</a>}
+          {servicesLink && <a href="#services">{servicesLink}</a>}{storyLink && <a href="#about">{storyLink}</a>}{visitLink && <a href="#visit">{visitLink}</a>}
         </nav>
-        {business.visible.visit && business.cta && <a class="im-header-cta" href="#visit"><span data-field="hero.cta1.text">{business.cta}</span><span aria-hidden="true">↗</span></a>}
+        {business.visible.visit && business.cta && <a class="im-header-cta" href="#visit">{business.cta}<span aria-hidden="true">↗</span></a>}
         <details class="im-mobile-nav" data-immersive-menu>
           <summary aria-label="Open navigation"><span></span><span></span></summary>
           <nav aria-label="Mobile navigation">
-            {servicesLink && <a href="#services"><span data-field={servicesLink.field}>{servicesLink.text}</span><span aria-hidden="true">↗</span></a>}
-            {storyLink && <a href="#about"><span data-field={storyLink.field}>{storyLink.text}</span><span aria-hidden="true">↗</span></a>}
-            {galleryLink && <a href="#gallery"><span data-field={galleryLink.field}>{galleryLink.text}</span><span aria-hidden="true">↗</span></a>}
-            {business.visible.visit && business.cta && <a href="#visit"><span data-field="hero.cta1.text">{business.cta}</span><span aria-hidden="true">↗</span></a>}
+            {servicesLink && <a href="#services">{servicesLink}<span aria-hidden="true">↗</span></a>}
+            {storyLink && <a href="#about">{storyLink}<span aria-hidden="true">↗</span></a>}
+            {galleryLink && <a href="#gallery">{galleryLink}<span aria-hidden="true">↗</span></a>}
+            {business.visible.visit && business.cta && <a href="#visit">{business.cta}<span aria-hidden="true">↗</span></a>}
           </nav>
         </details>
       </header>

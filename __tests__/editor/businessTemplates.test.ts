@@ -1,5 +1,6 @@
 import fs from "node:fs";
 import path from "node:path";
+import { load } from "cheerio";
 
 import {
     ALL_TEMPLATES,
@@ -9,6 +10,7 @@ import {
     TEMPLATE_FAMILIES,
 } from "@/components/editor/templateCatalog";
 import { TEMPLATE_FIELD_PATHS } from "@/components/editor/templateFieldPaths.generated";
+import { COLOR_ROLES } from "@/lib/roleColors";
 import { resolveHeroStyle } from "@/lib/templatePicker";
 
 const root = path.join(__dirname, "..", "..");
@@ -76,6 +78,16 @@ describe("approved business designs", () => {
                 "hero.cta2.text", "hero.cta2.href", "location.directions.text", "location.directions.href", "footer.locality",
             ]));
         }
+    });
+
+    it.each(styles)("keeps the colours picked for labels, headings and buttons out of the %s header", (style) => {
+        const source = fs.readFileSync(path.join(components, "capture-redesign", `${style}.astro`), "utf8");
+        const $ = load(source.slice(source.indexOf("<header "), source.indexOf("</header>")));
+        const hooks = $("[data-field]").toArray().map((node) => $(node).attr("data-field"));
+        // Menu words repeat a section's own label. A hook in braces could be any field, so none is allowed.
+        expect(hooks).toEqual(style === "Studio" ? ["business_name", "navCtaText"] : ["business_name"]);
+        const { heading, eyebrow, primaryCta, secondaryCta } = COLOR_ROLES;
+        for (const { selectors } of [heading, eyebrow, primaryCta, secondaryCta]) expect($(selectors.join(",")).length).toBe(0);
     });
 
     it.each([

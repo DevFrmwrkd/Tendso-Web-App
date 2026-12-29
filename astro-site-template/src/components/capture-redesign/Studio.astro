@@ -15,8 +15,7 @@ const servicesCtaHref = b.servicesCta.text && businessAnchor(b, ids, b.servicesC
 const { services: servicesText, story: storyText, gallery: galleryText, process: processText, faq: faqText, visit: visitText } = b.sections;
 // Named apart from the field paths: the editor's field list is read from the paths in this file.
 const { services: servicesLink, story: storyLink, visit: visitLink } = businessMenu(b);
-const links = [{ href: ids.services, item: servicesLink }, { href: ids.story, item: storyLink }, { href: ids.visit, item: visitLink }]
-  .flatMap(({ href, item }) => item ? [{ href, ...item }] : []);
+const links = [{ href: ids.services, text: servicesLink }, { href: ids.story, text: storyLink }, { href: ids.visit, text: visitLink }].filter(link => link.text);
 const mainImage = b.heroImage || b.gallery[0]?.src;
 const gallery = b.gallery;
 ---
@@ -49,14 +48,14 @@ const gallery = b.gallery;
         <span data-field="business_name">{b.name}</span>
       </a>
       <nav class="desktop-nav" aria-label="Main navigation">
-        {links.map(link => <a href={link.href} data-field={link.field}>{link.text}</a>)}
+        {links.map(link => <a href={link.href}>{link.text}</a>)}
       </nav>
       {headerHref && <a class="header-cta" href={headerHref} data-href-field="navCtaHref"><span data-field="navCtaText">{b.headerCta.text}</span><span aria-hidden="true">↗</span></a>}
       <details class="mobile-menu">
         <summary aria-label="Open navigation"><span></span><span></span></summary>
         <nav aria-label="Mobile navigation">
-          {links.map(link => <a href={link.href}><span data-field={link.field}>{link.text}</span><span aria-hidden="true">↗</span></a>)}
-          {b.visible.visit && b.cta && <a href="#visit"><span data-field="hero.cta1.text">{b.cta}</span><span aria-hidden="true">↗</span></a>}
+          {links.map(link => <a href={link.href}>{link.text}<span aria-hidden="true">↗</span></a>)}
+          {b.visible.visit && b.cta && <a href="#visit">{b.cta}<span aria-hidden="true">↗</span></a>}
         </nav>
       </details>
     </header>

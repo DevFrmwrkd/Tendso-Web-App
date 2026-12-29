@@ -5,7 +5,7 @@ interface Props { siteData: any }
 const { siteData } = Astro.props;
 const b = resolveBusiness(siteData);
 // Named apart from the field paths: the editor's field list is read from the paths in this file.
-const { services: servicesLink, story: storyLink, gallery: galleryLink, visit: visitLink } = businessMenu(b);
+const { services: servicesLink, story: storyLink, gallery: galleryLink } = businessMenu(b);
 const { services: servicesText, story: storyText, gallery: galleryText, process: processText, faq: faqText, visit: visitText } = b.sections;
 const services = b.services;
 const gallery = b.gallery;
@@ -42,17 +42,17 @@ const cssVars = `--ed-paper:${b.theme.paper};--ed-ink:${b.theme.ink};--ed-accent
     <header class="ed-header ed-wrap">
       <a class="ed-wordmark" href="#top"><span data-field="business_name">{b.name}</span><span aria-hidden="true">.</span></a>
       <nav class="ed-desktop-nav" aria-label="Main navigation">
-        {servicesLink && <a href="#services" data-field={servicesLink.field}>{servicesLink.text}</a>}
-        {storyLink && <a href="#story" data-field={storyLink.field}>{storyLink.text}</a>}
-        {b.visible.visit && b.cta && <a class="ed-nav-cta" href="#visit"><span data-field="hero.cta1.text">{b.cta}</span><span aria-hidden="true">↗</span></a>}
+        {servicesLink && <a href="#services">{servicesLink}</a>}
+        {storyLink && <a href="#story">{storyLink}</a>}
+        {b.visible.visit && b.cta && <a class="ed-nav-cta" href="#visit">{b.cta}<span aria-hidden="true">↗</span></a>}
       </nav>
       <details class="ed-mobile-menu">
         <summary aria-label="Open navigation"><span></span><span></span></summary>
         <nav aria-label="Mobile navigation">
-          {servicesLink && <a href="#services" data-field={servicesLink.field}>{servicesLink.text}</a>}
-          {storyLink && <a href="#story" data-field={storyLink.field}>{storyLink.text}</a>}
-          {galleryLink && <a href="#gallery" data-field={galleryLink.field}>{galleryLink.text}</a>}
-          {b.visible.visit && b.cta && <a href="#visit" data-field="hero.cta1.text">{b.cta}</a>}
+          {servicesLink && <a href="#services">{servicesLink}</a>}
+          {storyLink && <a href="#story">{storyLink}</a>}
+          {galleryLink && <a href="#gallery">{galleryLink}</a>}
+          {b.visible.visit && b.cta && <a href="#visit">{b.cta}</a>}
         </nav>
       </details>
     </header>
@@ -147,7 +147,7 @@ const cssVars = `--ed-paper:${b.theme.paper};--ed-ink:${b.theme.ink};--ed-accent
   html[data-capture-layout='editorial'] .ed-desktop-nav { display:flex; align-items:center; gap:34px; font-size:12px; font-weight:600; }
   html[data-capture-layout='editorial'] .ed-desktop-nav a { padding-block:15px; }
   html[data-capture-layout='editorial'] .ed-nav-cta { display:flex; align-items:center; gap:32px; border-bottom:1px solid var(--ed-ink); }
-  html[data-capture-layout='editorial'] .ed-nav-cta>span[aria-hidden="true"] { font-size:20px; }
+  html[data-capture-layout='editorial'] .ed-nav-cta>span { font-size:20px; }
   html[data-capture-layout='editorial'] .ed-mobile-menu { display:none; }
   html[data-capture-layout='editorial'] .ed-hero { display:grid; grid-template-columns:1fr 1.04fr; align-items:center; gap:7%; padding-block:66px 58px; }
   html[data-capture-layout='editorial'] .ed-hero-copy { padding-block:15px; min-width:0; }

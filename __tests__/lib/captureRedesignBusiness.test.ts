@@ -110,7 +110,7 @@ describe('approved business templates with production content', () => {
     for (const text of Object.values(b.sections)) expect(text).toEqual({ tag: '', heading: '', sub: '' });
     expect({ eyebrow: b.eyebrow, cta: b.cta, secondary: b.secondary.text, headerCta: b.headerCta.text, servicesCta: b.servicesCta.text, metaLine: b.metaLine, locality: b.locality, notes: b.notes, accents: b.visitAccents, caption: b.gallery[0].caption })
       .toEqual({ eyebrow: '', cta: '', secondary: '', headerCta: '', servicesCta: '', metaLine: '', locality: '', notes: [], accents: [], caption: '' });
-    expect(businessMenu(b)).toEqual({ services: null, story: null, gallery: null, visit: null });
+    expect(businessMenu(b)).toEqual({ services: '', story: '', gallery: '', visit: '' });
   });
 
   it('reads the links and small lines the layouts used to write themselves', () => {
@@ -137,11 +137,10 @@ describe('approved business templates with production content', () => {
     expect(businessAnchor(b, ids, '#prices', '#services')).toBe('#offerings');
   });
 
-  it('names menu links after the section label, then its heading, with the field to edit', () => {
+  it('names menu links after the section label, then its heading', () => {
     const content = { services: { tag: 'Cuts', headline: 'Our cuts', items: [{ title: 'Trim' }] }, about: { headline: 'Who we are', lead: 'Hello.' }, gallery: { headline: 'The shop', items: [{ image: '/room.webp' }] }, location: { tag: 'Find us' } };
-    expect(businessMenu(resolveBusiness({ content }))).toEqual({
-      services: { text: 'Cuts', field: 'services.tag' }, story: { text: 'Who we are', field: 'about.headline' }, gallery: { text: 'The shop', field: 'gallery.headline' }, visit: null });
-    expect(businessMenu(resolveBusiness({ content, visibility: { servicesSection: false, aboutHeadline: false } }))).toMatchObject({ services: null, story: null });
+    expect(businessMenu(resolveBusiness({ content }))).toEqual({ services: 'Cuts', story: 'Who we are', gallery: 'The shop', visit: '' });
+    expect(businessMenu(resolveBusiness({ content, visibility: { servicesSection: false, aboutHeadline: false } }))).toMatchObject({ services: '', story: '' });
   });
 
   it('respects the switches for the notes under the services and gallery headings', () => {

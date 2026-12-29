@@ -99,18 +99,18 @@ const sectionText = (value: unknown, olderTag = '') => {
 const read = (value: unknown, key: string) => businessText(object(value)[key]);
 const link = (text: unknown, href: unknown) => ({ text: businessText(text), href: safeHref(href) });
 
-/** Menu words for a section: its label, else its heading, with the field to edit. Null leaves the link out. */
-export function businessMenu(b: ReturnType<typeof resolveBusiness>) {
-  const item = (shown: boolean, headingShown: boolean, text: { tag: string; heading: string }, tagField: string, headingField: string) => {
-    if (shown && text.tag) return { text: text.tag, field: tagField };
-    return shown && headingShown && text.heading ? { text: text.heading, field: headingField } : null;
-  };
-  const { sections, visible } = b;
+/**
+ * Menu words for a section: its label, else its heading. Empty leaves the link out.
+ * The menu only repeats them, so it prints them without an editor hook. A hook here
+ * would also give the menu the colour picked for section labels, over the hero photo.
+ */
+export function businessMenu({ sections, visible }: ReturnType<typeof resolveBusiness>) {
+  const words = (shown: boolean, headingShown: boolean, text: { tag: string; heading: string }) => shown ? text.tag || (headingShown ? text.heading : '') : '';
   return {
-    services: item(visible.services, visible.serviceHeading, sections.services, 'services.tag', 'services.headline'),
-    story: item(visible.story, visible.storyHeading, sections.story, 'about.tag', 'about.headline'),
-    gallery: item(visible.gallery, visible.galleryHeading, sections.gallery, 'gallery.tag', 'gallery.headline'),
-    visit: item(visible.visit, true, sections.visit, 'location.tag', 'location.headline'),
+    services: words(visible.services, visible.serviceHeading, sections.services),
+    story: words(visible.story, visible.storyHeading, sections.story),
+    gallery: words(visible.gallery, visible.galleryHeading, sections.gallery),
+    visit: words(visible.visit, true, sections.visit),
   };
 }
 
