@@ -15,16 +15,23 @@ const object = (value: any): Record<string, any> => value && typeof value === 'o
 const array = (value: unknown): any[] => Array.isArray(value) ? value : [];
 const own = (value: any, key: string) => Object.prototype.hasOwnProperty.call(value, key);
 
-/** Generated copy may contain inline emphasis. Render it as text, never arbitrary HTML. */
-export function businessText(value: unknown): string {
-  if (typeof value !== 'string' && typeof value !== 'number') return '';
+const flatten = (value: string): string => {
   const entities: Record<string, string> = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", nbsp: ' ', rsquo: '’', lsquo: '‘', rdquo: '”', ldquo: '“', ndash: '–', mdash: '—' };
-  return String(value).replace(/<(script|style)\b[^>]*>[\s\S]*?<\/\1>/gi, '').replace(/<br\s*\/?\s*>/gi, '\n').replace(/<\/?[a-z][a-z0-9]*(?:\s[^>]*|\s*\/?)>/gi, '')
+  return value.replace(/<(script|style)\b[^>]*>[\s\S]*?<\/\1>/gi, '').replace(/<br\s*\/?\s*>/gi, '\n').replace(/<\/?[a-z][a-z0-9]*(?:\s[^>]*|\s*\/?)>/gi, '')
     .replace(/&(#x[\da-f]+|#\d+|[a-z]+);/gi, (match, entity) => {
       if (entity[0] !== '#') return entities[entity.toLowerCase()] ?? match;
       const code = entity[1].toLowerCase() === 'x' ? parseInt(entity.slice(2), 16) : parseInt(entity.slice(1), 10);
       return Number.isFinite(code) && code > 0 && code <= 0x10ffff && !(code >= 0xd800 && code <= 0xdfff) ? String.fromCodePoint(code) : '';
-    }).trim();
+    });
+};
+/** Generated copy may contain inline emphasis. Render it as text, never arbitrary HTML. */
+export function businessText(value: unknown): string {
+  return typeof value === 'string' || typeof value === 'number' ? flatten(String(value)).trim() : '';
+}
+/** The same copy cut at its <em> phrases, for a heading that prints them in the accent style. */
+export function businessAccents(value: unknown): { text: string; accent: boolean }[] {
+  if (typeof value !== 'string') return [];
+  return value.trim().split(/(<em\b[^>]*>[\s\S]*?<\/em>)/i).map(part => ({ text: flatten(part), accent: /^<em\b/i.test(part) })).filter(part => part.text);
 }
 const firstText = (...values: unknown[]) => values.map(businessText).find(Boolean) ?? '';
 const rows = (value: any, ...keys: string[]) => {
@@ -54,15 +61,57 @@ export function businessKind(value: unknown): BusinessKind {
   return 'other';
 }
 
-/** Keep generated CTA anchors inside visible sections of the selected layout. */
-export function businessCtaHref(b: ReturnType<typeof resolveBusiness>, ids: { services: string; story: string; gallery: string; visit: string }) {
-  if (b.ctaHref && !b.ctaHref.startsWith('#')) return b.ctaHref;
+type SectionIds = { services: string; story: string; gallery: string; visit: string };
+
+/**
+ * Where a link leads in the selected layout. An address outside the page is kept.
+ * An anchor becomes that layout's own id, or '' while its section is not on the
+ * page, so the link can be left out. An empty or unknown one goes to `standard`.
+ */
+export function businessAnchor(b: ReturnType<typeof resolveBusiness>, ids: SectionIds, href: string, standard = ''): string {
+  if (href && !href.startsWith('#')) return href;
   const anchors: Record<string, string> = { '#top': '#top' };
-  if (b.visible.services) for (const key of ['#services', '#offerings', ids.services]) anchors[key] = ids.services;
-  if (b.visible.story) for (const key of ['#about', '#story', ids.story]) anchors[key] = ids.story;
-  if (b.visible.gallery) anchors['#gallery'] = ids.gallery;
-  if (b.visible.visit) for (const key of ['#contact', '#location', '#visit', ids.visit]) anchors[key] = ids.visit;
-  return anchors[b.ctaHref] || (b.visible.visit ? ids.visit : b.phoneHref || b.emailHref || b.mapHref);
+  for (const key of ['#services', '#offerings', ids.services]) anchors[key] = b.visible.services ? ids.services : '';
+  for (const key of ['#about', '#story', ids.story]) anchors[key] = b.visible.story ? ids.story : '';
+  for (const key of ['#gallery', ids.gallery]) anchors[key] = b.visible.gallery ? ids.gallery : '';
+  for (const key of ['#contact', '#location', '#visit', ids.visit]) anchors[key] = b.visible.visit ? ids.visit : '';
+  return anchors[href] ?? anchors[standard] ?? '';
+}
+
+/** The main button always leads somewhere: its own target, else the visit section, else a contact link. */
+export function businessCtaHref(b: ReturnType<typeof resolveBusiness>, ids: SectionIds) {
+  return businessAnchor(b, ids, b.ctaHref) || (b.visible.visit ? ids.visit : b.phoneHref || b.emailHref || b.mapHref);
+}
+
+/**
+ * A section's small label, heading and note, exactly as the owner left them.
+ * Nothing stands in for an empty one: words written here could not be edited.
+ */
+const sectionText = (value: unknown, olderTag = '') => {
+  const block = object(value);
+  return { tag: firstText(block.tag, olderTag && block[olderTag]), heading: businessText(block.headline), sub: businessText(block.sub) };
+};
+/**
+ * One value by name. The editor offers every full field path written in this file
+ * on all 24 designs, so a field only some layouts show is read this way and the
+ * hook in the layout itself is what offers it.
+ */
+const read = (value: unknown, key: string) => businessText(object(value)[key]);
+const link = (text: unknown, href: unknown) => ({ text: businessText(text), href: safeHref(href) });
+
+/** Menu words for a section: its label, else its heading, with the field to edit. Null leaves the link out. */
+export function businessMenu(b: ReturnType<typeof resolveBusiness>) {
+  const item = (shown: boolean, headingShown: boolean, text: { tag: string; heading: string }, tagField: string, headingField: string) => {
+    if (shown && text.tag) return { text: text.tag, field: tagField };
+    return shown && headingShown && text.heading ? { text: text.heading, field: headingField } : null;
+  };
+  const { sections, visible } = b;
+  return {
+    services: item(visible.services, visible.serviceHeading, sections.services, 'services.tag', 'services.headline'),
+    story: item(visible.story, visible.storyHeading, sections.story, 'about.tag', 'about.headline'),
+    gallery: item(visible.gallery, visible.galleryHeading, sections.gallery, 'gallery.tag', 'gallery.headline'),
+    visit: item(visible.visit, true, sections.visit, 'location.tag', 'location.headline'),
+  };
 }
 
 /** Normalizes the production schema and older review fixtures without inventing owner details. */
@@ -98,21 +147,27 @@ export function resolveBusiness(siteData: any = {}) {
     : rows(content.trust, 'cells').map((raw, fieldIndex) => { const item = object(raw); return { label: firstText(item.label, item.text), num: businessText(item.num), fieldIndex }; }))
     .filter(item => item.label || item.num);
   const highlights = trustItems.map(item => item.label);
+  const sections = {
+    services: sectionText(servicesBlock, 'title'), story: sectionText(about), gallery: sectionText(galleryBlock, 'title'),
+    process: sectionText(how), faq: sectionText(faqBlock), visit: sectionText(location),
+  };
+  const second = object(hero.cta2), directions = object(location.directions);
+  const mapHref = address ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent([name, address].filter(Boolean).join(', '))}` : '';
   const chosen = resolveTheme(layout, content.business_type, { lockVariant: true });
   const overrideCss = buildOverrideCss(chosen.scheme, chosen.pairing);
   return {
-    id: firstText(content.id, kind), code: businessText(siteData.customizations?.heroStyle), kind, name, eyebrow: firstText(hero.kicker, content.business_type),
+    id: firstText(content.id, kind), code: businessText(siteData.customizations?.heroStyle), kind, name, eyebrow: businessText(hero.kicker),
     headline: firstText(hero.headline, array(hero.headlineLines).map(businessText).join(' '), name),
     description: firstText(hero.sub, layout.tagline), story, storyLead, heroImage, gallery, services, highlights, trustItems, process, faq,
     favicon: image(layout.favicon), ogImage: image(layout.ogImage) || heroImage,
-    address, city, phone, email, hours, phoneHref, emailHref,
-    mapHref: address ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent([name, address].filter(Boolean).join(', '))}` : '',
-    cta: firstText(hero.cta1?.text, content.navCtaText, 'Get in touch'), ctaHref: safeHref(hero.cta1?.href),
-    serviceLabel: firstText(object(servicesBlock).tag, object(servicesBlock).title, 'What we offer'),
-    galleryLabel: firstText(galleryBlock.tag, galleryBlock.title, 'A closer look'),
-    storyTitle: businessText(about.headline), serviceHeading: businessText(object(servicesBlock).headline),
-    galleryHeading: businessText(galleryBlock.headline), processHeading: businessText(object(how).headline),
-    faqHeading: businessText(object(faqBlock).headline), visitHeading: businessText(location.headline),
+    address, city, locality: firstText(footer.locality, city), phone, email, hours, phoneHref, emailHref, mapHref,
+    cta: firstText(hero.cta1?.text, content.navCtaText), ctaHref: safeHref(hero.cta1?.href),
+    secondary: link(second.text, second.href), headerCta: link(content.navCtaText, content.navCtaHref),
+    servicesCta: link(read(servicesBlock, 'ctaLabel'), read(servicesBlock, 'ctaHref')),
+    // The map link and its plain name stay as the standard: both only repeat the address.
+    directions: { text: firstText(directions.text, 'Get directions'), href: safeHref(directions.href) || mapHref },
+    metaLine: read(hero, 'meta1'), notes: rows(footer, 'notes').map((line, fieldIndex) => ({ text: businessText(line), fieldIndex })).filter(line => line.text),
+    sections, visitAccents: businessAccents(location.headline),
     footerBrand: firstText(footer.brand, name), footerBlurb: firstText(footer.blurb, footer.brand_blurb),
     theme: themes[kind], sample: siteData.sample === true, overrideCss, overrideFontHref: buildFontHref(chosen.pairing),
     hasColorOverride: /--paper:/.test(overrideCss), hasFontOverride: /--sans:/.test(overrideCss),
@@ -122,11 +177,11 @@ export function resolveBusiness(siteData: any = {}) {
       heroButton: visibility.heroButton !== false, heroImage: visibility.heroImage !== false,
       highlights: visibility.trustBlock !== false && highlights.length > 0,
       services: visibility.servicesSection !== false && services.length > 0,
-      serviceHeading: visibility.servicesHeadline !== false, serviceList: visibility.servicesList !== false,
+      serviceHeading: visibility.servicesHeadline !== false, serviceSub: visibility.servicesSubheadline !== false, serviceList: visibility.servicesList !== false,
       story: visibility.aboutSection !== false && !!(story.some(Boolean) || storyLead),
       storyHeading: visibility.aboutHeadline !== false, storyDescription: visibility.aboutDescription !== false, storyImage: visibility.aboutImages !== false,
       gallery: visibility.gallerySection !== false && gallery.length > 0,
-      galleryHeading: visibility.galleryHeadline !== false, galleryItems: visibility.galleryItems !== false && visibility.galleryImages !== false,
+      galleryHeading: visibility.galleryHeadline !== false, gallerySub: visibility.gallerySubheadline !== false, galleryItems: visibility.galleryItems !== false && visibility.galleryImages !== false,
       process: visibility.howItWorksBlock !== false && process.length > 0,
       faq: visibility.faqBlock !== false && faq.length > 0,
       visit: visibility.locationBlock !== false && visibility.contactInfo !== false && !!(address || phoneHref || emailHref || hours.length),

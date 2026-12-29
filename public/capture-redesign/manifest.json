@@ -1,153 +1,153 @@
 {
   "version": 1,
   "approved": true,
-  "sourceHash": "83004533bb7170aef62aceb2041c2cdc4789c551238543baa5724ba1ce618730",
-  "catalogSha256": "dda20c14589fba1e0eca5180b9564317d89f8f76c298cb44797d85b35f424a68",
-  "catalogJsSha256": "f1dac2874870b199344ceca2c5b46c810c04013d93984300959654ec936ec020",
+  "sourceHash": "4afddae047c1cb2e489b173e10cf9584b07812eb09b0a42277f4b6806a2311d5",
+  "catalogSha256": "8e70c07db22f4cc4c71121ab7301d98b5d1c26f44f0fd5e7522f68bb918975ee",
+  "catalogJsSha256": "a2f87d5a432e0e79156433e748a965e4b18981d257b84f52e0f65c139cce538b",
   "documents": [
     {
       "id": "barber-editorial",
       "code": "business:CA",
       "file": "barber-editorial.html",
-      "sha256": "b56dab80462fee4a8372197d7dce4d4c38950db67cd89344669c7e929d9939f3"
+      "sha256": "b680f9f90a984969ce7643111e0268b141bd2037bc005164d4659cec9dad6867"
     },
     {
       "id": "barber-immersive",
       "code": "business:CB",
       "file": "barber-immersive.html",
-      "sha256": "f910c8b4019d37cf32c66e2eaf2c1e90db75db08e77d402c9f4a40bdf924461a"
+      "sha256": "6ba87c4bda4ddc080bd2be450013fd9b01bd4caa0d7f16642eab933d22473e99"
     },
     {
       "id": "barber-studio",
       "code": "business:CC",
       "file": "barber-studio.html",
-      "sha256": "3a42126b366179a29c3b52953474e53430793ab4864a2f5b5bcef26bd577510a"
+      "sha256": "add7aaa9e5f87266a4ec1d20387f5327f18bf0aa3cb4c002d269519c09a59f5c"
     },
     {
       "id": "repair-editorial",
       "code": "business:CD",
       "file": "repair-editorial.html",
-      "sha256": "5eac98f719e72e946a7f3800e35e2f262286ac28c321e3adb5b0ec1479753251"
+      "sha256": "d6e86349349aac575139fa1d531217c4b5dcd4b8689fb4e1e6de009a442f267b"
     },
     {
       "id": "repair-immersive",
       "code": "business:CE",
       "file": "repair-immersive.html",
-      "sha256": "e56db46be99155a044e7df1f60a67bdf033d890a2740810d8f7c3608322864e0"
+      "sha256": "518622a13fb5ad970cb98c4a7452614fd206fee0d7864873b64d5dfa85ab13f8"
     },
     {
       "id": "repair-studio",
       "code": "business:CF",
       "file": "repair-studio.html",
-      "sha256": "bb9cdcea97cd816f155734613fb49808df44c30387f6419e2ee5a83e2dbd394c"
+      "sha256": "9ee7c311cbf0a7b88c8ac9bb9b4dfc7b237e3737e147d5ead6e6c922cd53937c"
     },
     {
       "id": "spa-editorial",
       "code": "business:CG",
       "file": "spa-editorial.html",
-      "sha256": "fbfae9ec26fa923a82128dc0d716bbfdb5eeb1d7f0bb06c68297451426e6585f"
+      "sha256": "ca57576c185efb58b5b1dd8437eec2df27820c2d28feb39fba10ef22b3582860"
     },
     {
       "id": "spa-immersive",
       "code": "business:CH",
       "file": "spa-immersive.html",
-      "sha256": "1bb0a36b0768d49cbb96367a09e63f580ed51a9d7dc2ecb656db3b30e8033fd2"
+      "sha256": "410b67491c84a5bb63e70a14762f47b77ef7e9bf822e0905aa99982433806735"
     },
     {
       "id": "spa-studio",
       "code": "business:CI",
       "file": "spa-studio.html",
-      "sha256": "fe13501b2878217d9fd4409c0ad6d24327c14342a4bc2194960b1fdc29b8ee0d"
+      "sha256": "33991101c700c3797564b5f44224c486ca3ca88b954cb41c95752df1722cd988"
     },
     {
       "id": "food-editorial",
       "code": "business:CJ",
       "file": "food-editorial.html",
-      "sha256": "cdabe2ad83a8d7f7dfe913b89c8972f92c5f4628e35087f31fc35d78f8064534"
+      "sha256": "4fdd0838effa68feabd8cf69ba62232b62c5795ad9a9e2f79effe1268d79330b"
     },
     {
       "id": "food-immersive",
       "code": "business:CK",
       "file": "food-immersive.html",
-      "sha256": "a6bd0fafb6feade7a41f953055f00040d7f61be0b45d5cc5af4acbae96096cce"
+      "sha256": "52f7c33b6a72aee80c9c3a2e740e9bc125dbfd4978411f889d6e0f86a01eb2a7"
     },
     {
       "id": "food-studio",
       "code": "business:CL",
       "file": "food-studio.html",
-      "sha256": "b48c1990598ff5461e7a4fbd9db30a6ef592f5098545989895ad12e73db30085"
+      "sha256": "2f7f90b0695612a254c87627fd43759bd29fe6149a14edc0cd8bf9f05da10153"
     },
     {
       "id": "clinic-editorial",
       "code": "business:CM",
       "file": "clinic-editorial.html",
-      "sha256": "a3d5eb587dbe505a6b2bf8a40f3e4dba6ba8848b95e340395d44171176b59ef9"
+      "sha256": "a2001263ff76a1c02fc7134aeef392e227656dc4e8eb10238d56302e4d749ee6"
     },
     {
       "id": "clinic-immersive",
       "code": "business:CN",
       "file": "clinic-immersive.html",
-      "sha256": "bea7be2719a0a60a63fe5b3d2f53763f14f5f2b52987e1dfcbdafa7aa3b5a4d0"
+      "sha256": "4b1f82948a6903d43c06b9bfb12f5a771ed3d6527db21b84df9d96838f7d4b82"
     },
     {
       "id": "clinic-studio",
       "code": "business:CO",
       "file": "clinic-studio.html",
-      "sha256": "6fa80bbd4953a75c412cc993f2d756fc20904e8398f5c1967a7f5f5fff5faa6c"
+      "sha256": "a49a439022c0366fbcf002b6b1044474c13fd0ed0360f8ff3ff3c8a04d4c342d"
     },
     {
       "id": "law-editorial",
       "code": "business:CP",
       "file": "law-editorial.html",
-      "sha256": "db96d3b148e06d7f2ad16dc465e98751e29f2350ef93df38579d5083a56a9cb0"
+      "sha256": "be3e016ee5a741fde59f77746cfd6764a2e6034aad95f20260ddf325771e3eaa"
     },
     {
       "id": "law-immersive",
       "code": "business:CQ",
       "file": "law-immersive.html",
-      "sha256": "aba91320f31e7c1d793ac6d3e3d1aba30642ae6aa31cd55c41563fb4c3aaadcd"
+      "sha256": "9e8d9b838c8e01f92aeadadabad09a01ee61ec53e18f2f6b93dc6b7dc6ec1a56"
     },
     {
       "id": "law-studio",
       "code": "business:CR",
       "file": "law-studio.html",
-      "sha256": "9a1b965851a924cff5859180866f1b1a6a6478bb7ebe1f9a1255c8237e8774f7"
+      "sha256": "176c3e42c54d35da4d357850a3218e4af5f1003ff4d0ca27b259a4719117ef16"
     },
     {
       "id": "craft-editorial",
       "code": "business:CS",
       "file": "craft-editorial.html",
-      "sha256": "055641340bbe29a3953896d2eb8ec425b506c46311ceb62724a61218928d9f86"
+      "sha256": "5051678f9448868a263ed9ec29961df0c497e8684062ec39dfc516227209235e"
     },
     {
       "id": "craft-immersive",
       "code": "business:CT",
       "file": "craft-immersive.html",
-      "sha256": "55c3fd2f00ad49dc2da50cdb8c58a2845e173aa140a7b07642bea09c7665bf9e"
+      "sha256": "3e6056040082fe427d75e53bca0456c88151cb4c6ae12d7392858a8765129d6b"
     },
     {
       "id": "craft-studio",
       "code": "business:CU",
       "file": "craft-studio.html",
-      "sha256": "0446fc2a34d1eef8e4ae7f2bcd1079cc1696e71c4416cb767c296bbc43d2b5da"
+      "sha256": "014404a464cc84e135e5bbd1f49e1194f886c5245a2b414040603fe3022b3218"
     },
     {
       "id": "other-editorial",
       "code": "business:CV",
       "file": "other-editorial.html",
-      "sha256": "01718ce1b324beb93dc1c6639c54890e064f97d91fd3c4fc2244d705f1bffc26"
+      "sha256": "0daac585a486e32dd70e71453ddc74780f1b3a7c99a549265f4040938a7f2793"
     },
     {
       "id": "other-immersive",
       "code": "business:CW",
       "file": "other-immersive.html",
-      "sha256": "3127badc87763745b80f511423dd447f090ed62377ebe1797ae92edb11aab781"
+      "sha256": "aca824f27925baeda8da50da91731fd9306449cb3fbf8ebde90bef6fd8c4089d"
     },
     {
       "id": "other-studio",
       "code": "business:CX",
       "file": "other-studio.html",
-      "sha256": "bd70a396346c55ce77aa10872f020362a47b30a5cf3107e6594ac6056b90c824"
+      "sha256": "4b04afa89b0c10301f132e9b45bf0f246b8b1fc4f1deee70f8a2fea130bef1f7"
     }
   ]
 }

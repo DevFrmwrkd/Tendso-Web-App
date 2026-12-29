@@ -72,7 +72,21 @@ describe("approved business designs", () => {
                 "about.paragraphs.N", "gallery.items.N.image",
                 "how.steps.N.body", "faq.items.N.q", "faq.items.N.a",
                 "location.phone", "location.address",
+                "services.tag", "about.tag", "gallery.tag", "how.tag", "faq.tag", "location.tag",
+                "hero.cta2.text", "hero.cta2.href", "location.directions.text", "location.directions.href", "footer.locality",
             ]));
+        }
+    });
+
+    it.each([
+        ["Editorial", ["services.sub"]],
+        ["Immersive", ["services.ctaLabel", "services.ctaHref", "faq.sub"]],
+        ["Studio", ["services.ctaLabel", "services.ctaHref", "faq.sub", "gallery.sub", "location.sub", "hero.meta1", "navCtaText", "navCtaHref", "footer.notes.N"]],
+    ])("offers in %s only the extra inputs that layout shows", (style, shown) => {
+        const extras = ["services.sub", "services.ctaLabel", "services.ctaHref", "faq.sub", "gallery.sub", "location.sub", "hero.meta1", "navCtaText", "navCtaHref", "footer.notes.N"];
+        for (const { letters } of categories) {
+            const paths = TEMPLATE_FIELD_PATHS[`business:${letters[styles.indexOf(style)]}`];
+            expect(extras.filter((field) => paths.includes(field)).sort()).toEqual([...shown].sort());
         }
     });
 });

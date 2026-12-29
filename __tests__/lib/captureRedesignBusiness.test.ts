@@ -1,7 +1,7 @@
 import { readFileSync } from 'fs';
 import path from 'path';
 import { transformToAstroData } from '@/lib/astro-builder';
-import { businessCtaHref, businessKind, businessText, resolveBusiness } from '../../astro-site-template/src/components/capture-redesign/business';
+import { businessAccents, businessAnchor, businessCtaHref, businessKind, businessMenu, businessText, resolveBusiness } from '../../astro-site-template/src/components/capture-redesign/business';
 
 const productionContent = () => ({
   business_name: 'Sample Legal Studio', business_type: 'Law Office', business_city: 'Quezon City', tagline: 'A clear next step.',
@@ -94,6 +94,67 @@ describe('approved business templates with production content', () => {
     expect(b.visible.highlights).toBe(true);
   });
 
+  const ids = { services: '#offerings', story: '#story', gallery: '#gallery', visit: '#visit' };
+
+  it('reads every small label, heading and note from its own field', () => {
+    const block = (name: string) => ({ tag: `${name} label`, headline: `${name} heading`, sub: `${name} note` });
+    const b = resolveBusiness({ content: { about: block('Story'), services: block('Services'), gallery: block('Gallery'), how: block('Steps'), faq: block('Questions'), location: block('Visit') } });
+    expect(b.sections).toEqual(Object.fromEntries(Object.entries({ services: 'Services', story: 'Story', gallery: 'Gallery', process: 'Steps', faq: 'Questions', visit: 'Visit' })
+      .map(([key, name]) => [key, { tag: `${name} label`, heading: `${name} heading`, sub: `${name} note` }])));
+    const older = resolveBusiness({ content: { services: { title: 'Cuts' }, gallery: { title: 'The shop' } } });
+    expect([older.sections.services.tag, older.sections.gallery.tag]).toEqual(['Cuts', 'The shop']);
+  });
+
+  it('prints nothing of its own when the owner left a field empty', () => {
+    const b = resolveBusiness({ content: { business_name: 'Sample', business_type: 'Barber/Salon', services: { items: [{ title: 'Trim' }] }, gallery: { items: [{ image: '/room.webp' }] } } });
+    for (const text of Object.values(b.sections)) expect(text).toEqual({ tag: '', heading: '', sub: '' });
+    expect({ eyebrow: b.eyebrow, cta: b.cta, secondary: b.secondary.text, headerCta: b.headerCta.text, servicesCta: b.servicesCta.text, metaLine: b.metaLine, locality: b.locality, notes: b.notes, accents: b.visitAccents, caption: b.gallery[0].caption })
+      .toEqual({ eyebrow: '', cta: '', secondary: '', headerCta: '', servicesCta: '', metaLine: '', locality: '', notes: [], accents: [], caption: '' });
+    expect(businessMenu(b)).toEqual({ services: null, story: null, gallery: null, visit: null });
+  });
+
+  it('reads the links and small lines the layouts used to write themselves', () => {
+    const content = { business_city: 'Quezon City', navCtaText: 'Visit us', navCtaHref: '#visit', hero: { meta1: 'By appointment', cta2: { text: 'See the work', href: '#gallery' } },
+      services: { ctaLabel: 'Ask us', ctaHref: 'https://example.test/ask' }, location: { address: 'Sample Street' }, footer: { notes: ['© Sample', '', 'Open daily'] } };
+    const b = resolveBusiness({ content });
+    expect(b).toMatchObject({ headerCta: { text: 'Visit us', href: '#visit' }, secondary: { text: 'See the work', href: '#gallery' }, servicesCta: { text: 'Ask us', href: 'https://example.test/ask' }, metaLine: 'By appointment', locality: 'Quezon City',
+      notes: [{ text: '© Sample', fieldIndex: 0 }, { text: 'Open daily', fieldIndex: 2 }], directions: { text: 'Get directions', href: b.mapHref } });
+    const edited = resolveBusiness({ content: { ...content, footer: { locality: 'Diliman' }, location: { address: 'Sample Street', directions: { text: 'Open the map', href: 'https://example.test/map' } } } });
+    expect(edited).toMatchObject({ locality: 'Diliman', city: 'Quezon City', directions: { text: 'Open the map', href: 'https://example.test/map' } });
+    expect(resolveBusiness({ content: { hero: { cta2: { text: 'Bad', href: 'javascript:alert(1)' } } } }).secondary.href).toBe('');
+  });
+
+  it('leads a link to its section, and nowhere while that section is not on the page', () => {
+    const b = resolveBusiness({ content: { services: { items: [{ title: 'Trim' }] }, location: { address: 'Sample Street' } } });
+    expect(businessAnchor(b, ids, '#services')).toBe('#offerings');
+    expect(businessAnchor(b, ids, '#contact')).toBe('#visit');
+    expect(businessAnchor(b, ids, 'https://example.test/book', '#visit')).toBe('https://example.test/book');
+    // Hidden or empty section: no link, rather than one that leads somewhere else.
+    expect(businessAnchor(b, ids, '#gallery', '#visit')).toBe('');
+    expect(businessAnchor(resolveBusiness({}), ids, '', '#visit')).toBe('');
+    // No target typed yet, or one this layout does not have.
+    expect(businessAnchor(b, ids, '', '#services')).toBe('#offerings');
+    expect(businessAnchor(b, ids, '#prices', '#services')).toBe('#offerings');
+  });
+
+  it('names menu links after the section label, then its heading, with the field to edit', () => {
+    const content = { services: { tag: 'Cuts', headline: 'Our cuts', items: [{ title: 'Trim' }] }, about: { headline: 'Who we are', lead: 'Hello.' }, gallery: { headline: 'The shop', items: [{ image: '/room.webp' }] }, location: { tag: 'Find us' } };
+    expect(businessMenu(resolveBusiness({ content }))).toEqual({
+      services: { text: 'Cuts', field: 'services.tag' }, story: { text: 'Who we are', field: 'about.headline' }, gallery: { text: 'The shop', field: 'gallery.headline' }, visit: null });
+    expect(businessMenu(resolveBusiness({ content, visibility: { servicesSection: false, aboutHeadline: false } }))).toMatchObject({ services: null, story: null });
+  });
+
+  it('respects the switches for the notes under the services and gallery headings', () => {
+    expect(resolveBusiness({}).visible).toMatchObject({ serviceSub: true, gallerySub: true });
+    expect(resolveBusiness({ visibility: { servicesSubheadline: false, gallerySubheadline: false } }).visible).toMatchObject({ serviceSub: false, gallerySub: false });
+  });
+
+  it('keeps accent phrases and line breaks in a heading without printing HTML', () => {
+    expect(businessAccents('Let’s make it<br><em class="x">happen.</em>')).toEqual([{ text: 'Let’s make it\n', accent: false }, { text: 'happen.', accent: true }]);
+    expect(businessAccents(' Come by <script>alert(1)</script>today ')).toEqual([{ text: 'Come by today', accent: false }]);
+    expect(businessAccents(undefined)).toEqual([]);
+  });
+
   it('uses the existing whitelist for explicit color and font selections', () => {
     const b = resolveBusiness({ layout: { colorScheme: 'blue', fontPairing: 'modern' } });
     expect(b.hasColorOverride).toBe(true);
@@ -114,6 +175,7 @@ describe('approved business templates with production content', () => {
     const source = readFileSync(path.join(process.cwd(), 'astro-site-template/src/components/capture-redesign', `${name}.astro`), 'utf8');
     expect([...source.matchAll(/data-template-block="([A-Z-]+)"/g)].map(match => match[1])).toEqual(['HERO', 'TRUST', 'SERVICES', 'ABOUT', 'GALLERY', 'HOW-IT-WORKS', 'FAQ', 'LOCATION', 'FOOTER']);
     for (const field of ['business_name', 'hero.headline', 'hero.sub', 'hero.image', 'hero.cta1.text', 'hero.cta1.href', 'location.address', 'location.phone', 'contact.email', 'location.hours']) expect(source).toContain(`"${field}"`);
+    for (const field of ['services.tag', 'about.tag', 'gallery.tag', 'how.tag', 'faq.tag', 'location.tag', 'services.headline', 'about.headline', 'gallery.headline', 'how.headline', 'faq.headline', 'location.headline', 'hero.cta2.text', 'hero.cta2.href', 'location.directions.text', 'location.directions.href', 'footer.locality']) expect(source).toContain(`"${field}"`);
     expect(source).toContain('data-template-code=');
     for (const field of ['services.items.${service.fieldIndex}.desc', 'services.items.${service.fieldIndex}.note', 'about.paragraphs.${index}', 'gallery.items.${', 'how.steps.${step.fieldIndex}.body', 'faq.items.${item.fieldIndex}.q', 'faq.items.${item.fieldIndex}.a']) expect(source).toContain(field);
   });

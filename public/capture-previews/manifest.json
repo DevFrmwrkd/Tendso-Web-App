@@ -1,9 +1,9 @@
 {
   "version": 1,
-  "sourceHash": "8eb82c0815e8c2859830fefe465b40178203945a523ec686e4ff924b600f54fd",
-  "nativeSha256": "a8d1816c7fb00c8206ac6332f70dd2297f60903c7c19d5cfdc26872e15ef6b82",
-  "catalogSha256": "626bbf278e38d14901f3eb42482cc32ed93b8a4591b1c9eb39688d278cca321c",
-  "catalogJsSha256": "dd07888affe1e32074090d1cb35393287791dd9e67a814f046ab717f18c544ce",
+  "sourceHash": "f35bc6b2a6a92f0fbde1c527a990870bd06217e46c306c91cdebebc18aeaa9f2",
+  "nativeSha256": "a3fa27a1968c85ac121cc68aa3a7e33e4e486bd8b0e851e82ee889c45b4f5306",
+  "catalogSha256": "846763199748b137e39da21ee749508bbba7d114bac5423d8a9b7b9811f0e4ed",
+  "catalogJsSha256": "c8cbb060bab5edbb35bcfe7fd7060d092b7dc350c59bdd1fc1e9242e2cab1a30",
   "nativeCatalogSha256": "98de1fc5a1050f9630a812d9b160c0c21639fa75c999211c54b261475b35b887",
   "documents": [
     {
@@ -14,7 +14,7 @@
       "businessName": "Kanto Cuts",
       "preview": "/capture-previews/f.html",
       "file": "f.html",
-      "sha256": "319b22c2f39ee6ed541658190e47b7f3f3e45ff3e97453b2d8d9747467eb0247"
+      "sha256": "d2f65003b62afe135201c14aaead5c97f966cb34750f5c822e8700225720462b"
     },
     {
       "code": "barbershop:I",
@@ -24,7 +24,7 @@
       "businessName": "Kanto Cuts",
       "preview": "/capture-previews/i.html",
       "file": "i.html",
-      "sha256": "20282a708541200333e62dd9a263b7ba7ec285f00530a60ee3e3a0a49a5f3eef"
+      "sha256": "ab157c071d10641a43d2547fc574441aa7934910b41c5006f29f854aa97191ec"
     },
     {
       "code": "barbershop:J",
@@ -34,7 +34,7 @@
       "businessName": "Kanto Cuts",
       "preview": "/capture-previews/j.html",
       "file": "j.html",
-      "sha256": "215041267e7cec115ac4055c16352a5d3074819007158dda3325e62463ce070f"
+      "sha256": "89adacf3cafae1c23fa278b09ebf2bc4e10eb4b66bfcdea4b7e82e770ea8e08f"
     },
     {
       "code": "woodworks:BV",
@@ -44,7 +44,7 @@
       "businessName": "Likha Wood Studio",
       "preview": "/capture-previews/bv.html",
       "file": "bv.html",
-      "sha256": "283312e88d4315dca5a5be2831aa9dc1021d08e7b423bd26da55f6b6828d3249"
+      "sha256": "c45ef79f69b2f9384d5eff70c643d50e5153127e958bad7bbc8f8d5a5ad47d5d"
     },
     {
       "code": "woodworks:BW",
@@ -54,7 +54,7 @@
       "businessName": "Likha Wood Studio",
       "preview": "/capture-previews/bw.html",
       "file": "bw.html",
-      "sha256": "c0d7629a6c982e965139b61515a32bdf4e8966fe4ae86ad16f6c89686464b85e"
+      "sha256": "ddedb4626c62cc7a5266afefb63464a3b1b1690451c6758239bbf40878602cd4"
     },
     {
       "code": "florist:BS",
@@ -64,7 +64,7 @@
       "businessName": "Sinta Flower Studio",
       "preview": "/capture-previews/bs.html",
       "file": "bs.html",
-      "sha256": "29e4312169844e03e35001ca235f6a338f87d146e174dd7ce0400ed0f2656115"
+      "sha256": "8d41c0dce766caef25883b900da9ce0c6d6157251273e436f80591895b4c01e8"
     },
     {
       "code": "foodcraft:AL",
@@ -74,7 +74,7 @@
       "businessName": "Pan de Umaga",
       "preview": "/capture-previews/al.html",
       "file": "al.html",
-      "sha256": "408d2b4ca57da3967933c1268aa236543d9fcbb28968b6dfeffe47210098f9a0"
+      "sha256": "4c19d0d1b6f43d0bd6e0602fd6cc8da4bf7300ea24e7dc765c36d94ebf3d665b"
     },
     {
       "code": "foodcraft:BL",
@@ -84,7 +84,7 @@
       "businessName": "Haplos Coffee",
       "preview": "/capture-previews/bl.html",
       "file": "bl.html",
-      "sha256": "42df461a381a8a831016d88c4ec493b80648110e4e69f678a27f88ffe8485047"
+      "sha256": "218bc7e44eea87cc8e1c961f5dfca52bc671927ca51f72b6c38b9b52e29783bb"
     },
     {
       "code": "restaurant:U",
@@ -94,7 +94,7 @@
       "businessName": "Kusina ni Tala",
       "preview": "/capture-previews/u.html",
       "file": "u.html",
-      "sha256": "2674e72ddcc215326c40dbd05be994d215cc87437ad0d8ca03177cbc253829aa"
+      "sha256": "e0b4ff8b31056fad55e0c1182d658c641e8bf298e3b5c302996a4872abc6d38d"
     },
     {
       "code": "generic:B",
@@ -104,7 +104,7 @@
       "businessName": "Narra Legal Office",
       "preview": "/capture-previews/b.html",
       "file": "b.html",
-      "sha256": "ac6f901b990fa4e2cb6a8961f0660c291139642914bdae34623a6b2d941ff538"
+      "sha256": "7539172274bd0b3507b584334edd43a1323628a154f4c6cd52ca10852683fb45"
     },
     {
       "code": "generic:D",
@@ -114,7 +114,7 @@
       "businessName": "Narra Legal Office",
       "preview": "/capture-previews/d.html",
       "file": "d.html",
-      "sha256": "517f3e908bfa79bf10607edd7a7bce5a111a4515f5b9cc77c651cdac21602d05"
+      "sha256": "8f3dfd96d8a141187fe16576795a82a4d1a222007ba895a9be98313b50a529bd"
     },
     {
       "code": "generic:E",
@@ -124,7 +124,7 @@
       "businessName": "Narra Legal Office",
       "preview": "/capture-previews/e.html",
       "file": "e.html",
-      "sha256": "e74da9544013e45c047ac58960a6abdb0111a4b3a27631616ab773d95fc3eea9"
+      "sha256": "0bbbce98e14e939b25f0aee6035375dfd2e14b40c33a5430ccdfbf713d0a1e6d"
     },
     {
       "code": "generic:C",
@@ -134,7 +134,7 @@
       "businessName": "Hardin Handy",
       "preview": "/capture-previews/c.html",
       "file": "c.html",
-      "sha256": "013b491984d2c6df6ea91520475431b24f99f7c5e0d406cff6a875b2984b0ad6"
+      "sha256": "af410dfa9232f0eee51e9da4e2db9447f4ea7c43a0e94b0ced2ef906eaaccfc8"
     },
     {
       "code": "services:AS",
@@ -144,7 +144,7 @@
       "businessName": "Linis Lane",
       "preview": "/capture-previews/as.html",
       "file": "as.html",
-      "sha256": "62dcbb6642f555e290e3e720e96d3a72f4d9bbb4dfdf5974c4feab9cbdcf1d66"
+      "sha256": "2a4857aaedca116a1f32071e39e0dc7e9ee50e8dc425e3fe5277097c3318bfbd"
     },
     {
       "code": "generic:A",
@@ -154,7 +154,7 @@
       "businessName": "Liwanag Cafe",
       "preview": "/capture-previews/a.html",
       "file": "a.html",
-      "sha256": "a30111d73a42c2b34716c93e37afd6bbd402ad66ec1eb5e6fd23b7f2d6755cd2"
+      "sha256": "889c6bc6a0a82f7ad0a33d28e98d235c7dfc25e9be3842ce7679a81e6dcd78ee"
     },
     {
       "code": "autoshop:AF",
@@ -164,7 +164,7 @@
       "businessName": "Talyer Uno",
       "preview": "/capture-previews/af.html",
       "file": "af.html",
-      "sha256": "43ae53afb97065c891b1ac80be28c4861e55a76d26d4d0862cb476cd35b8ad42"
+      "sha256": "2cdf93dd7780fa2035f60638045b8e0bafd0da8d7d3211cbf3717314b6799cb2"
     },
     {
       "code": "autoshop:P",
@@ -174,7 +174,7 @@
       "businessName": "Talyer Uno",
       "preview": "/capture-previews/p.html",
       "file": "p.html",
-      "sha256": "b22b54cdfe4cf8d4a76d9d8dff50b32d260f8220e71f2929c6686ee1f9789590"
+      "sha256": "a0a84f3c9e5b6f30fa2eee9477d9942cda6478b1b74965cac00eb1c568cc5010"
     },
     {
       "code": "autoshop:AP",
@@ -184,7 +184,7 @@
       "businessName": "Talyer Uno",
       "preview": "/capture-previews/ap.html",
       "file": "ap.html",
-      "sha256": "7f9ab113131419cfa27838fe75252a0ec72a7c507cb612c5e614aac464b79444"
+      "sha256": "1ded7adc0843c0f2d469f3f6903e9965c9d4540d5df4308c696c30dfda60314d"
     },
     {
       "code": "salonspa:L",
@@ -194,7 +194,7 @@
       "businessName": "Silong Studio",
       "preview": "/capture-previews/l.html",
       "file": "l.html",
-      "sha256": "adcbff4a31666215b3a6efc9811179da9ce00384da10dacdbbd87cc47a850537"
+      "sha256": "f8c5282027d2a7b6445e9035750dda80e938d08588ff0a5fe366951507c6edc9"
     },
     {
       "code": "salonspa:N",
@@ -204,7 +204,7 @@
       "businessName": "Silong Studio",
       "preview": "/capture-previews/n.html",
       "file": "n.html",
-      "sha256": "b7e09d2e85c6e537659cccf742614194aee6ec174d1958c9cb59a9d94076cc50"
+      "sha256": "18e0679422e08916d55410830f889a66252daeaf4db08771da09de5cbf2741b4"
     },
     {
       "code": "salonspa:K",
@@ -214,7 +214,7 @@
       "businessName": "Silong Studio",
       "preview": "/capture-previews/k.html",
       "file": "k.html",
-      "sha256": "7827b72bca7294b97be2eb56978a266f7b3eaaf3c32824caae99ceb897dd25eb"
+      "sha256": "67e52c04fb2a6efa60fba6fb72a27339d882d357e3b8837808ad0682b9e8f358"
     }
   ]
 }
