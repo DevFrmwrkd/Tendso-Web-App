@@ -30,7 +30,7 @@ import { SettingsSkeleton, SiteSettings } from "./_components/SiteSettings"
  */
 export default function SiteSettingsPage() {
     const { isAdmin, loading, creator } = useAdminAuth()
-    // Recorded as `updatedBy` on every setting this page writes, as before.
+    // Sent with every setting, but the backend records the signed-in admin.
     const adminId = creator?._id ? String(creator._id) : undefined
 
     return (

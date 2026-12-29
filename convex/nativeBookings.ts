@@ -283,8 +283,8 @@ export const getSlotConfigInternal = internalQuery({
  * hours are their own availability. It is the one thing the role can write;
  * everything else it touches is read-only.
  *
- * Deliberately NOT settings.set — that mutation is public and unauthenticated,
- * so saving the booking hours through it would let anyone rewrite them.
+ * Deliberately NOT settings.set — that mutation is admin-only, so staff could
+ * not save through it, and it does not validate the schedule.
  *
  * Changing this does NOT change TidyCal, which is configured in its own
  * dashboard and is the fallback when our OAuth dies. If the two drift, both
