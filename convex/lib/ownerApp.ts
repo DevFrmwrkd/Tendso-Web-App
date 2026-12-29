@@ -77,8 +77,10 @@ export function publishPolicyFor(s: Pick<Doc<'submissions'>, 'contentSource' | '
 /**
  * A Studio first draft no admin has sent yet. Studio's copy and photos are saved
  * before the build that sets `previewHeldAt`, and stay if that build fails or is
- * skipped, so they are held until a site exists. A site an admin builds by hand
- * is held only for the owner app, where saving it sets `previewHeldAt` too. A published site is public, so nothing is left to hold.
+ * skipped, so they are held until a site exists. Held means hidden from both the
+ * owner and the capturing creator (lib/submissionAccess.ts). A site an admin
+ * builds by hand is held only for the owner app, where saving it sets
+ * `previewHeldAt` too. A published site is public, so nothing is left to hold.
  */
 export function previewHeld(
     s: Pick<Doc<'submissions'>, 'previewHeldAt' | 'previewReadyAt' | 'studioDraft'>,

@@ -28,7 +28,8 @@ export const publicationCheck = query({
     },
 });
 
-// Private generated website by submission ID (capturer, admin or linked owner).
+// Private generated website by submission ID (capturer, admin or linked owner;
+// only the admin while the draft is held for a check).
 // `htmlUrl` resolves the file-storage HTML (when the row uses htmlStorageId
 // instead of inline htmlContent — the built HTML can exceed Convex's 1 MiB
 // document limit). Readers use htmlContent when present, else fetch htmlUrl.
