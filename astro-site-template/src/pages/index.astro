@@ -57,6 +57,7 @@
  *   "medical:AQ"    → Batis Dental Studio
  *   "fitness:AR"    → Kalasag Strength Co.
  *   "services:AS"   → Labaná Laundry & Press (new family)
+ *   "services:CY"   → Price Board · services and prices first, for any service shop
  *   "education:AT"  → Talíno Learning Studio
  *   "trades:AU"     → Volt & Line Electrical Services
  *
@@ -129,6 +130,7 @@ import PageAP from '../components/autoshop/PageAP.astro';
 import PageAQ from '../components/medical/PageAQ.astro';
 import PageAR from '../components/fitness/PageAR.astro';
 import PageAS from '../components/services/PageAS.astro';
+import PageCY from '../components/services/PageCY.astro';
 import PageAT from '../components/education/PageAT.astro';
 import PageAU from '../components/trades/PageAU.astro';
 import PageBQ from '../components/trades/PageBQ.astro';
@@ -226,7 +228,7 @@ const tradesMatch = /^trades:(AK|AU|BQ)$/.exec(heroStyle);
 const tradesLetter = tradesMatch ? tradesMatch[1] : null;
 const foodcraftMatch = /^foodcraft:(AL|BL|BM|BN|BO)$/.exec(heroStyle);
 const foodcraftLetter = foodcraftMatch ? foodcraftMatch[1] : null;
-const servicesMatch = /^services:(AS)$/.exec(heroStyle);
+const servicesMatch = /^services:(AS|CY)$/.exec(heroStyle);
 const servicesLetter = servicesMatch ? servicesMatch[1] : null;
 const layoutsMatch = /^layouts:(A[V-Z]|BA)$/.exec(heroStyle);
 const layoutsLetter = layoutsMatch ? layoutsMatch[1] : null;
@@ -297,6 +299,7 @@ const anyLetter = genericLetter || barbershopLetter || salonspaLetter
 {medicalLetter === 'AQ' && <PageAQ siteData={data} />}
 {fitnessLetter === 'AR' && <PageAR siteData={data} />}
 {servicesLetter === 'AS' && <PageAS siteData={data} />}
+{servicesLetter === 'CY' && <PageCY siteData={data} />}
 {layoutsLetter === 'AV' && <PageAV siteData={data} />}
 {layoutsLetter === 'AW' && <PageAW siteData={data} />}
 {layoutsLetter === 'AX' && <PageAX siteData={data} />}

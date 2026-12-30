@@ -1,0 +1,74 @@
+---
+/**
+ * services / HeaderCY: shop name, menu and one button above a green rule.
+ * Under 900px the menu and the button move into the same drawer.
+ */
+import { newTab, type PriceBoard } from '../priceBoard';
+interface Props { board: PriceBoard; }
+const { brand, menu, headerButton } = Astro.props.board;
+const hasMenu = menu.length > 0 || !!headerButton.text;
+---
+{(brand || hasMenu) && (
+  <header class="pb-top">
+    <div class="pb-wrap pb-bar">
+      {brand && <a class="pb-shop" href="#main" data-field="footer.brand">{brand}</a>}
+      {hasMenu && (
+        <Fragment>
+          <button class="pb-burger" type="button" aria-label="Open navigation" aria-expanded="false" aria-controls="pb-menu">
+            <span aria-hidden="true"></span><span aria-hidden="true"></span><span aria-hidden="true"></span>
+          </button>
+          <nav class="pb-menu" id="pb-menu" aria-label="Main navigation">
+            {menu.map(link => <a class="pb-link" href={link.href} {...newTab(link.href)} data-field={`navbar_links.${link.i}.label`} data-href-field={`navbar_links.${link.i}.href`}>{link.text}</a>)}
+            {headerButton.text && <a class="btn" href={headerButton.href} {...newTab(headerButton.href)} data-field="navCtaText" data-href-field="navCtaHref">{headerButton.text}</a>}
+          </nav>
+        </Fragment>
+      )}
+    </div>
+  </header>
+)}
+<script is:inline>
+  (function () {
+    var header = document.querySelector('.pb-top'), burger = header && header.querySelector('.pb-burger');
+    if (!burger) return;
+    function open(yes) {
+      header.classList.toggle('open', yes);
+      burger.setAttribute('aria-expanded', yes ? 'true' : 'false');
+    }
+    burger.addEventListener('click', function () { open(!header.classList.contains('open')); });
+    header.querySelectorAll('.pb-menu a').forEach(function (link) { link.addEventListener('click', function () { open(false); }); });
+    document.addEventListener('keydown', function (event) {
+      if (event.key !== 'Escape' || !header.classList.contains('open')) return;
+      open(false);
+      burger.focus();
+    });
+  })();
+</script>
+<style>
+  .pb-top { padding-bottom: clamp(20px, 2.6vw, 38px); background-color: var(--paper); }
+  .pb-bar { display: flex; align-items: center; justify-content: space-between; gap: 16px 32px; padding: 24px 0; border-bottom: 2px solid var(--olive); }
+  .pb-shop {
+    flex: 0 1 auto; min-width: 0; overflow-wrap: anywhere; margin-right: auto; text-transform: uppercase;
+    font-family: var(--disp); font-weight: var(--head-weight); font-size: clamp(30px, 3.4vw, 46px); line-height: 1.12;
+  }
+  .pb-menu { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 10px 26px; min-width: 0; flex: 0 1 auto; max-width: 68%; }
+  .pb-link { font-family: var(--disp); font-weight: var(--head-weight); font-size: 19px; line-height: 1.3; text-transform: uppercase; overflow-wrap: anywhere; border-bottom: 3px solid transparent; }
+  .pb-link:hover { border-bottom-color: var(--accent); }
+  .pb-burger { display: none; flex: none; width: 48px; height: 48px; padding: 12px 9px; border: 0; border-radius: 0; background: transparent; color: inherit; cursor: pointer; }
+  .pb-burger span { display: block; height: 3px; background-color: currentColor; transition: transform .18s ease, opacity .18s ease; }
+  .pb-burger span + span { margin-top: 7px; }
+  .pb-top.open .pb-burger span:nth-child(1) { transform: translateY(10px) rotate(45deg); }
+  .pb-top.open .pb-burger span:nth-child(2) { opacity: 0; }
+  .pb-top.open .pb-burger span:nth-child(3) { transform: translateY(-10px) rotate(-45deg); }
+  @media (prefers-reduced-motion: reduce) { .pb-burger span { transition: none; } }
+  @media (max-width: 900px) {
+    .pb-bar { flex-wrap: wrap; gap: 0 16px; padding: 16px 0; }
+    .pb-shop { flex: 1 1 0; font-size: 30px; }
+    .pb-burger { display: block; margin-right: -9px; }
+    .pb-menu { display: none; flex: 1 0 100%; max-width: none; flex-direction: column; flex-wrap: nowrap; align-items: stretch; gap: 0; padding-top: 12px; }
+    .pb-top.open .pb-menu { display: flex; }
+    .pb-link { padding: 12px 0; border-bottom: 2px solid var(--olive); }
+    .pb-link:hover { border-bottom-color: var(--olive); }
+    .pb-menu .btn { margin-top: 16px; }
+  }
+  @media (max-width: 520px) { .pb-shop { font-size: 28px; } }
+</style>

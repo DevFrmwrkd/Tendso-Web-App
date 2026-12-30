@@ -1,0 +1,24 @@
+---
+/** services / TrustCY: a strip of short facts in one ruled box. */
+import { columnsFor, type PriceBoard } from '../priceBoard';
+interface Props { board: PriceBoard; }
+const { facts } = Astro.props.board;
+const cols = columnsFor(facts.length, 4);
+---
+{facts.length > 0 && (
+  <section class="pb-part pb-facts">
+    <div class="pb-wrap pb-box pb-split">
+      <ul class="pb-cells" data-cols={cols} style={`--cols:${cols}`}>
+        {facts.map(fact => (
+          <li class="pb-cell">
+            {fact.num && <p class="pb-name pb-dash" data-field={`trust.cells.${fact.i}.num`}>{fact.num}</p>}
+            {fact.label && <p class={fact.num ? 'pb-copy' : 'pb-name pb-dash'} data-field={`trust.cells.${fact.i}.label`}>{fact.label}</p>}
+          </li>
+        ))}
+      </ul>
+    </div>
+  </section>
+)}
+<style>
+  .pb-facts { padding: clamp(28px, 3.7vw, 48px) 0; }
+</style>

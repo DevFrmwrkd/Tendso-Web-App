@@ -1,0 +1,86 @@
+---
+/**
+ * services / LocationCY: map on the left, address, hours and contact links on
+ * the right. The map panel is a plain tint until the map loads. The map uses
+ * the shop's coordinates, or looks the address up once in the visitor's browser.
+ *
+ * The hours cells carry data-block because their fields belong to the footer:
+ * hiding the footer in the editor picks the section with the most footer fields,
+ * and a week of hours would otherwise make that this one.
+ */
+import { newTab, type PriceBoard } from '../priceBoard';
+interface Props { board: PriceBoard; }
+const { shown, ids, location: visit } = Astro.props.board;
+const { map, directions } = visit;
+const phoneField = visit.phoneIsOwn ? 'location.phone' : 'contact.phone';
+const hasDetails = !!(visit.address || visit.hours.length || visit.hoursLine || visit.phone || visit.email || directions.href);
+---
+{shown.location && (
+  <section class="pb-part" id={ids.location}>
+    <div class="pb-wrap">
+      {visit.headline && <h2 class="pb-h2" data-field="location.headline" set:html={visit.headline}></h2>}
+      <div class:list={['pb-visit', { 'with-map': map && hasDetails }]}>
+        {map && <div class="pb-map" id="map" role="region" aria-label={map.label || undefined} data-label={map.label} data-lat={map.point?.lat} data-lng={map.point?.lng} data-query={map.query}></div>}
+        {hasDetails && (
+          <div class="pb-details">
+            {visit.address && <address class="pb-name pb-address" data-field="location.address">{visit.address}</address>}
+            {visit.hours.length > 0 && (
+              <dl class="pb-hours">
+                {visit.hours.map(row => (
+                  <div>
+                    <dt data-field={visit.hoursBlock && `footer.hours.${row.i}.day`} data-block={visit.hoursBlock}>{row.day}</dt>
+                    <dd data-field={visit.hoursBlock && `footer.hours.${row.i}.time`} data-block={visit.hoursBlock}>{row.time}</dd>
+                  </div>
+                ))}
+              </dl>
+            )}
+            {visit.hoursLine && <p class="pb-copy" data-field="location.hours">{visit.hoursLine}</p>}
+            {(visit.phone || visit.email || directions.href) && (
+              <ul class="pb-reach">
+                {visit.phone && <li>{visit.phoneHref ? <a href={visit.phoneHref} data-field={phoneField}>{visit.phone}</a> : <span data-field={phoneField}>{visit.phone}</span>}</li>}
+                {visit.email && <li>{visit.emailHref ? <a href={visit.emailHref} data-field="contact.email">{visit.email}</a> : <span data-field="contact.email">{visit.email}</span>}</li>}
+                {directions.href && <li><a href={directions.href} {...newTab(directions.href)} data-field="location.directions.text" data-href-field="location.directions.href">{directions.text}</a></li>}
+              </ul>
+            )}
+          </div>
+        )}
+      </div>
+    </div>
+  </section>
+)}
+{shown.location && map && (
+  <script is:inline>
+    (function () {
+      var panel = document.getElementById('map');
+      if (!panel) return;
+      function draw(lat, lng, tries) {
+        if (window.__servicesCYInitMap) window.__servicesCYInitMap(panel, lat, lng);
+        else if (tries < 50) setTimeout(function () { draw(lat, lng, tries + 1); }, 80);
+      }
+      var lat = parseFloat(panel.dataset.lat), lng = parseFloat(panel.dataset.lng);
+      if (!isNaN(lat) && !isNaN(lng)) { draw(lat, lng, 0); return; }
+      fetch('https://nominatim.openstreetmap.org/search?format=json&limit=1&q=' + encodeURIComponent(panel.dataset.query || ''), { headers: { 'Accept-Language': 'en' } })
+        .then(function (answer) { return answer.ok ? answer.json() : []; })
+        .then(function (found) {
+          var first = found && found[0];
+          if (first && !isNaN(parseFloat(first.lat)) && !isNaN(parseFloat(first.lon))) draw(parseFloat(first.lat), parseFloat(first.lon), 0);
+        })
+        .catch(function () { /* the plain panel stays */ });
+    })();
+  </script>
+)}
+<style>
+  .with-map { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: clamp(24px, 4vw, 48px); align-items: start; }
+  .pb-map { position: relative; z-index: 0; aspect-ratio: 7 / 4; min-height: 260px; width: 100%; background-color: var(--card); }
+  .pb-details { display: grid; gap: 18px; min-width: 0; overflow-wrap: anywhere; }
+  .pb-address { white-space: pre-line; }
+  .pb-hours { display: grid; gap: 6px; }
+  .pb-hours div { display: grid; grid-template-columns: minmax(0, 9rem) minmax(0, 1fr); gap: 0 12px; }
+  .pb-reach { display: grid; gap: 4px; justify-items: start; font-weight: 600; }
+  .pb-reach a { display: inline-block; padding: 6px 0; text-decoration: underline; text-decoration-color: var(--accent); text-decoration-thickness: 2px; text-underline-offset: 5px; }
+  .pb-reach a:hover { text-decoration-color: currentColor; }
+  @media (max-width: 760px) {
+    .with-map { grid-template-columns: minmax(0, 1fr); }
+    .pb-map { aspect-ratio: 16 / 10; min-height: 0; }
+  }
+</style>
