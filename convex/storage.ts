@@ -1,6 +1,7 @@
 import { v } from 'convex/values';
 import { query, mutation } from './_generated/server';
 import { Id } from './_generated/dataModel';
+import { requireAdmin } from './lib/auth';
 
 /**
  * Generate an upload URL for Convex file storage (legacy).
@@ -79,12 +80,13 @@ export const getUrls = query({
  *
  * Accepts a string for cross-caller compatibility. If the string looks like
  * an R2 relative path or a full URL, Convex storage deletion is skipped
- * (R2 files must be deleted through `r2.deleteFile`). Mobile-referenced —
- * do not tighten the validator.
+ * (R2 files must be deleted through `r2.deleteFile`). Admin only: no web or
+ * mobile build calls this.
  */
 export const deleteFile = mutation({
     args: { storageId: v.string() },
     handler: async (ctx, args) => {
+        await requireAdmin(ctx);
         const s = args.storageId;
         const looksLikeR2 = s.startsWith('http://') || s.startsWith('https://') || /^(images|videos|audio)\//.test(s);
         if (looksLikeR2) {
