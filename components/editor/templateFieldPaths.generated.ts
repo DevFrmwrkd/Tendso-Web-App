@@ -9868,6 +9868,7 @@ export const TEMPLATE_FIELD_PATHS: Record<string, string[]> = {
         "how.headline",
         "how.steps.N.body",
         "how.steps.N.title",
+        "location",
         "location.address",
         "location.directions.href",
         "location.directions.text",

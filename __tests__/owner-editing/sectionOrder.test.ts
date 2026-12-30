@@ -26,6 +26,12 @@ describe('movableBlocks', () => {
     it('lists the sections that share a parent, in page order, never the hero or footer', () => {
         expect(movableBlocks(page(SECTIONS))).toEqual(['ABOUT', 'SERVICES', 'FAQ', 'LOCATION']);
     });
+    it('finds a section that names its block when nothing in it has a hook of that block', () => {
+        const bare = (mark: string) => page(SECTIONS.replace('<section id="location"><p data-field="location.address">', `<section id="location"${mark}><p>`));
+        expect(movableBlocks(bare(' data-block="location"'))).toEqual(['ABOUT', 'SERVICES', 'FAQ', 'LOCATION']);
+        expect(movableBlocks(bare(''))).toEqual(['ABOUT', 'SERVICES', 'FAQ']);
+        expect(ids(applySectionOrder(bare(' data-block="location"'), ['LOCATION', 'ABOUT', 'SERVICES', 'FAQ']))).toEqual(['hero', 'div', 'location', 'about', 'services', 'faq', 'script']);
+    });
     it('is empty for a page with nothing to move', () => {
         expect(movableBlocks(page('<section><h1 data-field="hero.headline">x</h1></section>'))).toEqual([]);
         expect(movableBlocks('')).toEqual([]);

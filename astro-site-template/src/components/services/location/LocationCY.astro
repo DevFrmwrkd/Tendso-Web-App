@@ -1,8 +1,12 @@
 ---
 /**
  * services / LocationCY: map on the left, address, hours and contact links on
- * the right. The map panel is a plain tint until the map loads. The map uses
- * the shop's coordinates, or looks the address up once in the visitor's browser.
+ * the right. The map panel is a plain tint until PageCY's last script draws the
+ * map. That script stays out of this file because a section can be moved after
+ * the build, and a script beside it would stay behind.
+ *
+ * The section names its own block, so the editor can hide and move it even when
+ * it only holds a map or details whose fields belong to another block.
  *
  * The hours cells carry data-block because their fields belong to the footer:
  * hiding the footer in the editor picks the section with the most footer fields,
@@ -16,7 +20,7 @@ const phoneField = visit.phoneIsOwn ? 'location.phone' : 'contact.phone';
 const hasDetails = !!(visit.address || visit.hours.length || visit.hoursLine || visit.phone || visit.email || directions.href);
 ---
 {shown.location && (
-  <section class="pb-part" id={ids.location}>
+  <section class="pb-part" id={ids.location} data-block="location">
     <div class="pb-wrap">
       {visit.headline && <h2 class="pb-h2" data-field="location.headline" set:html={visit.headline}></h2>}
       <div class:list={['pb-visit', { 'with-map': map && hasDetails }]}>
@@ -47,27 +51,6 @@ const hasDetails = !!(visit.address || visit.hours.length || visit.hoursLine || 
       </div>
     </div>
   </section>
-)}
-{shown.location && map && (
-  <script is:inline>
-    (function () {
-      var panel = document.getElementById('map');
-      if (!panel) return;
-      function draw(lat, lng, tries) {
-        if (window.__servicesCYInitMap) window.__servicesCYInitMap(panel, lat, lng);
-        else if (tries < 50) setTimeout(function () { draw(lat, lng, tries + 1); }, 80);
-      }
-      var lat = parseFloat(panel.dataset.lat), lng = parseFloat(panel.dataset.lng);
-      if (!isNaN(lat) && !isNaN(lng)) { draw(lat, lng, 0); return; }
-      fetch('https://nominatim.openstreetmap.org/search?format=json&limit=1&q=' + encodeURIComponent(panel.dataset.query || ''), { headers: { 'Accept-Language': 'en' } })
-        .then(function (answer) { return answer.ok ? answer.json() : []; })
-        .then(function (found) {
-          var first = found && found[0];
-          if (first && !isNaN(parseFloat(first.lat)) && !isNaN(parseFloat(first.lon))) draw(parseFloat(first.lat), parseFloat(first.lon), 0);
-        })
-        .catch(function () { /* the plain panel stays */ });
-    })();
-  </script>
 )}
 <style>
   .with-map { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: clamp(24px, 4vw, 48px); align-items: start; }

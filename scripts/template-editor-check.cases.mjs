@@ -1,6 +1,7 @@
 /** Small pages for each rule of scripts/check-template-editor.mjs. Run: node --test scripts/template-editor-check.cases.mjs */
 import assert from 'node:assert/strict';
-import { execFileSync } from 'node:child_process';
+import { execFileSync, spawn } from 'node:child_process';
+import { once } from 'node:events';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -11,7 +12,7 @@ import { BASELINE_FILE, compareBaseline, formatBaseline, mainBaseline, parseBase
 import { checkAstroPackages, pageFolder, removeScratch, routeSource, routerImports, sharedStylesWorker } from './template-editor-check/build.mjs';
 import { VISIBILITY_KEYS, buildVersions, markersSeen } from './template-editor-check/content.mjs';
 import { loadEditor, offeredPaths } from './template-editor-check/editor.mjs';
-import { WIDTHS, checkControl, findBrowser, widthFindings } from './template-editor-check/widths.mjs';
+import { WIDTHS, checkControl, closeBrowser, findBrowser, widthFindings } from './template-editor-check/widths.mjs';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const editor = await loadEditor(root);
@@ -181,6 +182,23 @@ test('a browser is found in its usual place or through TENDSO_CHECK_BROWSER, and
   assert.equal(findBrowser({ env: { TENDSO_CHECK_BROWSER: '/opt/chrome' }, platform: 'linux', exists: file => file === '/opt/chrome' }), '/opt/chrome');
   assert.throws(() => findBrowser({ env: { TENDSO_CHECK_BROWSER: '/gone' }, platform: 'linux', exists: () => false }), /does not exist/);
   assert.throws(() => findBrowser({ env: {}, platform: 'linux', exists: () => false }), /needs Chrome or Edge/);
+});
+
+test('closing the browser waits for it to end, and not again once a signal ended it', { timeout: 20_000 }, async t => {
+  const start = () => { const child = spawn(process.execPath, ['-e', 'setInterval(() => {}, 1000)'], { stdio: 'ignore', windowsHide: true }); t.after(() => child.kill()); return child; };
+  const running = start();
+  await once(running, 'spawn');
+  await closeBrowser(running);
+  assert.ok(running.signalCode, 'the browser was still running');
+
+  const ended = start();
+  await once(ended, 'spawn');
+  ended.kill();
+  await once(ended, 'exit');
+  assert.equal(ended.exitCode, null);
+  const waited = await Promise.race([closeBrowser(ended).then(() => 'done'), new Promise(resolve => { setTimeout(resolve, 2000, 'still waiting').unref(); })]);
+  assert.equal(waited, 'done');
+  await closeBrowser(undefined); // The browser never started.
 });
 
 test('the baseline only gets shorter', () => {

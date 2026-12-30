@@ -15,7 +15,7 @@ import { fileURLToPath } from 'node:url';
 import { buildPages, checkAstroPackages, pageFolder, removeScratch } from './template-editor-check/build.mjs';
 import { buildVersions } from './template-editor-check/content.mjs';
 import { loadEditor } from './template-editor-check/editor.mjs';
-import { findBrowser } from './template-editor-check/widths.mjs';
+import { closeBrowser, findBrowser } from './template-editor-check/widths.mjs';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const CODE = 'services:CY';
@@ -97,7 +97,7 @@ async function look(dist, profile, options) {
     });
   } finally {
     clearTimeout(timer);
-    if (browser?.pid && browser.exitCode === null) await new Promise(resolve => { browser.once('exit', resolve); browser.kill(); });
+    await closeBrowser(browser);
     server?.closeAllConnections();
     server?.close();
   }

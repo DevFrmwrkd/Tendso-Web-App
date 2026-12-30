@@ -215,23 +215,37 @@ const headings = __themePairing && !['bold', 'creative'].includes(__themePairing
 
   <script is:inline src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
   <script is:inline>
-    // Draws the shop's map into the panel LocationCY leaves for it.
-    window.__servicesCYInitMap = function (panel, lat, lng) {
-      if (!window.L) return;
-      var map = L.map(panel, { scrollWheelZoom: false }).setView([lat, lng], 15);
-      L.tileLayer('https://basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png', { attribution: '&copy; OpenStreetMap &copy; CARTO', maxZoom: 19, subdomains: 'abcd' }).addTo(map);
-      var pin = L.divIcon({
-        className: 'pb-pin', iconSize: [34, 44], iconAnchor: [17, 44], popupAnchor: [0, -40],
-        html: '<svg viewBox="0 0 34 44" width="34" height="44" aria-hidden="true"><path fill="currentColor" d="M17 0C7.6 0 0 7.6 0 17c0 12.2 17 27 17 27s17-14.8 17-27C34 7.6 26.4 0 17 0Z"/><circle cx="17" cy="17" r="6.5" fill="#fff"/></svg>'
-      });
-      var marker = L.marker([lat, lng], { icon: pin, alt: panel.dataset.label || '' }).addTo(map);
-      if (panel.dataset.label) {
-        // textContent, so the shop's name is never read as markup.
-        var label = document.createElement('strong');
-        label.textContent = panel.dataset.label;
-        marker.bindPopup(label);
+    // Draws the shop's map into the panel LocationCY leaves for it, from the shop's coordinates or by looking the
+    // address up once. This is the last thing on the page: every section is there, wherever it was moved to, and the
+    // browser has waited for the map library above, however slow it was.
+    (function () {
+      var panel = document.getElementById('map');
+      if (!panel || !window.L) return;
+      function draw(lat, lng) {
+        var map = L.map(panel, { scrollWheelZoom: false }).setView([lat, lng], 15);
+        L.tileLayer('https://basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png', { attribution: '&copy; OpenStreetMap &copy; CARTO', maxZoom: 19, subdomains: 'abcd' }).addTo(map);
+        var pin = L.divIcon({
+          className: 'pb-pin', iconSize: [34, 44], iconAnchor: [17, 44], popupAnchor: [0, -40],
+          html: '<svg viewBox="0 0 34 44" width="34" height="44" aria-hidden="true"><path fill="currentColor" d="M17 0C7.6 0 0 7.6 0 17c0 12.2 17 27 17 27s17-14.8 17-27C34 7.6 26.4 0 17 0Z"/><circle cx="17" cy="17" r="6.5" fill="#fff"/></svg>'
+        });
+        var marker = L.marker([lat, lng], { icon: pin, alt: panel.dataset.label || '' }).addTo(map);
+        if (panel.dataset.label) {
+          // textContent, so the shop's name is never read as markup.
+          var label = document.createElement('strong');
+          label.textContent = panel.dataset.label;
+          marker.bindPopup(label);
+        }
       }
-    };
+      var lat = parseFloat(panel.dataset.lat), lng = parseFloat(panel.dataset.lng);
+      if (!isNaN(lat) && !isNaN(lng)) { draw(lat, lng); return; }
+      fetch('https://nominatim.openstreetmap.org/search?format=json&limit=1&q=' + encodeURIComponent(panel.dataset.query || ''), { headers: { 'Accept-Language': 'en' } })
+        .then(function (answer) { return answer.ok ? answer.json() : []; })
+        .then(function (found) {
+          var first = found && found[0];
+          if (first && !isNaN(parseFloat(first.lat)) && !isNaN(parseFloat(first.lon))) draw(parseFloat(first.lat), parseFloat(first.lon));
+        })
+        .catch(function () { /* the plain panel stays */ });
+    })();
   </script>
 </body>
 </html>
