@@ -46,8 +46,9 @@ const hasMenu = menu.length > 0 || !!headerButton.text;
 <style>
   .pb-top { padding-bottom: clamp(20px, 2.6vw, 38px); background-color: var(--paper); }
   .pb-bar { display: flex; align-items: center; justify-content: space-between; gap: 16px 32px; padding: 24px 0; border-bottom: 2px solid var(--olive); }
+  /* Shrinks beside the menu, but not below its longest word. The cap is for a single word too long for the bar. */
   .pb-shop {
-    flex: 0 1 auto; min-width: 0; overflow-wrap: anywhere; margin-right: auto; text-transform: uppercase;
+    flex: 0 1 auto; max-width: 66%; overflow-wrap: break-word; margin-right: auto; text-transform: uppercase;
     font-family: var(--disp); font-weight: var(--head-weight); font-size: clamp(30px, 3.4vw, 46px); line-height: 1.12;
   }
   .pb-menu { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 10px 26px; min-width: 0; flex: 0 1 auto; max-width: 68%; }
@@ -62,7 +63,7 @@ const hasMenu = menu.length > 0 || !!headerButton.text;
   @media (prefers-reduced-motion: reduce) { .pb-burger span { transition: none; } }
   @media (max-width: 900px) {
     .pb-bar { flex-wrap: wrap; gap: 0 16px; padding: 16px 0; }
-    .pb-shop { flex: 1 1 0; font-size: 30px; }
+    .pb-shop { flex: 1 1 0; min-width: 0; max-width: none; font-size: 30px; }
     .pb-burger { display: block; margin-right: -9px; }
     .pb-menu { display: none; flex: 1 0 100%; max-width: none; flex-direction: column; flex-wrap: nowrap; align-items: stretch; gap: 0; padding-top: 12px; }
     .pb-top.open .pb-menu { display: flex; }

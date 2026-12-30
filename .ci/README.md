@@ -30,6 +30,7 @@ The verifier removes inherited Git routing variables and blanks credential-like 
 - Frontend build guard regressions: `node --test .ci/build-tendso-cases.mjs .ci/build-next-chunks-cases.mjs .ci/build-mobile-cases.mjs .ci/dependency-watch-roots-cases.mjs`
 - Template guards: `npm run check:templates`
 - Template editor check cases: `node --test scripts/template-editor-check.cases.mjs`
+- Price Board split-word check: `node --test scripts/price-board-words.cases.mjs` (builds that design and opens it in Chrome or Edge)
 - Template editor check: `node scripts/check-template-editor.mjs` (about one to two minutes)
 - Web TypeScript: `npm run typecheck`
 - Web lint with reviewed existing-error baseline: `node .ci/check-lint-baseline.mjs`

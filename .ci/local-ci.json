@@ -32,7 +32,8 @@
       "command": "node",
       "args": [
         "--test",
-        "scripts/template-editor-check.cases.mjs"
+        "scripts/template-editor-check.cases.mjs",
+        "scripts/price-board-words.cases.mjs"
       ]
     },
     {

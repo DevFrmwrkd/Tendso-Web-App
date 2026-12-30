@@ -40,8 +40,10 @@ const hasMore = foot.social.length > 0 || foot.notes.length > 0;
 )}
 <style>
   .pb-foot { padding: clamp(28px, 3vw, 44px) 0; overflow-wrap: anywhere; }
-  .pb-main { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, auto) minmax(0, 1fr); align-items: center; gap: 16px 32px; }
-  .pb-shop { font-family: var(--disp); font-weight: var(--head-weight); font-size: 30px; line-height: 1.15; text-transform: uppercase; }
+  /* The name and the address keep their width first and the links wrap in what is left. The name's column is
+     never narrower than its longest word; the cap is for a single word too long for any column. */
+  .pb-main { display: grid; grid-template-columns: minmax(min-content, 1fr) minmax(0, auto) minmax(11rem, 1fr); align-items: center; gap: 16px 32px; }
+  .pb-shop { min-width: 11rem; max-width: max(20rem, 26vw); overflow-wrap: break-word; font-family: var(--disp); font-weight: var(--head-weight); font-size: 30px; line-height: 1.15; text-transform: uppercase; }
   .pb-links { display: flex; flex-wrap: wrap; gap: 4px 28px; }
   .pb-main .pb-links { grid-column: 2; justify-content: center; }
   .pb-links a { display: inline-block; padding: 6px 0; border-bottom: 2px solid transparent; }
@@ -51,6 +53,7 @@ const hasMore = foot.social.length > 0 || foot.notes.length > 0;
   .pb-main + .pb-more { margin-top: 20px; padding-top: 14px; border-top: 2px solid currentColor; }
   @media (max-width: 760px) {
     .pb-main { grid-template-columns: minmax(0, 1fr); }
+    .pb-shop { max-width: none; }
     .pb-main .pb-links { grid-column: auto; display: grid; justify-content: start; gap: 2px; }
     address { grid-column: auto; text-align: left; }
   }

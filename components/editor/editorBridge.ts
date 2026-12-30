@@ -268,7 +268,8 @@ export const EDITOR_BRIDGE_SCRIPT = `
                 if (at === -1) { hosts.push(host); counts.push(1); } else { counts[at]++; }
             }
             var sec = null, bestN = 0;
-            for (k = 0; k < hosts.length; k++) { if (counts[k] > bestN) { bestN = counts[k]; sec = hosts[k]; } }
+            // Opening hours are stored with the footer but may be drawn elsewhere, so on a tie the real <footer> wins.
+            for (k = 0; k < hosts.length; k++) { if (counts[k] > bestN || (counts[k] === bestN && pfx === 'footer' && hosts[k].tagName === 'FOOTER')) { bestN = counts[k]; sec = hosts[k]; } }
             if (sec) sec.style.display = msg.visible ? '' : 'none';
             return;
         }
