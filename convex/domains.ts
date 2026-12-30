@@ -447,9 +447,12 @@ const DOMAIN_COST_CEILING_PHP = 1000
  */
 const FROZEN_QUOTE_TOLERANCE = 0.10
 /** Hard bound on how far a frozen quote may raise the ceiling above the policy
- *  number. Exists because the quote arrives via an unauthenticated mutation —
- *  see automaticCeilingForSubmission. */
+ *  number. Exists because the quote is sent by the creator's app — see
+ *  automaticCeilingForSubmission. */
 const ABSOLUTE_CEILING_MULTIPLE = 2
+/** The most an automatic purchase may cost over the frozen quote: the same ₱500
+ *  the default above already accepts losing against the flat add-on. */
+const MAX_SHORTFALL_PHP = 500
 
 /**
  * The configured ceiling, overridable per deployment.
@@ -459,7 +462,8 @@ const ABSOLUTE_CEILING_MULTIPLE = 2
  * seconds WITHOUT a deploy — the intended response to a stuck order at 2am. Same
  * escape hatch as OWNER_INTAKE_DAILY_LIMIT (convex/ownerIntake.ts:341). A garbled
  * value must not silently become a blank cheque, so it falls back to the constant
- * and shouts in the logs.
+ * and shouts in the logs. It cannot lift MAX_SHORTFALL_PHP on an order with a
+ * frozen quote: an admin buys those from the domain page.
  */
 function configuredDomainCostCeilingPHP(): number {
     const raw = process.env.DOMAIN_MAX_COST_PHP
@@ -480,7 +484,8 @@ function configuredDomainCostCeilingPHP(): number {
  * human-readable description of where it came from (used in the refusal
  * message, the log line and the alert).
  *
- * Two sources, and we take the higher:
+ * Two sources. We take the higher, but never more than MAX_SHORTFALL_PHP over
+ * the quote, which is what the owner was charged for the domain:
  *   1. The policy default / env override — a flat number, no tolerance.
  *   2. The quote frozen into this sale, +FROZEN_QUOTE_TOLERANCE. On the creator
  *      funnel `domainCostPHP` is the domain's REAL registrar price, which is
@@ -508,14 +513,19 @@ function automaticCeilingForSubmission(submission: any): { ceilingPHP: number; b
     }
 
     // The frozen quote may RAISE the ceiling, but only so far. It is written by
-    // submissions.setDomainTier, which is an unauthenticated public mutation
-    // (see its docstring) — so without this cap the submitter chooses the spend
-    // limit that is meant to constrain them: patch domainCostPHP to 90,000 and
-    // the guard waves through a 99,000-peso domain. Bounded at twice the policy
-    // number, which still absorbs every legitimate FX/promo drift while keeping
-    // the worst case a number Paul picked rather than one an attacker did.
+    // submissions.setDomainTier from the price the creator's signed-in app sends,
+    // so the submitter must not choose the spend limit that is meant to constrain
+    // them. Bounded at twice the policy number, which still absorbs every
+    // legitimate FX/promo drift while keeping the worst case a number Paul picked.
     const absoluteMax = configured * ABSOLUTE_CEILING_MULTIPLE
     const withTolerance = Math.min(frozenQuotePHP * (1 + FROZEN_QUOTE_TOLERANCE), absoluteMax)
+    const quoteLimit = frozenQuotePHP + MAX_SHORTFALL_PHP
+    if (quoteLimit < Math.max(configured, withTolerance)) {
+        return {
+            ceilingPHP: quoteLimit,
+            basis: `the ₱${frozenQuotePHP.toFixed(2)} domain price on this order plus ₱${MAX_SHORTFALL_PHP}`,
+        }
+    }
     if (withTolerance <= configured) {
         return { ceilingPHP: configured, basis: configuredBasis }
     }
@@ -802,7 +812,8 @@ export const setupForSubmission = internalAction({
                 throw new Error(
                     `Refusing to buy ${domain}: ${detail} ` +
                     `Purchase it from the admin domain page (that path shows the price and asks for confirmation), ` +
-                    `or raise the DOMAIN_MAX_COST_PHP Convex env var to approve this price band for every automatic purchase.`
+                    `or raise the DOMAIN_MAX_COST_PHP Convex env var to approve this price band for every automatic purchase. ` +
+                    `Raising it does not help when the limit above comes from this order's own domain price.`
                 )
             } else {
                 console.log(`[DOMAINS] Price check OK for ${domain}: ₱${quotedPHP.toFixed(2)} ≤ ₱${ceilingPHP.toFixed(2)} (${basis})`)

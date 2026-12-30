@@ -795,6 +795,10 @@ export const setDomainTier = mutation({
             && submission.requestedDomain?.trim().toLowerCase() === args.requestedDomain?.trim().toLowerCase();
         const domainAddOn = sameRejectedDomain && args.domainPricePHP === undefined && submission.domainCostPHP !== undefined
             ? submission.domainCostPHP : domainAddOnFor(args.submissionType, args.domainPricePHP);
+        // The review page's own domain budget; the mobile app allows less.
+        if (domainAddOn > PRICE_CEILING) {
+            throw new Error(`A custom domain can cost at most ₱${PRICE_CEILING}. Choose another name or ending.`);
+        }
 
         const updates: any = {
             submissionType: args.submissionType,
