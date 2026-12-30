@@ -1,0 +1,60 @@
+---
+/**
+ * services / FooterCY: shop name, links and address on the green ground.
+ * Without links of its own it repeats the menu, without editor hooks: those
+ * words belong to the menu. No .btn here, because the colour schemes repaint it.
+ */
+import { newTab, type PriceBoard } from '../priceBoard';
+interface Props { board: PriceBoard; }
+const { brand, menu, footer: foot } = Astro.props.board;
+const own = foot.links.length > 0;
+const links = own ? foot.links : menu;
+const hasMore = foot.social.length > 0 || foot.notes.length > 0;
+---
+{(brand || links.length > 0 || foot.address || hasMore) && (
+  <footer class="pb-ground pb-foot">
+    <div class="pb-wrap">
+      {(brand || links.length > 0 || foot.address) && (
+        <div class="pb-main">
+          {brand && <p class="pb-shop" data-field="footer.brand">{brand}</p>}
+          {links.length > 0 && (
+            <ul class="pb-links">
+              {links.map(link => <li><a href={link.href} {...newTab(link.href)} data-field={own ? `footer.explore.links.${link.i}.text` : undefined} data-href-field={own ? `footer.explore.links.${link.i}.href` : undefined}>{link.text}</a></li>)}
+            </ul>
+          )}
+          {foot.address && <address data-field="contact.address">{foot.address}</address>}
+        </div>
+      )}
+      {hasMore && (
+        <div class="pb-more">
+          {foot.social.length > 0 && (
+            <ul class="pb-links">
+              {foot.social.map(link => <li><a href={link.href} {...newTab(link.href)} data-field={`footer.social.${link.i}.platform`} data-href-field={`footer.social.${link.i}.url`}>{link.text}</a></li>)}
+            </ul>
+          )}
+          {foot.notes.map(row => <p data-field={`footer.notes.${row.i}`}>{row.text}</p>)}
+        </div>
+      )}
+    </div>
+  </footer>
+)}
+<style>
+  .pb-foot { padding: clamp(28px, 3vw, 44px) 0; overflow-wrap: anywhere; }
+  /* The name and the address keep their width first and the links wrap in what is left. The name's column is
+     never narrower than its longest word; the cap is for a single word too long for any column. */
+  .pb-main { display: grid; grid-template-columns: minmax(min-content, 1fr) minmax(0, auto) minmax(11rem, 1fr); align-items: center; gap: 16px 32px; }
+  .pb-shop { min-width: 11rem; max-width: max(20rem, 26vw); overflow-wrap: break-word; font-family: var(--disp); font-weight: var(--head-weight); font-size: 30px; line-height: 1.15; text-transform: uppercase; }
+  .pb-links { display: flex; flex-wrap: wrap; gap: 4px 28px; }
+  .pb-main .pb-links { grid-column: 2; justify-content: center; }
+  .pb-links a { display: inline-block; padding: 6px 0; border-bottom: 2px solid transparent; }
+  .pb-links a:hover { border-bottom-color: currentColor; }
+  address { grid-column: 3; text-align: right; white-space: pre-line; }
+  .pb-more { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 28px; font-size: 15px; }
+  .pb-main + .pb-more { margin-top: 20px; padding-top: 14px; border-top: 2px solid currentColor; }
+  @media (max-width: 760px) {
+    .pb-main { grid-template-columns: minmax(0, 1fr); }
+    .pb-shop { max-width: none; }
+    .pb-main .pb-links { grid-column: auto; display: grid; justify-content: start; gap: 2px; }
+    address { grid-column: auto; text-align: left; }
+  }
+</style>

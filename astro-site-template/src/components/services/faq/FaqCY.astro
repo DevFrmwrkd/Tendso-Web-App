@@ -1,0 +1,45 @@
+---
+/**
+ * services / FaqCY: questions in one ruled box, the first answer open.
+ * A question without an answer is plain text, because there is nothing to open.
+ */
+import type { PriceBoard } from '../priceBoard';
+interface Props { board: PriceBoard; }
+const { shown, ids, faq: questions } = Astro.props.board;
+const firstAnswer = questions.rows.find(row => row.a);
+---
+{shown.faq && (
+  <section class="pb-part" id={ids.faq}>
+    <div class="pb-wrap">
+      {questions.headline && <h2 class="pb-h2" data-field="faq.headline" set:html={questions.headline}></h2>}
+      <div class="pb-box pb-questions">
+        {questions.rows.map(row => row.a ? (
+          <details class="pb-question" open={row === firstAnswer}>
+            <summary><span class="pb-mark" aria-hidden="true"></span><span class="pb-ask" data-field={`faq.items.${row.i}.q`}>{row.q}</span></summary>
+            <p class="pb-copy" data-field={`faq.items.${row.i}.a`}>{row.a}</p>
+          </details>
+        ) : <p class="pb-question pb-ask pb-alone" data-field={`faq.items.${row.i}.q`}>{row.q}</p>)}
+      </div>
+    </div>
+  </section>
+)}
+<style>
+  .pb-question + .pb-question { border-top: 2px solid var(--olive); }
+  .pb-ask { min-width: 0; font-weight: 700; font-size: 18px; line-height: 1.4; overflow-wrap: anywhere; }
+  summary { display: flex; align-items: flex-start; gap: 12px; padding: 13px 16px; cursor: pointer; list-style: none; }
+  summary::-webkit-details-marker { display: none; }
+  summary:focus-visible { outline-offset: -5px; }
+  .pb-mark { position: relative; flex: none; width: 24px; height: 24px; border: 2px solid currentColor; border-radius: 50%; }
+  .pb-mark::before, .pb-mark::after { content: ""; position: absolute; left: 50%; top: 50%; background-color: currentColor; transform: translate(-50%, -50%); }
+  .pb-mark::before { width: 12px; height: 2px; }
+  .pb-mark::after { width: 2px; height: 12px; }
+  details[open] .pb-mark::after { display: none; }
+  details .pb-copy { padding: 0 16px 16px 52px; overflow-wrap: anywhere; }
+  .pb-alone { padding: 13px 16px 13px 52px; }
+  @media (max-width: 760px) {
+    summary { padding: 12px; gap: 10px; }
+    details .pb-copy { padding: 0 12px 14px 46px; }
+    .pb-alone { padding: 12px 12px 12px 46px; }
+    .pb-ask { font-size: 17px; }
+  }
+</style>

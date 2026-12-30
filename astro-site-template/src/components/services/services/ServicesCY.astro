@@ -1,0 +1,53 @@
+---
+/**
+ * services / ServicesCY: the price board, the section this design is named for.
+ *
+ * One row per service: words on the left, price on the right. A long price wraps
+ * and, when it still does not fit, moves under the words. A service without a
+ * price gives its words the whole row.
+ */
+import type { PriceBoard } from '../priceBoard';
+interface Props { board: PriceBoard; }
+const { shown, services: offer } = Astro.props.board;
+---
+{shown.services && (
+  <section class="pb-prices pb-ground" id={Astro.props.board.ids.services}>
+    <div class="pb-wrap">
+      {offer.headline && <h2 class="pb-h2" data-field="services.headline" set:html={offer.headline}></h2>}
+      <ul class="pb-rows">
+        {offer.rows.map(row => (
+          <li class="pb-row">
+            <div class="pb-what">
+              {row.title && <h3 class="pb-name" data-field={`services.items.${row.i}.title`}>{row.title}</h3>}
+              {row.desc && <p class="pb-copy" data-field={`services.items.${row.i}.desc`}>{row.desc}</p>}
+              {row.note && <p class="pb-note" data-field={`services.items.${row.i}.note`}>{row.note}</p>}
+            </div>
+            {row.price && (
+              <p class="pb-price">
+                <b data-field={`services.items.${row.i}.price`}>{row.price}</b>
+                {row.duration && <span data-field={`services.items.${row.i}.duration`}>{row.duration}</span>}
+              </p>
+            )}
+          </li>
+        ))}
+      </ul>
+    </div>
+  </section>
+)}
+<style>
+  .pb-prices { padding: clamp(32px, 4.2vw, 60px) 0; }
+  .pb-rows { border-top: 2px solid currentColor; }
+  .pb-row { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 28px; padding: 16px 0; border-bottom: 2px solid currentColor; }
+  .pb-what { flex: 1 1 12rem; min-width: 0; overflow-wrap: anywhere; }
+  .pb-what .pb-name + .pb-copy { margin-top: 2px; }
+  .pb-note { font-size: 15px; font-weight: 600; margin-top: 2px; }
+  .pb-price { flex: 0 1 auto; max-width: 100%; margin-left: auto; display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: baseline; gap: 0 8px; text-align: right; }
+  .pb-price b { font-family: var(--disp); font-weight: var(--head-weight); font-size: clamp(30px, 3.6vw, 44px); line-height: 1.1; overflow-wrap: anywhere; }
+  .pb-price span { font-size: 15px; font-weight: 600; overflow-wrap: anywhere; }
+  /* The duration goes under the price, which leaves the words more room. */
+  @media (max-width: 900px) { .pb-price { flex-direction: column; flex-wrap: nowrap; align-items: flex-end; } }
+  @media (max-width: 760px) {
+    .pb-row { padding: 12px 0; }
+    .pb-price b { font-size: 27px; }
+  }
+</style>

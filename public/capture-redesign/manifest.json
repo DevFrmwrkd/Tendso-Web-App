@@ -1,9 +1,9 @@
 {
   "version": 1,
   "approved": true,
-  "sourceHash": "7ffbbc86ab4b5ad023b55535a6b693567c905d1b5a1f6d3928a21543a7d2e071",
-  "catalogSha256": "3c59ef0cd95aca1b3516f1ad73eb5567c2ae416ee75572835c5643dd846271bc",
-  "catalogJsSha256": "305413e3f203cff2b7290120cca0548ed4d0be2a043b2046103a054ea384a4ac",
+  "sourceHash": "783e722d0d2fa1b6c209cc170cd0cd740cf47a19bdbe0d9a7f8a65f47b58bbf6",
+  "catalogSha256": "4c8d0113d3d036d5f9fe73e99f7062e7eae533512ac656087c7f028297795964",
+  "catalogJsSha256": "79fb1f68e78a46d893e9816b79dd698b17f9d3e97cbef02bde8d0feb7b4dd906",
   "documents": [
     {
       "id": "barber-editorial",

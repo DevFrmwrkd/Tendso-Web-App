@@ -27,6 +27,12 @@ export function findBrowser({ env = process.env, platform = process.platform, ex
   return found;
 }
 
+/** Ends the browser and waits until it is gone. One that was ended by a signal has no exit code and sends no second exit event. */
+export async function closeBrowser(browser) {
+  if (!browser?.pid || browser.exitCode !== null || browser.signalCode !== null) return;
+  await new Promise(resolve => { browser.once('exit', resolve); browser.kill(); });
+}
+
 /** Runs inside the browser. Each page gets a fresh iframe per width, so its scripts start at that width. */
 async function measure({ pages, widths, lanes }) {
   const send = result => fetch('/result', { method: 'POST', body: JSON.stringify(result) });
@@ -128,7 +134,7 @@ export async function measureWidths({ dist, codes, version, browser, profile }) 
     });
   } finally {
     clearTimeout(timer);
-    if (child && child.exitCode === null && child.pid) await new Promise(resolve => { child.once('exit', resolve); child.kill(); });
+    await closeBrowser(child);
     server?.closeAllConnections();
     server?.close();
   }

@@ -15,8 +15,9 @@
  * HOW A SECTION IS FOUND is the editor bridge's own rule (see
  * components/editor/editorBridge.ts `ed:section-visibility`): every element
  * carrying a data-field / data-image-field under the block's prefix votes for
- * its enclosing <section>/<footer> (or an explicit data-block marker), and the
- * richest candidate wins. Reusing it means "hide" and "move" always grab the
+ * its enclosing <section>/<footer> (or an explicit data-block marker), a
+ * <section> carrying that marker has one vote of its own, and the richest
+ * candidate wins. Reusing it means "hide" and "move" always grab the
  * same element.
  *
  * WHAT MOVES: only sections that are siblings under one parent. Their SLOTS stay
@@ -54,7 +55,7 @@ const PINNED = new Set(['HERO', 'FOOTER']);
 type $ = cheerio.CheerioAPI;
 
 function resolveHost($: $, prefix: string): Element | null {
-    const sel = `[data-field^="${prefix}."],[data-image-field^="${prefix}."],[data-field="${prefix}"]`;
+    const sel = `[data-field^="${prefix}."],[data-image-field^="${prefix}."],[data-field="${prefix}"],section[data-block="${prefix}"]`;
     const votes = new Map<Element, number>();
     $(sel).each((_, el) => {
         const marked = $(el).closest(`[data-block="${prefix}"]`)[0];

@@ -1,0 +1,26 @@
+---
+/** services / AreaCY: the places the shop serves, in a ruled table. Two columns on a phone. */
+import { columnsFor, type PriceBoard } from '../priceBoard';
+interface Props { board: PriceBoard; }
+const { shown, ids, area: places } = Astro.props.board;
+const cols = columnsFor(places.rows.length, 4);
+---
+{shown.area && (
+  <section class="pb-part" id={ids.area}>
+    <div class="pb-wrap">
+      {places.headline && <h2 class="pb-h2" data-field="area.headline" set:html={places.headline}></h2>}
+      <div class="pb-box">
+        <ul class="pb-cells pb-places" data-cols={cols} style={`--cols:${cols}`}>
+          {places.rows.map(row => <li class="pb-cell" data-field={`area.places.${row.i}`}>{row.text}</li>)}
+        </ul>
+      </div>
+    </div>
+  </section>
+)}
+<style>
+  .pb-places .pb-cell { padding: 12px 20px; font-weight: 700; font-size: 18px; }
+  @media (max-width: 760px) {
+    .pb-places:not([data-cols="1"]) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .pb-places .pb-cell { padding: 10px 12px; font-size: 17px; }
+  }
+</style>

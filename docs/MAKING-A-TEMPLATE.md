@@ -207,7 +207,7 @@ one handover reserved L–P, all five of which were live templates.
 | 1 | `astro-site-template/src/components/<family>/*XX.astro` | Your section components |
 | 2 | `astro-site-template/src/components/<family>/PageXX.astro` | The wrapper |
 | 3 | `astro-site-template/src/pages/index.astro` | **Three edits**: the import, the family letter regex, the dispatch line |
-| 4 | `components/editor/templateCatalog.ts` | `{ letter, code, label, tagline, preview }` |
+| 4 | `components/editor/templateCatalog.ts` | `{ letter, code, label, tagline, preview }`. Add `manualOnly: true` unless new shops should get the design automatically: one more automatic design in a family changes which one its existing shops get |
 | 5 | `components/editor/templateSectionLabels.ts` | What your template calls each section |
 | 6 | `public/template-previews/xx.html` | Generated — see below |
 

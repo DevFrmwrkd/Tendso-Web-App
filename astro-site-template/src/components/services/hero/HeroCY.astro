@@ -1,0 +1,54 @@
+---
+/**
+ * services / HeroCY: green panel with the words on the left, photo on the right.
+ * On a phone the photo comes first. Without a photo the panel takes the full width.
+ */
+import { newTab, type PriceBoard } from '../priceBoard';
+interface Props { board: PriceBoard; }
+const { hero: banner, photoAlt } = Astro.props.board;
+const { headline, lines, sub, button, photo } = banner;
+const words = !!(headline || lines.length || sub || button.text);
+const long = (headline || lines.map(line => line.html).join(' ')).length > 40;
+---
+{banner.show && (
+  <section class:list={['pb-banner', 'pb-ground', { 'no-photo': !photo, 'no-words': !words }]}>
+    {words && (
+      <div class="pb-panel">
+        <div class="pb-words">
+          {headline && <h1 class:list={['pb-h1', { long }]} data-field="hero.headline" set:html={headline}></h1>}
+          {lines.length > 0 && <h1 class:list={['pb-h1', { long }]}>{lines.map(line => <span class="pb-line" data-field={`hero.headlineLines.${line.i}`} set:html={line.html}></span>)}</h1>}
+          {sub && <p class="pb-sub" data-field="hero.sub">{sub}</p>}
+          {button.text && <a class="btn btn--board pb-go" href={button.href} {...newTab(button.href)} data-field="hero.cta1.text" data-href-field="hero.cta1.href">{button.text}</a>}
+        </div>
+      </div>
+    )}
+    {photo && <div class="pb-shot"><img src={photo} alt={photoAlt} fetchpriority="high" data-image-field="hero.image" /></div>}
+  </section>
+)}
+<style>
+  .pb-banner { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+  .pb-banner.no-photo, .pb-banner.no-words { grid-template-columns: minmax(0, 1fr); }
+  .pb-panel { display: flex; align-items: center; min-height: clamp(380px, 42.5vw, 600px); padding: 48px 40px 48px max(5vw, calc((100vw - 1120px) / 2)); }
+  .no-photo .pb-panel { min-height: clamp(300px, 30vw, 420px); padding-right: max(5vw, calc((100vw - 1120px) / 2)); }
+  .pb-words { min-width: 0; width: 100%; }
+  .pb-h1 {
+    font-family: var(--disp); font-weight: var(--head-weight); text-transform: uppercase;
+    font-size: clamp(54px, 7vw, 92px); line-height: 1.08; overflow-wrap: break-word;
+  }
+  .pb-h1.long { font-size: clamp(40px, 4.6vw, 62px); line-height: 1.14; }
+  .pb-line { display: block; }
+  .pb-sub { margin-top: 14px; font-size: 20px; max-width: 46ch; white-space: pre-line; overflow-wrap: anywhere; }
+  .pb-words .pb-go { margin-top: 24px; }
+  .pb-shot { position: relative; min-height: 0; background-color: var(--card); }
+  .pb-shot img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+  .no-words .pb-shot { height: clamp(240px, 42.5vw, 600px); }
+  @media (max-width: 760px) {
+    .pb-banner { grid-template-columns: minmax(0, 1fr); }
+    .pb-panel, .no-photo .pb-panel { min-height: 0; padding: 28px 5vw 32px; }
+    .pb-shot, .no-words .pb-shot { order: -1; height: auto; aspect-ratio: 16 / 9; }
+    .pb-h1 { font-size: clamp(44px, 13vw, 54px); }
+    .pb-h1.long { font-size: clamp(34px, 9.6vw, 40px); }
+    .pb-sub { font-size: 18px; margin-top: 10px; }
+    .pb-words .pb-go { display: flex; margin-top: 20px; }
+  }
+</style>

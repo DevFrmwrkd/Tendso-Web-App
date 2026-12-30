@@ -1,0 +1,24 @@
+---
+/** services / WhyCY: the shop's reasons, side by side in one ruled box. */
+import { columnsFor, type PriceBoard } from '../priceBoard';
+interface Props { board: PriceBoard; }
+const { shown, ids, why: reasons } = Astro.props.board;
+const cols = columnsFor(reasons.rows.length, 3);
+---
+{shown.why && (
+  <section class="pb-part" id={ids.why}>
+    <div class="pb-wrap">
+      {reasons.headline && <h2 class="pb-h2" data-field="why.headline" set:html={reasons.headline}></h2>}
+      <div class="pb-box pb-split">
+        <ul class="pb-cells" data-cols={cols} style={`--cols:${cols}`}>
+          {reasons.rows.map(row => (
+            <li class="pb-cell">
+              {row.title && <h3 class="pb-name pb-dash" data-field={`why.items.${row.i}.title`}>{row.title}</h3>}
+              {row.body && <p class="pb-copy" data-field={`why.items.${row.i}.body`}>{row.body}</p>}
+            </li>
+          ))}
+        </ul>
+      </div>
+    </div>
+  </section>
+)}

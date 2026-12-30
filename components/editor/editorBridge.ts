@@ -256,7 +256,9 @@ export const EDITOR_BRIDGE_SCRIPT = `
             // marker wins over the enclosing section: without it, hiding the
             // promises would blank the host copy beside them. Templates with no
             // marker are unaffected and still resolve to their section.
-            var sel = '[data-field^="' + pfx + '."],[data-image-field^="' + pfx + '."],[data-field="' + pfx + '"]';
+            // A whole section that names its block counts as one hook itself, so
+            // it is found even when nothing in it has a hook of that block.
+            var sel = '[data-field^="' + pfx + '."],[data-image-field^="' + pfx + '."],[data-field="' + pfx + '"],section[data-block="' + pfx + '"]';
             var hits = document.querySelectorAll(sel);
             var hosts = [], counts = [], k;
             for (var hi = 0; hi < hits.length; hi++) {
@@ -268,7 +270,8 @@ export const EDITOR_BRIDGE_SCRIPT = `
                 if (at === -1) { hosts.push(host); counts.push(1); } else { counts[at]++; }
             }
             var sec = null, bestN = 0;
-            for (k = 0; k < hosts.length; k++) { if (counts[k] > bestN) { bestN = counts[k]; sec = hosts[k]; } }
+            // Opening hours are stored with the footer but may be drawn elsewhere, so on a tie the real <footer> wins.
+            for (k = 0; k < hosts.length; k++) { if (counts[k] > bestN || (counts[k] === bestN && pfx === 'footer' && hosts[k].tagName === 'FOOTER')) { bestN = counts[k]; sec = hosts[k]; } }
             if (sec) sec.style.display = msg.visible ? '' : 'none';
             return;
         }

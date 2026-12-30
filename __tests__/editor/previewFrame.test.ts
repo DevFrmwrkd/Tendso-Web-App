@@ -83,6 +83,40 @@ describe('a link without an editor hook', () => {
     });
 });
 
+/** Switches a block off and on again, and returns what is hidden after each. */
+function hidden(body: string, block = 'footer_section') {
+    const { window, document } = openPage(body);
+    const show = (visible: boolean) => {
+        window.dispatchEvent(new window.MessageEvent('message', { data: { type: 'ed:section-visibility', block, visible } }));
+        return [...document.querySelectorAll<HTMLElement>('body [id]')].filter((el) => el.style.display === 'none').map((el) => el.id);
+    };
+    return [show(false), show(true)];
+}
+
+describe('switching the footer off', () => {
+    // Price Board draws the opening hours, which are stored with the footer, in its location section. Each cell stands for itself.
+    const hours = '<section id="visit"><b id="day" data-field="footer.hours.0.day" data-block="footer">Monday</b><b id="time" data-field="footer.hours.0.time" data-block="footer">8 to 5</b></section>';
+
+    it('hides the footer and not an opening-hours cell, even when the footer only holds the shop name', () => {
+        expect(hidden(`${hours}<footer id="foot"><p data-field="footer.brand">Nena</p></footer>`)).toEqual([['foot'], []]);
+    });
+
+    it('still follows the most hooks, and only the footer gets the tie', () => {
+        expect(hidden('<section id="contact"><p data-field="footer.brand">Nena</p><p data-field="footer.blurb">Hi</p></section><footer id="foot"><p data-field="footer.notes.0">2026</p></footer>')).toEqual([['contact'], []]);
+        expect(hidden('<section id="visit"><p data-field="location.address">Imus</p></section><footer id="foot"><p data-field="location.phone">0917</p></footer>', 'location_block')).toEqual([['visit'], []]);
+    });
+});
+
+describe('switching the location off', () => {
+    // Price Board with no heading and no address: a map, and a phone number that belongs to the contact block.
+    const section = (mark: string) => `<section id="faq"><p data-field="faq.headline">FAQ</p></section><section id="visit"${mark}><div class="map"></div><p data-field="contact.phone">0917</p></section>`;
+
+    it('finds a section that names its block when nothing in it has a hook of that block', () => {
+        expect(hidden(section(' data-block="location"'), 'location_block')).toEqual([['visit'], []]);
+        expect(hidden(section(''), 'location_block')).toEqual([[], []]);
+    });
+});
+
 describe('typing into the page', () => {
     function editPage(body: string) {
         const page = openPage(`<style>.caps { text-transform: uppercase }</style>${body}`);

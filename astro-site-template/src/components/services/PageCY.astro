@@ -1,0 +1,251 @@
+---
+/**
+ * services / PageCY, "Price Board": a service shop that leads with its prices.
+ *
+ * Deep green boards, near-black caps headings in Anton, coral accents, square
+ * corners and 2px rules. Prices sit in one large ruled list.
+ *
+ * This file emits the whole document and is the only one that reads the site
+ * data. priceBoard.ts turns that data into what each section shows, and the
+ * section files draw it. A section with nothing to show draws nothing.
+ *
+ * Every section is its own <section> directly inside <main>, so each one can be
+ * hidden and moved on its own from the editor.
+ */
+import HeaderCY from './header/HeaderCY.astro';
+import HeroCY from './hero/HeroCY.astro';
+import TrustCY from './trust/TrustCY.astro';
+import ServicesCY from './services/ServicesCY.astro';
+import WhyCY from './why/WhyCY.astro';
+import GalleryCY from './gallery/GalleryCY.astro';
+import AboutCY from './about/AboutCY.astro';
+import CredentialsCY from './credentials/CredentialsCY.astro';
+import HowCY from './how/HowCY.astro';
+import TestimonialsCY from './testimonials/TestimonialsCY.astro';
+import AreaCY from './area/AreaCY.astro';
+import LocationCY from './location/LocationCY.astro';
+import FaqCY from './faq/FaqCY.astro';
+import CtaBandCY from './ctaBand/CtaBandCY.astro';
+import FooterCY from './footer/FooterCY.astro';
+import { priceBoard } from './priceBoard';
+import { resolveTheme, buildFontHref, buildOverrideCss } from '../../lib/genericThemeOverrides';
+
+interface Props { siteData: any; }
+const { siteData } = Astro.props;
+const layout = siteData.layout ?? {};
+const content = siteData.content ?? {};
+const visibility = siteData.visibility ?? {};
+const board = priceBoard(siteData);
+const title = [layout.businessName, layout.tagline].filter(Boolean).join(' — ') || 'Welcome';
+
+const { scheme: __themeScheme, pairing: __resolvedPairing } = resolveTheme(layout, content.business_type, { lockVariant: true });
+// 'modern' is the builder's default, not a choice. Treating it as one would swap the fonts on nearly every site.
+const __themePairing = __resolvedPairing === 'modern' ? '' : __resolvedPairing;
+const __overrideCss = buildOverrideCss(__themeScheme, __themePairing);
+const __fontHref = buildFontHref(__themePairing);
+// Button labels are near-black on every accent except the dark ones, where white is the readable choice.
+const accentTone = ['pink', 'brown', 'red', 'maroon'].includes(__themeScheme) ? 'dark' : undefined;
+// These two schemes have a pale accent and a pale board, so a pale button would disappear on them.
+const boardTone = ['black', 'dark'].includes(__themeScheme) ? 'pale' : undefined;
+// Anton has one weight. The picked fonts need bold to carry a heading, except the two that also have one.
+const headings = __themePairing && !['bold', 'creative'].includes(__themePairing) ? 'bold' : undefined;
+---
+
+<!DOCTYPE html>
+<html lang="en" data-page="CY" data-accent={accentTone} data-board={boardTone} data-headings={headings}>
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>{title}</title>
+  {content.description && <meta name="description" content={content.description} />}
+  <meta name="theme-color" content="#0B6E4F" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin="" />
+  <link href="https://fonts.googleapis.com/css2?family=Anton&family=Libre+Franklin:wght@400;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="" />
+  {layout.favicon && <link rel="icon" href={layout.favicon} />}
+  {(layout.ogImage || layout.favicon) && <meta property="og:image" content={layout.ogImage || layout.favicon} />}
+
+  <style is:global>
+    /* Every rule starts with html[data-page="CY"]: this block ships on the pages
+       of all designs. Section class names start with pb- for the same reason.
+       Shared pieces sit in :where() so a section's own rule can adjust them. The
+       buttons do not, so that no other design's .btn:hover can reach them. */
+    html[data-page="CY"] {
+      --olive: #0B6E4F;   /* board and footer ground, and the 2px rules */
+      --on-ink: #FFFFFF;  /* words on that ground */
+      --accent: #FF6B4A;
+      --ink: #10231C;
+      --paper: #FFFFFF;
+      --card: #E6EFEB;    /* map panel until the map loads */
+      --disp: "Anton", Impact, "Arial Narrow Bold", sans-serif;
+      --sans: "Libre Franklin", system-ui, -apple-system, "Segoe UI", Arial, sans-serif;
+      --on-accent-fill: #0B0B0F;
+      --board-button: var(--accent);
+      --board-button-label: var(--on-accent-fill);
+      --band-button: #FFFFFF;
+      --band-button-label: #0B0B0F;
+      --head-weight: 400;
+      -webkit-text-size-adjust: 100%;
+      scroll-behavior: smooth;
+    }
+    html[data-page="CY"][data-accent="dark"] { --on-accent-fill: #FFFFFF; }
+    html[data-page="CY"][data-board="pale"] {
+      --board-button: #0B0B0F; --board-button-label: #FFFFFF;
+      --band-button: #0B0B0F; --band-button-label: #FFFFFF;
+    }
+    html[data-page="CY"][data-headings="bold"] { --head-weight: 700; }
+    @media (prefers-reduced-motion: reduce) { html[data-page="CY"] { scroll-behavior: auto; } }
+
+    html[data-page="CY"] *,
+    html[data-page="CY"] *::before,
+    html[data-page="CY"] *::after { box-sizing: border-box; }
+    html[data-page="CY"] body {
+      margin: 0; background-color: var(--paper); color: var(--ink);
+      font-family: var(--sans); font-size: 17px; line-height: 1.5; font-weight: 400;
+      -webkit-font-smoothing: antialiased;
+    }
+    html[data-page="CY"] :where(h1,h2,h3,p,ul,ol,dl,dd,figure,blockquote,address) { margin: 0; padding: 0; }
+    html[data-page="CY"] :where(ul,ol) { list-style: none; }
+    html[data-page="CY"] :where(address) { font-style: normal; }
+    html[data-page="CY"] :where(img) { display: block; max-width: 100%; }
+    html[data-page="CY"] :where(a) { color: inherit; text-decoration: none; }
+    html[data-page="CY"] :where(h1,h2,h3) { color: inherit; text-transform: none; letter-spacing: 0; }
+
+    /* ── Layout ── */
+    html[data-page="CY"] :where(.pb-wrap) { width: min(1120px, 90vw); margin-inline: auto; }
+    html[data-page="CY"] :where(.pb-part) { padding: clamp(24px, 2.8vw, 40px) 0; }
+    html[data-page="CY"] :where(.pb-ground) { background-color: var(--olive); color: var(--on-ink); }
+
+    /* ── Headings ── */
+    html[data-page="CY"] :where(.pb-h2) {
+      font-family: var(--disp); font-weight: var(--head-weight); text-transform: uppercase;
+      font-size: clamp(34px, 4.4vw, 52px); line-height: 1.12;
+      margin-bottom: clamp(16px, 1.7vw, 22px); overflow-wrap: break-word;
+    }
+    html[data-page="CY"] .pb-h2 em,
+    html[data-page="CY"] .pb-h1 em { font-style: normal; }
+
+    /* ── Buttons ── */
+    html[data-page="CY"] .btn {
+      display: inline-flex; align-items: center; justify-content: center; text-align: center;
+      min-height: 48px; max-width: 100%; padding: 10px 24px; border: 0; border-radius: 0; box-shadow: none;
+      background-color: var(--accent); color: var(--on-accent-fill);
+      font-family: var(--disp); font-weight: var(--head-weight); font-size: 19px; line-height: 1.25;
+      letter-spacing: .01em; text-transform: uppercase; text-decoration: none;
+      white-space: normal; overflow-wrap: anywhere; cursor: pointer; transform: none; transition: box-shadow .18s ease;
+    }
+    /* Pointing at a button darkens the same fill, so the label stays readable in every colour scheme. */
+    html[data-page="CY"] .btn:hover { box-shadow: inset 0 0 0 999px rgba(0,0,0,.12); }
+    html[data-page="CY"][data-board="pale"] .btn:hover { box-shadow: inset 0 0 0 999px rgba(128,128,128,.25); }
+    html[data-page="CY"] .btn--board { background-color: var(--board-button); color: var(--board-button-label); }
+    html[data-page="CY"] .btn--band {
+      background-color: var(--band-button); color: var(--band-button-label);
+      font-family: var(--sans); font-weight: 600; font-size: 18px; letter-spacing: 0; text-transform: none;
+    }
+
+    /* ── Ruled boxes. The frame draws the outside; each cell draws its right and
+          bottom rule, and the grid tucks the last ones under the frame. A short
+          last row therefore never leaves a stray or doubled line. ── */
+    html[data-page="CY"] :where(.pb-box) { border: 2px solid var(--olive); overflow: hidden; }
+    html[data-page="CY"] :where(.pb-cells) {
+      display: grid; grid-template-columns: repeat(var(--cols, 3), minmax(0, 1fr)); margin: 0 -2px -2px 0;
+    }
+    html[data-page="CY"] :where(.pb-cell) {
+      border: 0 solid var(--olive); border-width: 0 2px 2px 0; padding: 20px;
+      min-width: 0; overflow-wrap: anywhere;
+    }
+    html[data-page="CY"] :where(.pb-name) { font-family: var(--sans); font-weight: 700; font-size: 20px; line-height: 1.3; }
+    html[data-page="CY"] :where(.pb-dash)::after { content: ""; display: block; width: 28px; height: 3px; margin-top: 8px; background-color: var(--accent); }
+    html[data-page="CY"] :where(.pb-name + .pb-copy) { margin-top: 10px; }
+    html[data-page="CY"] :where(.pb-copy) { white-space: pre-line; }
+
+    /* Drawn by the map script, so no section file can style them. The map is
+       light in every colour scheme. */
+    html[data-page="CY"] .pb-pin { color: var(--board-button); }
+    html[data-page="CY"] .leaflet-bar a { color: #10231C; }
+
+    /* ── Keyboard ── */
+    html[data-page="CY"] :where(a,button,summary):focus-visible { outline: 3px solid var(--ink); outline-offset: 3px; }
+    html[data-page="CY"] .pb-ground :where(a,button,summary):focus-visible { outline-color: var(--on-ink); }
+    html[data-page="CY"] :where(.pb-skip) {
+      position: absolute; left: -999px; top: 0; z-index: 100; padding: 12px 18px;
+      background-color: var(--ink); color: var(--paper); font-weight: 600;
+    }
+    html[data-page="CY"] :where(.pb-skip:focus) { left: 0; }
+
+    @media (max-width: 900px) {
+      html[data-page="CY"] :where(.pb-cells[data-cols="4"]) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+    @media (max-width: 760px) {
+      html[data-page="CY"] :where(.pb-h2) { font-size: clamp(30px, 8.6vw, 33px); }
+      /* On a phone the cells become separate boxes. Areas and questions keep their frame. */
+      html[data-page="CY"] :where(.pb-split) { border: 0; overflow: visible; }
+      html[data-page="CY"] :where(.pb-split .pb-cells) { grid-template-columns: minmax(0, 1fr); gap: 12px; margin: 0; }
+      html[data-page="CY"] :where(.pb-split .pb-cell) { border-width: 2px; padding: 16px; }
+    }
+    @media (max-width: 520px) {
+      html[data-page="CY"] body { font-size: 16px; }
+      html[data-page="CY"] :where(.pb-name) { font-size: 19px; }
+    }
+  </style>
+
+  {__fontHref && <link href={__fontHref} rel="stylesheet" />}
+  <style is:global set:html={__overrideCss}></style>
+</head>
+<body>
+  <a class="pb-skip" href="#main">Skip to content</a>
+  <HeaderCY board={board} />
+  <main id="main">
+    {visibility.heroSection !== false && <HeroCY board={board} />}
+    {visibility.trustBlock !== false && <TrustCY board={board} />}
+    {visibility.servicesSection !== false && <ServicesCY board={board} />}
+    {visibility.whyUsBlock !== false && <WhyCY board={board} />}
+    {visibility.gallerySection !== false && <GalleryCY board={board} />}
+    {visibility.aboutSection !== false && <AboutCY board={board} />}
+    {visibility.credentialsBlock !== false && <CredentialsCY board={board} />}
+    {visibility.howItWorksBlock !== false && <HowCY board={board} />}
+    {visibility.testimonialsBlock !== false && <TestimonialsCY board={board} />}
+    {visibility.serviceAreaBlock !== false && <AreaCY board={board} />}
+    {visibility.locationBlock !== false && <LocationCY board={board} />}
+    {visibility.faqBlock !== false && <FaqCY board={board} />}
+    {visibility.ctaBandBlock !== false && <CtaBandCY board={board} />}
+  </main>
+  {visibility.contactSection !== false && <FooterCY board={board} />}
+
+  <script is:inline src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+  <script is:inline>
+    // Draws the shop's map into the panel LocationCY leaves for it, from the shop's coordinates or by looking the
+    // address up once. This is the last thing on the page: every section is there, wherever it was moved to, and the
+    // browser has waited for the map library above, however slow it was.
+    (function () {
+      var panel = document.getElementById('map');
+      if (!panel || !window.L) return;
+      function draw(lat, lng) {
+        var map = L.map(panel, { scrollWheelZoom: false }).setView([lat, lng], 15);
+        L.tileLayer('https://basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png', { attribution: '&copy; OpenStreetMap &copy; CARTO', maxZoom: 19, subdomains: 'abcd' }).addTo(map);
+        var pin = L.divIcon({
+          className: 'pb-pin', iconSize: [34, 44], iconAnchor: [17, 44], popupAnchor: [0, -40],
+          html: '<svg viewBox="0 0 34 44" width="34" height="44" aria-hidden="true"><path fill="currentColor" d="M17 0C7.6 0 0 7.6 0 17c0 12.2 17 27 17 27s17-14.8 17-27C34 7.6 26.4 0 17 0Z"/><circle cx="17" cy="17" r="6.5" fill="#fff"/></svg>'
+        });
+        var marker = L.marker([lat, lng], { icon: pin, alt: panel.dataset.label || '' }).addTo(map);
+        if (panel.dataset.label) {
+          // textContent, so the shop's name is never read as markup.
+          var label = document.createElement('strong');
+          label.textContent = panel.dataset.label;
+          marker.bindPopup(label);
+        }
+      }
+      var lat = parseFloat(panel.dataset.lat), lng = parseFloat(panel.dataset.lng);
+      if (!isNaN(lat) && !isNaN(lng)) { draw(lat, lng); return; }
+      fetch('https://nominatim.openstreetmap.org/search?format=json&limit=1&q=' + encodeURIComponent(panel.dataset.query || ''), { headers: { 'Accept-Language': 'en' } })
+        .then(function (answer) { return answer.ok ? answer.json() : []; })
+        .then(function (found) {
+          var first = found && found[0];
+          if (first && !isNaN(parseFloat(first.lat)) && !isNaN(parseFloat(first.lon))) draw(parseFloat(first.lat), parseFloat(first.lon));
+        })
+        .catch(function () { /* the plain panel stays */ });
+    })();
+  </script>
+</body>
+</html>

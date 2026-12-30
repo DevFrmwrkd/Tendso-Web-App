@@ -26,6 +26,8 @@ export interface TemplateDef {
     label: string;
     tagline: string;
     preview: string;
+    /** Used only when somebody picks it by name: never chosen automatically, never offered to owners. */
+    manualOnly?: true;
 }
 
 const GENERIC_TEMPLATES: TemplateDef[] = [
@@ -118,6 +120,7 @@ const FOODCRAFT_TEMPLATES: TemplateDef[] = [
 
 const SERVICES_TEMPLATES: TemplateDef[] = [
     { letter: "AS", code: "services:AS", label: "Labaná Laundry & Press", tagline: "Crisp + clean · laundry & services", preview: "/template-previews/as.html" },
+    { letter: "CY", code: "services:CY", label: "Price Board", tagline: "Deep green & coral · service shops with a price list", preview: "/template-previews/cy.html", manualOnly: true },
 ];
 
 const FILIPINO_TEMPLATES: TemplateDef[] = [
@@ -206,6 +209,10 @@ export const TEMPLATE_FAMILIES: Array<{ family: TemplateFamily; label: string; t
 ];
 
 export const ALL_TEMPLATES: TemplateDef[] = TEMPLATE_FAMILIES.flatMap((f) => f.templates);
+
+/** What an owner can swipe through: every design except the `manualOnly` ones their site does not already use. */
+export const ownerTemplates = (inUse: readonly string[]): TemplateDef[] =>
+    ALL_TEMPLATES.filter((t) => !t.manualOnly || inUse.includes(t.code));
 
 /* ────────────────────────────────────────────────────────────────────────────
  * WHICH SECTIONS A TEMPLATE ACTUALLY RENDERS, AND WHAT IT CALLS THEM

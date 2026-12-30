@@ -22,7 +22,7 @@ import { applyImageSlot } from "@/components/editor/editorImageSlots";
 import { listSafeSetValue, rowWriteFromSchema } from "@/components/editor/listRowWrites";
 import { groupsForTemplate } from "@/components/editor/ContentFieldsAuto";
 import { ALL_BLOCKS, VIS_KEY_BY_BLOCK } from "@/components/editor/editorConstants";
-import { ALL_TEMPLATES, familyOf, sectionsForTemplate } from "@/components/editor/templateCatalog";
+import { familyOf, ownerTemplates, sectionsForTemplate } from "@/components/editor/templateCatalog";
 import { deriveContentDefaults, getDerivedAt } from "@/lib/derive-content-defaults";
 import { ESSENTIAL_BLOCKS, PINNED_BLOCKS, cleanSectionOrder, cleanText, sameJson, templateBlocks } from "@/lib/ownerSiteEdits";
 import { ownerGroups, textFillMessages } from "@/lib/ownerEditorFields";
@@ -200,6 +200,7 @@ export function useOwnerEditor(site: OwnerSite, actions: OwnerEditorActions) {
     // ── Sections ────────────────────────────────────────────────────────────
     const effectiveCode = code || baseCode;
     const templateSections = useMemo(() => sectionsForTemplate(effectiveCode), [effectiveCode]);
+    const allTemplates = useMemo(() => ownerTemplates([baseCode, effectiveCode]), [baseCode, effectiveCode]);
     const movable = useMemo(() => new Set(movableBlocks(pageHtml)), [pageHtml]);
     const orderedSections = useMemo(() => {
         const base = templateBlocks(effectiveCode);
@@ -356,7 +357,7 @@ export function useOwnerEditor(site: OwnerSite, actions: OwnerEditorActions) {
         saveState, flushSave, hasChanges, publish, publishState, resetPublish: () => setPublishState({ phase: "idle" }),
         businessType: site.businessType,
         branded: !!code && familyOf(code) !== "generic",
-        allTemplates: ALL_TEMPLATES,
+        allTemplates,
         allBlocks: ALL_BLOCKS,
     };
 }
