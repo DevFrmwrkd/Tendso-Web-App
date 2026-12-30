@@ -22,12 +22,15 @@ The verifier removes inherited Git routing variables and blanks credential-like 
 - Node 22 and npm ci using the unchanged root workspace lock. Mobile workspace dependencies must be installed.
 - The three mobile checks use the existing hosted mobile job's 6 GiB V8 heap limit (`NODE_OPTIONS=--max-old-space-size=6144`); allow enough local memory and run them sequentially.
 - The Next verification step uses a 4 GiB V8 heap (`NODE_OPTIONS=--max-old-space-size=4096`), because its built-in TypeScript worker exceeds Node 22's default 2 GiB heap. Compiler, type and build checks remain enabled; run builds sequentially with adequate local memory.
+- The template editor check builds every design with the template's own locked packages. Run `npm ci --omit=dev` in `astro-site-template` once per checkout, and have Chrome or Edge installed (or set `TENDSO_CHECK_BROWSER` to the browser program file). It compares with the baseline on `origin/main`, so fetch main first. It stops with the command to run when something is missing; it is never skipped.
 - No root build lifecycle is run because it performs nested npm install. Expo checks are local exports, never EAS/Convex deployments.
 
 ## Automatic application checks
 
 - Frontend build guard regressions: `node --test .ci/build-tendso-cases.mjs .ci/build-next-chunks-cases.mjs .ci/build-mobile-cases.mjs .ci/dependency-watch-roots-cases.mjs`
 - Template guards: `npm run check:templates`
+- Template editor check cases: `node --test scripts/template-editor-check.cases.mjs`
+- Template editor check: `node scripts/check-template-editor.mjs` (about one to two minutes)
 - Web TypeScript: `npm run typecheck`
 - Web lint with reviewed existing-error baseline: `node .ci/check-lint-baseline.mjs`
 - Baseline behavior tests: `node --test .ci/lint-baseline-cases.mjs`
@@ -47,6 +50,10 @@ Following the agreed baseline-and-block-new-errors rollout approach, `.ci/lint-b
 ESLint still runs its unchanged rules over the repository. New, changed or duplicate errors fail, and resolved errors require removal of their stale allowances. Fingerprints include exact source-line hashes, rule/message/columns and occurrence counts; a parser failure also fingerprints the full file. There is no refresh command. `npm run lint` remains strict and still reports the existing debt. Warnings retain their original non-blocking severity. This is an adoption baseline, not a claim that the application is lint-clean. All other profile gates, including strict TypeScript, tests and builds, remain required.
 
 Diagnostic location lines use `<repo>/relative/path` so the reviewed findings match in different checkouts and operating systems. Only the reported file's absolute location line and physical CRLF line endings are normalized; diagnostic wording, code frames, unrelated paths, source hashes and occurrence counts remain exact. Eleven baseline regression cases cover portability and rejection of new or changed errors.
+
+## Existing template debt
+
+`scripts/template-editor-baseline.json` lists what older website designs still do wrong in the editor: words no field holds, inputs that change nothing, sections that stay when empty, and content wider than the screen. `scripts/check-template-editor.mjs` builds all designs and compares. A new problem fails, a fixed one has to leave the list (`--prune` does that and nothing else), and once main has the file no entry may be added to it. There is no refresh command. It runs only here, not in `check:templates`, because the hosted template job installs no packages. See sections 9 and 10 of `docs/MAKING-A-TEMPLATE.md`.
 
 ## Repository boundaries
 

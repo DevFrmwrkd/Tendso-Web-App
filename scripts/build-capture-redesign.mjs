@@ -41,6 +41,13 @@ const inside = (parent, child) => {
   return relative !== '' && relative !== '..' && !relative.startsWith(`..${path.sep}`) && !path.isAbsolute(relative);
 };
 
+const plain = value => value !== null && typeof value === 'object' && !Array.isArray(value);
+const merge = (base, extra) => Object.entries(extra).reduce((merged, [key, value]) =>
+  ({ ...merged, [key]: plain(value) && plain(merged[key]) ? merge(merged[key], value) : value }), base);
+/** The sample business with the headings and small labels written for one layout. A layout prints no words of its own. */
+const styledSiteData = (fixture, style) => ({ ...fixture.siteData, content: merge(fixture.siteData.content, fixture.styles[style.id]) });
+const strings = value => typeof value === 'string' ? [value] : Object.values(value).flatMap(strings);
+
 async function read(file) {
   const absolute = path.resolve(file);
   if (!dependencies.has(absolute)) dependencies.set(absolute, await fs.readFile(absolute));
@@ -99,6 +106,7 @@ async function inputs() {
     if (!fixture.siteData?.layout?.businessName || fixture.siteData?.sample !== true)
       throw new Error(`Review fixture must name and explicitly mark a fictional business: ${fixture.id}`);
     if (fixture.siteData.content?.business_type !== fixture.businessType) throw new Error(`Review business-type mismatch: ${fixture.id}`);
+    if (!STYLES.every(style => plain(fixture.styles?.[style.id]))) throw new Error(`Review fixture needs wording for every layout: ${fixture.id}`);
     ids.add(fixture.id); types.add(fixture.businessType);
     await referencedAssets(fixture.siteData);
   }
@@ -177,6 +185,8 @@ async function verifyDocument(html, fixture, style) {
   for (const hour of fixture.siteData.content.location?.hours ?? []) {
     if (!visibleCopy.includes(text(hour.days)) || !visibleCopy.includes(text(hour.time))) fail('opening hours are missing or malformed');
   }
+  for (const words of strings(fixture.styles[style.id]).filter(value => !value.startsWith('#')))
+    if (!visibleCopy.includes(text(words.replace(/<[^>]+>/g, ' ')))) fail(`layout wording is missing: ${words}`);
   if (!visibleCopy.includes('Fictional')) fail('fictional sample disclosure is missing');
   for (const element of $('img').toArray()) {
     if (!$(element).attr('src') || !text($(element).attr('alt'))) fail('a content image has no source or descriptive alternative');
@@ -260,13 +270,13 @@ async function main() {
       await fs.writeFile(target, contents);
     }
     for (const [index, fixture] of input.fixtures.entries()) {
-      await fs.writeFile(path.join(data, `${fixture.id}.json`), JSON.stringify(fixture.siteData));
       for (const [variant, style] of STYLES.entries()) {
+        await fs.writeFile(path.join(data, `${fixture.id}-${style.id}.json`), JSON.stringify(styledSiteData(fixture, style)));
         const letter = `C${String.fromCharCode(65 + index * 3 + variant)}`;
         let component = slash(path.relative(pages, path.join(buildRoot, 'src/components/business', `Page${letter}.astro`)));
         if (!component.startsWith('.')) component = './' + component;
         await fs.writeFile(path.join(pages, `${fixture.id}-${style.id}.astro`),
-          `---\nimport Page from ${JSON.stringify(component)};\nimport siteData from '../data/${fixture.id}.json';\n---\n<Page siteData={siteData} />\n`);
+          `---\nimport Page from ${JSON.stringify(component)};\nimport siteData from '../data/${fixture.id}-${style.id}.json';\n---\n<Page siteData={siteData} />\n`);
       }
     }
     await runWorker(worker, buildRoot);

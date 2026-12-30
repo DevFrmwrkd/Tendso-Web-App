@@ -1,24 +1,21 @@
 ---
-import { resolveBusiness, businessCtaHref } from './business';
+import { resolveBusiness, businessAnchor, businessCtaHref, businessMenu } from './business';
 
 interface Props { siteData: any }
 const { siteData } = Astro.props;
 const b = resolveBusiness(siteData);
 const isFood = b.kind === 'food';
 const isCraft = b.kind === 'craft';
-const isAppointment = ['law', 'clinic', 'spa'].includes(b.kind);
 const firstInitial = b.name.trim().slice(0, 1);
-const serviceIntro = isFood ? 'Find your next favourite.' : isCraft ? 'Made with purpose. Finished with care.'
-  : b.kind === 'law' ? 'A clear place to start.' : b.kind === 'clinic' ? 'Plan the care you need.'
-  : b.kind === 'spa' ? 'A little space for yourself.' : b.kind === 'repair' ? 'Tell us what needs attention.'
-  : b.kind === 'barber' ? 'Find your everyday look.' : 'Good things, close to home.';
-const visitTitle = isAppointment ? 'Let’s plan your visit.' : isFood ? 'There’s a place for you here.'
-  : isCraft ? 'Let’s make something considered.' : 'Come say hello.';
-const storyTitle = b.kind === 'law' ? 'A space for a useful conversation.' : b.kind === 'clinic' ? 'A considered approach to your visit.'
-  : b.kind === 'repair' ? 'The people behind the work.' : isCraft ? 'The details make the difference.'
-  : isFood ? 'A little of our story.' : b.kind === 'spa' ? 'Slow down. Feel at home.' : 'Local people. Thoughtful work.';
-const links = [{ href: '#offerings', label: b.serviceLabel, show: b.visible.services }, { href: '#story', label: 'About', show: b.visible.story }, { href: '#visit', label: 'Find us', show: b.visible.visit }].filter(link => link.show);
-const heroHref = businessCtaHref(b, { services: '#offerings', story: '#story', gallery: '#gallery', visit: '#visit' });
+const ids = { services: '#offerings', story: '#story', gallery: '#gallery', visit: '#visit' };
+const heroHref = businessCtaHref(b, ids);
+const headerHref = b.headerCta.text && businessAnchor(b, ids, b.headerCta.href, '#visit');
+const secondaryHref = b.secondary.text && businessAnchor(b, ids, b.secondary.href, '#services');
+const servicesCtaHref = b.servicesCta.text && businessAnchor(b, ids, b.servicesCta.href, '#visit');
+const { services: servicesText, story: storyText, gallery: galleryText, process: processText, faq: faqText, visit: visitText } = b.sections;
+// Named apart from the field paths: the editor's field list is read from the paths in this file.
+const { services: servicesLink, story: storyLink, visit: visitLink } = businessMenu(b);
+const links = [{ href: ids.services, text: servicesLink }, { href: ids.story, text: storyLink }, { href: ids.visit, text: visitLink }].filter(link => link.text);
 const mainImage = b.heroImage || b.gallery[0]?.src;
 const gallery = b.gallery;
 ---
@@ -46,19 +43,19 @@ const gallery = b.gallery;
   <body id="top">
     <a class="skip-link" href="#main">Skip to content</a>
     <header class="site-header wrap">
-      <a class="brand" href="#top" aria-label={`${b.name}, home`}>
+      <a class="brand" href="#top">
         <span class="brand-mark" aria-hidden="true">{firstInitial}</span>
         <span data-field="business_name">{b.name}</span>
       </a>
       <nav class="desktop-nav" aria-label="Main navigation">
-        {links.map(link => <a href={link.href}>{link.label}</a>)}
+        {links.map(link => <a href={link.href}>{link.text}</a>)}
       </nav>
-      {b.visible.visit && <a class="header-cta" href="#visit">{isAppointment ? 'Arrange a visit' : 'Visit us'}<span aria-hidden="true">↗</span></a>}
+      {headerHref && <a class="header-cta" href={headerHref} data-href-field="navCtaHref"><span data-field="navCtaText">{b.headerCta.text}</span><span aria-hidden="true">↗</span></a>}
       <details class="mobile-menu">
-        <summary aria-label="Open navigation menu"><span></span><span></span></summary>
+        <summary aria-label="Open navigation"><span></span><span></span></summary>
         <nav aria-label="Mobile navigation">
-          {links.map(link => <a href={link.href}>{link.label}<span aria-hidden="true">↗</span></a>)}
-          {b.visible.visit && <a href="#visit">{b.cta}<span aria-hidden="true">↗</span></a>}
+          {links.map(link => <a href={link.href}>{link.text}<span aria-hidden="true">↗</span></a>)}
+          {b.visible.visit && b.cta && <a href="#visit">{b.cta}<span aria-hidden="true">↗</span></a>}
         </nav>
       </details>
     </header>
@@ -66,35 +63,36 @@ const gallery = b.gallery;
     <main id="main">
       {b.visible.hero && <section data-template-block="HERO" class:list={["hero wrap", (!b.visible.heroImage || !mainImage) && "hero-text-only"]} aria-labelledby={b.visible.heroHeadline ? 'hero-title' : undefined}>
         <div class="hero-copy">
-          <p class="eyebrow hero-eyebrow"><span class="small-line" aria-hidden="true"></span><span data-field="hero.kicker">{b.eyebrow}</span></p>
+          {b.eyebrow && <p class="eyebrow hero-eyebrow"><span class="small-line" aria-hidden="true"></span><span data-field="hero.kicker">{b.eyebrow}</span></p>}
           {b.visible.heroHeadline && <h1 class="hero-title" id="hero-title" data-field="hero.headline">{b.headline}</h1>}
           {b.visible.heroDescription && b.description && <p class="hero-description" data-field="hero.sub">{b.description}</p>}
           <div class="hero-actions">
-            {b.visible.heroButton && heroHref && <a class="button button-solid" href={heroHref} data-href-field="hero.cta1.href"><span data-field="hero.cta1.text">{b.cta}</span><svg viewBox="0 0 24 24" width="19" height="19" fill="none" aria-hidden="true"><path d="M5 12h14m-6-6 6 6-6 6" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" /></svg></a>}
-            {b.visible.services && <a class="text-link" href="#offerings">{b.serviceLabel}<span aria-hidden="true">↗</span></a>}
+            {b.visible.heroButton && b.cta && heroHref && <a class="button button-solid" href={heroHref} data-href-field="hero.cta1.href"><span data-field="hero.cta1.text">{b.cta}</span><svg viewBox="0 0 24 24" width="19" height="19" fill="none" aria-hidden="true"><path d="M5 12h14m-6-6 6 6-6 6" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" /></svg></a>}
+            {secondaryHref && <a class="text-link" href={secondaryHref} data-href-field="hero.cta2.href"><span data-field="hero.cta2.text">{b.secondary.text}</span><span aria-hidden="true">↗</span></a>}
           </div>
         </div>
         {b.visible.heroImage && mainImage && <div class="hero-visual">
           <figure class="hero-photo">
-            {mainImage && <img data-image-field="hero.image" src={mainImage} alt={`${b.name} — ${b.galleryLabel}`} loading="eager" fetchpriority="high" width="1100" height="1000" />}
-            <figcaption><span data-field="business_name">{b.name}</span><span>{b.city}</span></figcaption>
+            {mainImage && <img data-image-field="hero.image" src={mainImage} alt={b.name} loading="eager" fetchpriority="high" width="1100" height="1000" />}
+            <figcaption><span data-field="business_name">{b.name}</span>{b.locality && <span data-field="footer.locality">{b.locality}</span>}</figcaption>
           </figure>
-          {b.visible.visit && <a href="#visit" class="visit-tile">
-            <div><span class="eyebrow">Find your way here</span><strong>{b.city}</strong><span>{isAppointment ? 'See contact details' : 'A local place to visit'}</span></div>
+          {/* The visit section's own label again. Left without a hook: section order and hiding go by which section holds the most hooks of a kind. */}
+          {b.visible.visit && (visitText.tag || b.locality) && <a href="#visit" class="visit-tile">
+            <div>{visitText.tag && <span class="eyebrow">{visitText.tag}</span>}{b.locality && <strong data-field="footer.locality">{b.locality}</strong>}</div>
             <span class="tile-arrow" aria-hidden="true">↗</span>
           </a>}
-          <div class="image-label" aria-hidden="true">{b.kind === 'craft' ? 'Made with care.' : b.kind === 'food' ? 'Made for your day.' : 'Right here. For you.'}</div>
+          {b.metaLine && <div class="image-label" data-field="hero.meta1">{b.metaLine}</div>}
         </div>}
       </section>}
 
-      {b.visible.highlights && <section data-template-block="TRUST" class="highlights wrap" aria-label="At a glance">
+      {b.visible.highlights && <section data-template-block="TRUST" class="highlights wrap">
         {b.trustItems.map((highlight, index) => <div><span class="highlight-icon" aria-hidden="true">{index === 0 ? '↗' : index === 1 ? '○' : '+'}</span><p>{highlight.num && <strong data-field={`trust.cells.${highlight.fieldIndex}.num`}>{highlight.num} </strong>}<span data-field={`trust.cells.${highlight.fieldIndex}.label`}>{highlight.label}</span></p></div>)}
       </section>}
 
-      {b.visible.services && <section data-template-block="SERVICES" id="offerings" class:list={['offerings section wrap', { 'food-offerings': isFood, 'craft-offerings': isCraft }]} aria-labelledby={b.visible.serviceHeading ? 'offerings-title' : undefined}>
+      {b.visible.services && <section data-template-block="SERVICES" id="offerings" class:list={['offerings section wrap', { 'food-offerings': isFood, 'craft-offerings': isCraft }]} aria-labelledby={b.visible.serviceHeading && servicesText.heading ? 'offerings-title' : undefined}>
         <div class="section-heading">
-          <div><p class="eyebrow"><span class="small-line" aria-hidden="true"></span>{b.serviceLabel}</p>{b.visible.serviceHeading && <h2 id="offerings-title" data-field="services.headline">{b.serviceHeading || serviceIntro}</h2>}</div>
-          {b.visible.visit && <a class="text-link" href="#visit">{isFood ? 'Plan a visit' : 'Ask us about it'}<span aria-hidden="true">↗</span></a>}
+          <div>{servicesText.tag && <p class="eyebrow"><span class="small-line" aria-hidden="true"></span><span data-field="services.tag">{servicesText.tag}</span></p>}{b.visible.serviceHeading && servicesText.heading && <h2 id="offerings-title" data-field="services.headline">{servicesText.heading}</h2>}</div>
+          {servicesCtaHref && <a class="text-link" href={servicesCtaHref} data-href-field="services.ctaHref"><span data-field="services.ctaLabel">{b.servicesCta.text}</span><span aria-hidden="true">↗</span></a>}
         </div>
         <div class="service-list">
           {b.visible.serviceList && b.services.map((service, index) => <article class="service">
@@ -105,44 +103,42 @@ const gallery = b.gallery;
         </div>
       </section>}
 
-      {b.visible.story && <section data-template-block="ABOUT" class="story-band" id="story" aria-labelledby={b.visible.storyHeading ? 'story-title' : undefined}>
+      {b.visible.story && <section data-template-block="ABOUT" class="story-band" id="story" aria-labelledby={b.visible.storyHeading && storyText.heading ? 'story-title' : undefined}>
         <div class="story-grid wrap section">
-          <div class="story-heading"><p class="eyebrow"><span class="small-line" aria-hidden="true"></span>Behind {b.name}</p>{b.visible.storyHeading && <h2 id="story-title" data-field="about.headline">{b.storyTitle || storyTitle}</h2>}<span class="story-signature">{b.name}<span aria-hidden="true">↗</span></span></div>
-          <div class="story-copy">{b.visible.storyDescription && b.storyLead && <p data-field="about.lead">{b.storyLead}</p>}{b.visible.storyDescription && b.story.map((paragraph, index) => <p data-field={`about.paragraphs.${index}`}>{paragraph}</p>)}
-            {b.visible.visit && <a class="text-link" href="#visit">{isAppointment ? 'Arrange your first visit' : 'Get to know us'}<span aria-hidden="true">↗</span></a>}
-          </div>
+          <div class="story-heading">{storyText.tag && <p class="eyebrow"><span class="small-line" aria-hidden="true"></span><span data-field="about.tag">{storyText.tag}</span></p>}{b.visible.storyHeading && storyText.heading && <h2 id="story-title" data-field="about.headline">{storyText.heading}</h2>}<span class="story-signature"><span data-field="business_name">{b.name}</span><span aria-hidden="true">↗</span></span></div>
+          <div class="story-copy">{b.visible.storyDescription && b.storyLead && <p data-field="about.lead">{b.storyLead}</p>}{b.visible.storyDescription && b.story.map((paragraph, index) => <p data-field={`about.paragraphs.${index}`}>{paragraph}</p>)}</div>
         </div>
       </section>}
 
-      {b.visible.gallery && <section data-template-block="GALLERY" id="gallery" class="section wrap gallery-section" aria-labelledby={b.visible.galleryHeading ? 'gallery-title' : undefined}>
-        <div class="section-heading"><div><p class="eyebrow"><span class="small-line" aria-hidden="true"></span>{b.galleryLabel}</p>{b.visible.galleryHeading && <h2 id="gallery-title" data-field="gallery.headline">{b.galleryHeading || (isCraft ? 'A closer look at the work.' : 'A little look around.')}</h2>}</div><p class="section-aside">{isCraft ? 'Materials, textures and the thought behind the finish.' : `A feel for ${b.name}, before you visit.`}</p></div>
+      {b.visible.gallery && <section data-template-block="GALLERY" id="gallery" class="section wrap gallery-section" aria-labelledby={b.visible.galleryHeading && galleryText.heading ? 'gallery-title' : undefined}>
+        <div class="section-heading"><div>{galleryText.tag && <p class="eyebrow"><span class="small-line" aria-hidden="true"></span><span data-field="gallery.tag">{galleryText.tag}</span></p>}{b.visible.galleryHeading && galleryText.heading && <h2 id="gallery-title" data-field="gallery.headline">{galleryText.heading}</h2>}</div>{b.visible.gallerySub && galleryText.sub && <p class="section-aside" data-field="gallery.sub">{galleryText.sub}</p>}</div>
         <div class:list={['gallery', `gallery-count-${gallery.length}`]}>
-          {b.visible.galleryItems && gallery.map((photo, index) => <figure><div class="gallery-image"><img data-image-field={`gallery.items.${photo.fieldIndex}.image`} src={photo.src} alt={photo.alt} loading="lazy" width="1000" height="800" /></div><figcaption><span data-field={`gallery.items.${photo.fieldIndex}.caption`}>{photo.caption || b.galleryLabel}</span><span>{String(index + 1).padStart(2, '0')}</span></figcaption></figure>)}
+          {b.visible.galleryItems && gallery.map((photo, index) => <figure><div class="gallery-image"><img data-image-field={`gallery.items.${photo.fieldIndex}.image`} src={photo.src} alt={photo.alt} loading="lazy" width="1000" height="800" /></div><figcaption>{photo.caption && <span data-field={`gallery.items.${photo.fieldIndex}.caption`}>{photo.caption}</span>}<span class="photo-number">{String(index + 1).padStart(2, '0')}</span></figcaption></figure>)}
         </div>
       </section>}
 
-      {b.visible.process && <section data-template-block="HOW-IT-WORKS" class="process-section section wrap" aria-labelledby="process-title">
-        <div class="section-heading"><div><p class="eyebrow"><span class="small-line" aria-hidden="true"></span>{isFood ? 'Make yourself at home' : 'From the first hello'}</p><h2 id="process-title" data-field="how.headline">{b.processHeading || (isFood ? 'A good day starts here.' : 'A simple way to begin.')}</h2></div></div>
+      {b.visible.process && <section data-template-block="HOW-IT-WORKS" class="process-section section wrap" aria-labelledby={processText.heading ? 'process-title' : undefined}>
+        <div class="section-heading"><div>{processText.tag && <p class="eyebrow"><span class="small-line" aria-hidden="true"></span><span data-field="how.tag">{processText.tag}</span></p>}{processText.heading && <h2 id="process-title" data-field="how.headline">{processText.heading}</h2>}</div></div>
         <ol class="process-list">{b.process.map((step, index) => <li><span class="process-number" aria-hidden="true">{String(index + 1).padStart(2, '0')}</span><h3 data-field={`how.steps.${step.fieldIndex}.title`}>{step.title}</h3><p data-field={`how.steps.${step.fieldIndex}.body`}>{step.description}</p></li>)}</ol>
       </section>}
 
-      {b.visible.faq && <section data-template-block="FAQ" class="faq-section section wrap" aria-labelledby="faq-title">
-        <div class="faq-heading"><p class="eyebrow"><span class="small-line" aria-hidden="true"></span>A few useful answers</p><h2 id="faq-title" data-field="faq.headline">{b.faqHeading || <>Before you<br />come by.</>}</h2><p>Something else on your mind? Get in touch and we’ll help with your question.</p></div>
+      {b.visible.faq && <section data-template-block="FAQ" class="faq-section section wrap" aria-labelledby={faqText.heading ? 'faq-title' : undefined}>
+        <div class="faq-heading">{faqText.tag && <p class="eyebrow"><span class="small-line" aria-hidden="true"></span><span data-field="faq.tag">{faqText.tag}</span></p>}{faqText.heading && <h2 id="faq-title" data-field="faq.headline">{faqText.heading}</h2>}{faqText.sub && <p class="faq-note" data-field="faq.sub">{faqText.sub}</p>}</div>
         <div class="faq-list">{b.faq.map((item, index) => <details><summary><span class="faq-question" data-field={`faq.items.${item.fieldIndex}.q`}>{item.question}</span><span aria-hidden="true">+</span></summary><div class="faq-answer"><p data-field={`faq.items.${item.fieldIndex}.a`}>{item.answer}</p></div></details>)}</div>
       </section>}
 
-      {b.visible.visit && <section data-template-block="LOCATION" class="visit-section" id="visit" aria-labelledby="visit-title">
+      {b.visible.visit && <section data-template-block="LOCATION" class="visit-section" id="visit" aria-labelledby={visitText.heading ? 'visit-title' : undefined}>
         <div class="visit-inner wrap section">
-          <div class="visit-intro"><p class="eyebrow"><span class="small-line" aria-hidden="true"></span>Visit {b.name}</p><h2 id="visit-title" data-field="location.headline">{b.visitHeading || visitTitle}</h2><p>{isAppointment ? 'Contact us to confirm the appointment details and what to bring.' : 'Find us in the neighbourhood. We’ll be happy to see you.'}</p>{b.mapHref && <a class="button button-solid" href={b.mapHref} target="_blank" rel="noopener noreferrer">Get directions<svg viewBox="0 0 24 24" width="19" height="19" fill="none" aria-hidden="true"><path d="M6 18 18 6M6 6h12v12" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" /></svg></a>}</div>
+          <div class="visit-intro">{visitText.tag && <p class="eyebrow"><span class="small-line" aria-hidden="true"></span><span data-field="location.tag">{visitText.tag}</span></p>}{visitText.heading && <h2 id="visit-title" data-field="location.headline">{visitText.heading}</h2>}{visitText.sub && <p data-field="location.sub">{visitText.sub}</p>}{b.directions.href && <a class="button button-solid" href={b.directions.href} data-href-field="location.directions.href" target="_blank" rel="noopener noreferrer"><span data-field="location.directions.text">{b.directions.text}</span><svg viewBox="0 0 24 24" width="19" height="19" fill="none" aria-hidden="true"><path d="M6 18 18 6M6 6h12v12" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" /></svg></a>}</div>
           <div class="visit-details">
             {b.address && <div class="detail-row"><span class="detail-label">Find us</span><address data-field="location.address">{b.address}</address></div>}
-            {(b.phoneHref || b.emailHref) && <div class="detail-row"><span class="detail-label">Say hello</span><div class="contact-links">{b.phoneHref && <a href={b.phoneHref} data-field="location.phone">{b.phone}<span aria-hidden="true">↗</span></a>}{b.emailHref && <a href={b.emailHref} data-field="contact.email">{b.email}<span aria-hidden="true">↗</span></a>}</div></div>}
+            {(b.phoneHref || b.emailHref) && <div class="detail-row"><span class="detail-label">Contact</span><div class="contact-links">{b.phoneHref && <a href={b.phoneHref}><span data-field="location.phone">{b.phone}</span><span aria-hidden="true">↗</span></a>}{b.emailHref && <a href={b.emailHref}><span data-field="contact.email">{b.email}</span><span aria-hidden="true">↗</span></a>}</div></div>}
             {b.hours.length > 0 && <div class="detail-row"><span class="detail-label">Opening hours</span><dl class="hours" data-field="location.hours">{b.hours.map(hour => <div><dt>{hour.days}</dt><dd>{hour.time}</dd></div>)}</dl></div>}
           </div>
         </div>
       </section>}
     </main>
-    {b.visible.footer && <footer data-template-block="FOOTER" class="site-footer wrap"><a class="brand" href="#top"><span class="brand-mark" aria-hidden="true">{firstInitial}</span><span data-field="footer.brand">{b.footerBrand}</span></a><p>{b.visible.footerBlurb && b.footerBlurb && <span data-field="footer.blurb">{b.footerBlurb}</span>}{b.sample ? 'Fictional sample business · Design preview' : `© ${new Date().getFullYear()} ${b.name}`}</p><a href="#top" class="back-top">Back to top<span aria-hidden="true">↑</span></a></footer>}
+    {b.visible.footer && <footer data-template-block="FOOTER" class="site-footer wrap"><a class="brand" href="#top"><span class="brand-mark" aria-hidden="true">{firstInitial}</span><span data-field="footer.brand">{b.footerBrand}</span></a><p>{b.visible.footerBlurb && b.footerBlurb && <span data-field="footer.blurb">{b.footerBlurb}</span>}{b.sample ? 'Fictional sample business · Design preview' : b.notes.map((note, index) => <>{index > 0 && ' · '}<span data-field={`footer.notes.${note.fieldIndex}`}>{note.text}</span></>)}</p><a href="#top" class="back-top">Back to top<span aria-hidden="true">↑</span></a></footer>}
   </body>
 </html>
 
@@ -189,12 +185,12 @@ const gallery = b.gallery;
   html[data-capture-layout='studio'] .hero-photo img { position:absolute; inset:0; }
   html[data-capture-layout='studio'] .hero-photo::after { content:''; position:absolute; inset:55% 0 0; background:linear-gradient(transparent,rgba(0,0,0,.5)); pointer-events:none; }
   html[data-capture-layout='studio'] .hero-photo figcaption { position:absolute; z-index:1; inset:auto 22px 20px; display:flex; align-items:center; justify-content:space-between; gap:16px; color:white; font-size:10px; font-weight:600; }
-  html[data-capture-layout='studio'] .visit-tile { display:flex; justify-content:space-between; align-items:center; min-width:0; gap:18px; background:white; padding:20px 22px; border-radius:6px; }
+  html[data-capture-layout='studio'] .visit-tile { display:flex; justify-content:space-between; align-items:center; min-width:0; min-height:99px; gap:18px; background:white; padding:20px 22px; border-radius:6px; }
   html[data-capture-layout='studio'] .visit-tile div { display:flex; flex-direction:column; gap:5px; min-width:0; }
   html[data-capture-layout='studio'] .visit-tile .eyebrow { font-size:8px; letter-spacing:.08em; color:var(--muted); }
   html[data-capture-layout='studio'] .visit-tile strong { font-size:17px; line-height:1.3; letter-spacing:-.04em; overflow-wrap:anywhere; }
-  html[data-capture-layout='studio'] .visit-tile div > span:last-child { font-size:10px; color:var(--muted); }
   html[data-capture-layout='studio'] .tile-arrow { font-size:26px; }
+  html[data-capture-layout='studio'] .visit-tile:last-child { grid-column:1/-1; }
   html[data-capture-layout='studio'] .image-label { display:flex; align-items:flex-end; padding:14px; color:white; background:var(--accent); border-radius:6px; font-size:15px; font-weight:700; line-height:1.25; letter-spacing:-.04em; }
   html[data-capture-layout='studio'] .highlights { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); padding-block:25px; border-top:1px solid var(--line); border-bottom:1px solid var(--line); }
   html[data-capture-layout='studio'] .highlights > div { display:flex; gap:15px; align-items:center; min-width:0; padding-inline:26px; border-right:1px solid var(--line); }
@@ -224,7 +220,7 @@ const gallery = b.gallery;
   html[data-capture-layout='studio'] .story-grid { display:grid; grid-template-columns:1fr 1fr; gap:10%; }
   html[data-capture-layout='studio'] .story-heading .eyebrow { margin-bottom:22px; }
   html[data-capture-layout='studio'] .story-signature { display:flex; align-items:center; justify-content:space-between; border-top:1px solid var(--line); margin-top:44px; padding-top:18px; font-size:12px; font-weight:700; }
-  html[data-capture-layout='studio'] .story-signature > span { font-size:23px; color:var(--accent); }
+  html[data-capture-layout='studio'] .story-signature > span[aria-hidden="true"] { font-size:23px; color:var(--accent); }
   html[data-capture-layout='studio'] .story-copy { padding-top:38px; }
   html[data-capture-layout='studio'] .story-copy p { font-size:15px; line-height:1.9; color:var(--muted); margin-bottom:20px; }
   html[data-capture-layout='studio'] .story-copy p:first-child { font-size:19px; font-weight:500; letter-spacing:-.02em; line-height:1.65; color:var(--ink); }
@@ -238,7 +234,7 @@ const gallery = b.gallery;
   html[data-capture-layout='studio'] .gallery-count-3 figure:first-child .gallery-image { height:calc(100% - 31px); aspect-ratio:auto; }
   html[data-capture-layout='studio'] .gallery-count-3 figure:not(:first-child) .gallery-image { aspect-ratio:2/1; }
   html[data-capture-layout='studio'] .gallery figcaption { display:flex; justify-content:space-between; gap:16px; font-size:10px; font-weight:600; line-height:1.5; padding-top:12px; }
-  html[data-capture-layout='studio'] .gallery figcaption span:last-child { color:var(--muted); }
+  html[data-capture-layout='studio'] .gallery .photo-number { margin-left:auto; color:var(--muted); }
   html[data-capture-layout='studio'] .process-section { padding-top:0; }
   html[data-capture-layout='studio'] .process-list { list-style:none; margin:0; padding:0; display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:32px; counter-reset:none; }
   html[data-capture-layout='studio'] .process-list li { min-width:0; position:relative; border-top:1px solid var(--line); padding-top:25px; }
@@ -247,7 +243,7 @@ const gallery = b.gallery;
   html[data-capture-layout='studio'] .process-list p { font-size:12px; line-height:1.9; color:var(--muted); max-width:340px; }
   html[data-capture-layout='studio'] .faq-section { display:grid; grid-template-columns:.8fr 1.2fr; gap:10%; padding-top:0; }
   html[data-capture-layout='studio'] .faq-heading .eyebrow { margin-bottom:22px; }
-  html[data-capture-layout='studio'] .faq-heading > p:last-child { margin-top:23px; max-width:280px; font-size:13px; color:var(--muted); line-height:1.8; }
+  html[data-capture-layout='studio'] .faq-note { margin-top:23px; max-width:280px; font-size:13px; color:var(--muted); line-height:1.8; }
   html[data-capture-layout='studio'] .faq-list { border-top:1px solid var(--line); }
   html[data-capture-layout='studio'] .faq-list details { border-bottom:1px solid var(--line); }
   html[data-capture-layout='studio'] .faq-list summary { display:flex; align-items:center; justify-content:space-between; gap:24px; cursor:pointer; list-style:none; padding-block:24px; font-size:14px; font-weight:700; line-height:1.6; }
@@ -269,7 +265,7 @@ const gallery = b.gallery;
   html[data-capture-layout='studio'] address { font-style:normal; font-size:13px; line-height:1.8; white-space:pre-line; overflow-wrap:anywhere; }
   html[data-capture-layout='studio'] .contact-links { display:flex; flex-direction:column; gap:12px; min-width:0; }
   html[data-capture-layout='studio'] .contact-links a { display:flex; justify-content:space-between; align-items:center; gap:14px; font-size:12px; line-height:1.8; overflow-wrap:anywhere; }
-  html[data-capture-layout='studio'] .contact-links a > span { flex:none; }
+  html[data-capture-layout='studio'] .contact-links a > span[aria-hidden="true"] { flex:none; }
   html[data-capture-layout='studio'] .hours { margin:0; font-size:11px; line-height:1.8; }
   html[data-capture-layout='studio'] .hours > div { display:flex; justify-content:space-between; align-items:start; gap:20px; padding-bottom:7px; }
   html[data-capture-layout='studio'] .hours dd { text-align:right; margin:0; color:rgba(255,255,255,.7); }
@@ -286,7 +282,7 @@ const gallery = b.gallery;
     html[data-capture-layout='studio'] .hero-title { font-size:clamp(44px,5.7vw,64px); }
     html[data-capture-layout='studio'] .hero-photo { min-height:350px; }
     html[data-capture-layout='studio'] .hero-visual { grid-template-columns:1fr 76px; gap:9px; }
-    html[data-capture-layout='studio'] .visit-tile { padding:17px; }
+    html[data-capture-layout='studio'] .visit-tile { min-height:90px; padding:17px; }
     html[data-capture-layout='studio'] .visit-tile strong { font-size:15px; }
     html[data-capture-layout='studio'] .image-label { font-size:13px; padding:10px; }
     html[data-capture-layout='studio'] .section { padding-block:75px; }
@@ -363,7 +359,7 @@ const gallery = b.gallery;
     html[data-capture-layout='studio'] .faq-section { grid-template-columns:1fr; gap:30px; padding-top:0; }
     html[data-capture-layout='studio'] .faq-heading h2 br { display:none; }
     html[data-capture-layout='studio'] .faq-heading .eyebrow { margin-bottom:15px; }
-    html[data-capture-layout='studio'] .faq-heading > p:last-child { margin-top:15px; font-size:14px; }
+    html[data-capture-layout='studio'] .faq-note { margin-top:15px; font-size:14px; }
     html[data-capture-layout='studio'] .faq-list summary { font-size:14px; padding-block:19px; gap:20px; }
     html[data-capture-layout='studio'] .faq-list summary > span[aria-hidden="true"] { font-size:23px; }
     html[data-capture-layout='studio'] .faq-answer { font-size:14px; padding:0 28px 20px 0; }

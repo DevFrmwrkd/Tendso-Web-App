@@ -18,6 +18,7 @@ import {
     isSchemaListRowPath,
     GENERIC_CONTENT_SCHEMA,
 } from "@/components/editor/genericContentSchema";
+import { isInlineEditablePath } from "@/components/editor/inlineEditing";
 
 describe("isSchemaEditablePath", () => {
     it("accepts plain scalar fields the form declares", () => {
@@ -180,17 +181,12 @@ describe("isSchemaListRowPath", () => {
 });
 
 /**
- * The composite gate v3 actually applies (SandboxEditorV3.setupInlineEditing).
- * Reproduced here so the two predicates are tested the way they are combined:
- * a node is inline-editable only if the schema owns the path AND it is not a
- * list row AND it is not one of the three structural exclusions.
+ * The composite gate the preview applies: a node is inline-editable only if the
+ * schema owns the path AND it is not a list row AND it is not one of the three
+ * structural exclusions.
  */
 describe("v3 inline-editing gate (allow-list minus rows)", () => {
-    const inlineEditable = (f: string) =>
-        isSchemaEditablePath(f) &&
-        f !== "hero.headline" &&
-        !/^(nav\.brand|nav\.status|nav\.links|navbar_links)(\.|$)/.test(f) &&
-        !isSchemaListRowPath(f);
+    const inlineEditable = isInlineEditablePath;
 
     it("still allows the plain scalars inline editing exists for", () => {
         expect(inlineEditable("business_name")).toBe(true);
