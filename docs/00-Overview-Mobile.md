@@ -1473,7 +1473,7 @@ Airtable stores AI-enhanced images as arrays of attachments per field (e.g., `en
 | `pushToAirtableInternal(submissionId)` | Internal Action | Internal wrapper with error handling |
 | `fetchEnhancedContentWithRetry(submissionId, airtableRecordId, retryCount, hasProducts)` | Internal Action | Poll Airtable for AI-generated content with exponential backoff. Extracts all image variations from attachment arrays and creates versioned keys |
 | `getAllAttachmentUrls(field: unknown)` | Internal Function | **NEW** — Extracts all URLs from Airtable attachment arrays (not just first). Handles empty fields, single attachments, and multi-item arrays |
-| `triggerAirtablePush(submissionId)` | Public Mutation | **NEW** — Manually re-trigger Airtable enhancement from admin UI. Resets sync status to `pending_push` and schedules push immediately |
+| `triggerAirtablePush(submissionId)` | Public Mutation (admin only) | **NEW** — Manually re-trigger Airtable enhancement from admin UI. Resets sync status to `pending_push` and schedules push immediately |
 | `saveEnhancedContent(submissionId, enhancedImages, aiTextFields)` | Internal Mutation | Create/update `generatedWebsites` record with all AI content (including all versioned images) |
 | `downloadAndStoreEnhancedImage(submissionId, sourceImageUrl)` | Internal Action | Download image from URL and store in Convex storage |
 | `updateAirtableRecordId(submissionId, airtableRecordId)` | Internal Mutation | Store Airtable record ID in submission |

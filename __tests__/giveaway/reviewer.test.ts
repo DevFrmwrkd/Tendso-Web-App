@@ -42,10 +42,10 @@ describe('giveaway enhancement authorization', () => {
         expect(await snapshot(t)).toEqual(before);
     });
 
-    it('keeps ordinary admin enhancement and the ordinary legacy installed-client contract', async () => {
+    it('lets an admin enhance an ordinary capture through Studio and the older Airtable path', async () => {
         const { t, admin, ids } = await setup();
         expect(await admin.mutation(api.hyperagent.triggerStudioRenderPublic, { submissionId: ids.ordinary })).toEqual({ success: true });
-        expect(await t.mutation(api.airtable.triggerAirtablePush, { submissionId: ids.ordinary })).toEqual({ success: true });
+        expect(await admin.mutation(api.airtable.triggerAirtablePush, { submissionId: ids.ordinary })).toEqual({ success: true });
         expect((await snapshot(t)).jobs.map((job) => job.name)).toEqual(['hyperagent:triggerStudioRender', 'airtable:pushToAirtableInternal']);
     });
 
