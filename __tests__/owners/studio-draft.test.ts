@@ -461,6 +461,14 @@ describe('the first Studio draft from owner web intake', { timeout: 15_000 }, ()
         expect(studioDraftProblem(reopened, true)).toBeNull();
     });
 
+    it.each(['websiteUrl', 'websiteCode'] as const)('stops when staff have saved a %s on the order', async field => {
+        const { t, submissionId, callback, begin, readSubmission } = await setup();
+        await callback();
+        await t.run(ctx => ctx.db.patch(submissionId, { [field]: 'https://saved-by-staff.example.test' }));
+        expect(await begin()).toBe(false);
+        expect((await readSubmission())?.studioDraft).toEqual({ status: 'skipped', attempt: 1 });
+    });
+
     it('imports authenticated Studio file bytes without a URL and deduplicates a replay', async () => {
         const { t, submissionId, readWebsite, scheduled } = await setup();
         const secret = 'local-studio-callback-secret';

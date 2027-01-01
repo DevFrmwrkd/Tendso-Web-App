@@ -65,7 +65,7 @@ export async function POST(request: NextRequest) {
             // The owner cannot open a held site until this step, so it
             // comes before the email that links to it.
             let claimedAt: number | null = null
-            if (submission.studioDraft || submission.previewHeldAt) {
+            if (submission.studioDraft || submission.previewHeldAt || submission.previewEmailSentAt || submission.previewEmailFailedAt) {
                 const claim = await fetchMutation(api.studioDraft.claimPreviewSend, {
                     submissionId: submissionId as Id<'submissions'>,
                 }, { token })

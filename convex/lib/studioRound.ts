@@ -138,8 +138,9 @@ export async function startStudioRound(ctx: MutationCtx, submissionId: Id<'submi
     const sub = await ctx.db.get(submissionId);
     if (!sub) return false;
     const website = await websiteOf(ctx, submissionId);
-    const published = !!(website?.status === 'published' || website?.publishedUrl || website?.publishedAt
-        || sub.websiteUrl || sub.websiteCode || sub.unpublishedAt);
+    // The site row is the proof. `sub.websiteUrl` and `sub.websiteCode` are not: creators could once set them.
+    const livePage = website?.status === 'published' || !!website?.publishedUrl || !!website?.publishedAt;
+    const published = livePage || !!sub.unpublishedAt;
     const pipelineOn = aiPipelineEnabled(process.env);
     const previous = sub.studioRound;
     let kept = false;
@@ -153,7 +154,8 @@ export async function startStudioRound(ctx: MutationCtx, submissionId: Id<'submi
             // unless a new round starts below.
             studioDraft: pipelineOn ? undefined : kept ? { status: 'skipped', attempt }
                 : published ? sub.studioDraft : undefined,
-            previewHeldAt: kept ? Date.now() : undefined,
+            // A site only marked offline has no public page, so the hold this send set stays.
+            previewHeldAt: kept ? Date.now() : published && !livePage ? sub.previewHeldAt : undefined,
             previewEmailSentAt: undefined,
             ...(kept || published ? {} : { studioImageImport: undefined }),
         });

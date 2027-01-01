@@ -10,6 +10,7 @@ import { studioDraftFingerprint } from '../../lib/studioDraftContent';
 const modules = {
     './_generated/server.js': () => import('../../convex/_generated/server'),
     './admin.ts': () => import('../../convex/admin'),
+    './airtable.ts': () => import('../../convex/airtable'),
     './aiPipeline/orchestrator.ts': () => import('../../convex/aiPipeline/orchestrator'),
     './analytics.ts': () => import('../../convex/analytics'),
     './buildProgress.ts': () => import('../../convex/buildProgress'),
@@ -544,6 +545,10 @@ describe('resending a rejected capture', { timeout: 30_000 }, () => {
             await w.admin.mutation(api.websiteContent.update, { websiteId: (await w.website(id))!._id, tagline: 'Edited' });
         }],
         ['a site built by hand', (w, id) => w.manualBuild(id)],
+        ['a site built by hand, with a website address the creator once saved', async (w, id) => {
+            await w.patch(id, { websiteUrl: 'https://typed-by-creator.example.test' });
+            await w.manualBuild(id);
+        }],
     ])('keeps and holds %s', async (_case, edit) => {
         const w = await world();
         const id = await readyCapture(w);
@@ -575,6 +580,7 @@ describe('resending a rejected capture', { timeout: 30_000 }, () => {
         await w.resend(id);
         expect(await w.website(id)).toEqual(site);
         expect(await w.row(id)).toMatchObject({ studioDraft: { status: 'ready', attempt: 1 }, studioRound: { number: 2 } });
+        expect(await w.row(id)).not.toHaveProperty('previewHeldAt');
         expect(w.studio).toHaveLength(2);
         expect(w.buildCount()).toBe(1);
     });
@@ -607,9 +613,6 @@ describe('orders that keep their old path', { timeout: 30_000 }, () => {
         const creator = await world();
         const id = await creator.creatorSend();
         await legacy(creator, id);
-        // Today's behaviour: a hand-built creator site opens itself.
-        await creator.manualBuild(id);
-        expect(await creator.previewEmails()).toHaveLength(1);
         const ownerApp = await world();
         const ownerId = await ownerApp.ownerSend([2]);
         expect(await ownerApp.steps(ownerId)).toEqual(['pending', 'pending', 'pending', 'pending']);
@@ -622,7 +625,7 @@ describe('orders that keep their old path', { timeout: 30_000 }, () => {
         ['publish_first', { publishPolicy: 'publish_first' }],
         ['comped', { pricingMode: 'comped' }],
         ['giveaway', { giveawayApplication: true, pricingMode: 'comped' }],
-        ['once-published', { websiteUrl: 'https://old.example.test' }],
+        ['once-published', { unpublishedAt: NOW - 1 }],
     ])('leaves a %s order alone', async (_case, fields) => {
         const w = await world();
         const id = await w.creatorDraft();
@@ -685,6 +688,199 @@ describe('a failed owner-app draft built by hand', { timeout: 30_000 }, () => {
         const failed = await w.row(id) as SubmissionDoc;
         expect(studioDraftSendNotice(failed, false)).toMatch(/email didn’t send/);
         expect(clientEmailsFor(failed)).toEqual([]);
+    });
+});
+
+describe('a creator capture whose site an admin builds', { timeout: 30_000 }, () => {
+    /** What the capturing creator gets back for the site, its copy and its Studio photos. */
+    const creatorReads = async (w: World, submissionId: Id<'submissions'>) => [
+        await w.agent.query(api.generatedWebsites.getBySubmissionId, { submissionId }),
+        await w.agent.query(api.websiteContent.getBySubmissionId, { submissionId }),
+        await w.agent.query(api.airtable.getEnhancedContent, { submissionId }),
+    ];
+    const cases: [string, (w: World) => Promise<Id<'submissions'>>][] = [
+        ['with automatic drafts off', async w => {
+            vi.stubEnv('APP_STUDIO_DRAFTS', '');
+            return w.creatorSend();
+        }],
+        ['after its automatic draft failed', async w => {
+            w.services.buildStatus = 400;
+            const id = await w.creatorSend();
+            await w.run(15 * SECOND);
+            await w.answer();
+            expect((await w.row(id)).studioDraft).toEqual({ status: 'failed', attempt: 1 });
+            return id;
+        }],
+        ...(['pay_then_publish', undefined] as const).map((publishPolicy): typeof cases[number] => [`before a draft saved with policy ${publishPolicy} was first sent`, async w => {
+            const id = await w.creatorDraft();
+            await w.manualBuild(id);
+            // What the older code left behind: a built site and no hold.
+            await w.patch(id, { publishPolicy, previewHeldAt: undefined });
+            await w.agent.mutation(api.submissions.submit, { id });
+            await w.expectHidden(id);
+            expect((await creatorReads(w, id))[0]).toBeNull();
+            return id;
+        }]),
+    ];
+
+    it.each(cases)('stays hidden %s until the admin sends it', async (_case, prepare) => {
+        const w = await world();
+        const id = await prepare(w);
+        await w.manualBuild(id);
+        await w.t.run(async ctx => {
+            const site = await ctx.db.query('generatedWebsites').first();
+            await ctx.db.patch(site!._id, { enhancedImages: { enhanced_hero: { url: 'https://studio.test/hero.jpg' } } });
+            if (!await ctx.db.query('websiteContent').first()) await ctx.db.insert('websiteContent', { websiteId: site!._id, ...built.websiteContent, updatedAt: NOW });
+        });
+        await w.expectHidden(id);
+        expect(await creatorReads(w, id)).toEqual([null, null, null]);
+        // The builder reporting its last step does not open it either.
+        await w.admin.mutation(api.buildProgress.adminSetStep, { submissionId: id, step: 'polishing_photos', status: 'done' });
+        await w.t.mutation(internal.buildProgress.setStep, { submissionId: id, step: 'building_site', status: 'done' });
+        expect(await w.previewEmails()).toEqual([]);
+        expect(await creatorReads(w, id)).toEqual([null, null, null]);
+        expect(studioDraftSendNotice(await w.row(id) as SubmissionDoc, false)).toMatch(/^The website is ready for you to check/);
+        expect(clientEmailsFor(await w.row(id) as SubmissionDoc)).toEqual([]);
+
+        await w.expectSends(id);
+        for (const read of await creatorReads(w, id)) expect(read).not.toBeNull();
+        expect(await w.previewEmails()).toEqual([]);
+        expect(studioDraftSendNotice(await w.row(id) as SubmissionDoc, false)).toBeNull();
+        expect(clientEmailsFor(await w.row(id) as SubmissionDoc)).toMatchObject([{ type: 'approval', sentAt: expect.any(Number) }]);
+    });
+
+    it('tells the admin when the email fails, and clears that on the next send', async () => {
+        vi.stubEnv('APP_STUDIO_DRAFTS', '');
+        const w = await world();
+        const id = await w.creatorSend();
+        await w.manualBuild(id);
+        await w.expectSends(id);
+        await w.admin.mutation(api.studioDraft.previewSendFailed, { submissionId: id, claimedAt: (await w.row(id)).previewEmailSentAt! });
+        const failed = await w.row(id) as SubmissionDoc;
+        expect(studioDraftSendNotice(failed, false)).toMatch(/email didn’t send/);
+        expect(clientEmailsFor(failed)).toEqual([]);
+        await w.expectSends(id);
+        expect(await w.row(id)).not.toHaveProperty('previewEmailFailedAt');
+        expect(studioDraftSendNotice(await w.row(id) as SubmissionDoc, false)).toBeNull();
+    });
+
+    it('hides Studio’s copy and photos before anyone builds the site', async () => {
+        vi.stubEnv('APP_STUDIO_DRAFTS', '');
+        const w = await world();
+        const id = await w.creatorSend();
+        await w.run();
+        await w.callback(id, true);
+        await w.run();
+        expect(await w.website(id)).toMatchObject({ heroHeadline: copy.heroHeadline, enhancedImages: { enhanced_hero: expect.anything() } });
+        expect(await creatorReads(w, id)).toEqual([null, null, null]);
+        await w.expectHidden(id);
+        // There is no site to check yet, so the admin is not told there is one.
+        expect(studioDraftSendNotice(await w.row(id) as SubmissionDoc, false)).toBeNull();
+    });
+
+    it('hides the site again after the capture is rejected and resent, before and after a rebuild', async () => {
+        vi.stubEnv('APP_STUDIO_DRAFTS', '');
+        const w = await world();
+        const id = await w.creatorSend();
+        await w.manualBuild(id);
+        await w.expectSends(id);
+        await w.reject(id);
+        await w.resend(id);
+        await w.expectHidden(id);
+        expect((await creatorReads(w, id))[0]).toBeNull();
+        await w.manualBuild(id);
+        await w.expectHidden(id);
+        expect((await creatorReads(w, id))[0]).toBeNull();
+        await w.run(2 * MINUTE);
+        await w.expectSends(id);
+    });
+
+    it.each<[string, Partial<Doc<'submissions'>>, Partial<Doc<'generatedWebsites'>>]>([
+        ['with a public history', {}, { publishedUrl: 'https://corner.example.test' }],
+        ['of a publish-first order', { publishPolicy: 'publish_first' }, {}],
+        ['of a free order', { pricingMode: 'comped' }, {}],
+    ])('does not hold a site %s when its draft is sent', async (_case, fields, site) => {
+        const w = await world();
+        const id = await w.creatorDraft();
+        await w.manualBuild(id);
+        await w.patch(id, { previewHeldAt: undefined, ...fields });
+        await w.t.run(async ctx => ctx.db.patch((await ctx.db.query('generatedWebsites').first())!._id, site));
+        await w.agent.mutation(api.submissions.submit, { id });
+        expect(await w.row(id)).not.toHaveProperty('previewHeldAt');
+    });
+
+    it.each<[string, string]>([['built by hand', ''], ['drafted automatically', 'all']])('opens a free site %s when it is published, and an edit does not hide it again', async (_case, setting) => {
+        vi.stubEnv('APP_STUDIO_DRAFTS', setting);
+        const w = await world();
+        const id = setting ? await readyCapture(w) : await w.creatorSend();
+        if (!setting) await w.manualBuild(id);
+        const reads = async () => [(await creatorReads(w, id))[0], await w.owner.query(api.generatedWebsites.getBySubmissionId, { submissionId: id })];
+        const notice = async () => studioDraftSendNotice(await w.row(id) as SubmissionDoc, false);
+        expect(await notice()).toMatch(/is ready for you to check/);
+
+        await w.admin.mutation(api.admin.markComped, { submissionId: id, adminId: 'admin' });
+        // Still hidden, but a free order has no Send private preview button to point the admin to.
+        expect(await reads()).toEqual([null, null]);
+        expect(await notice()).toBeNull();
+
+        await w.admin.mutation(api.generatedWebsites.publish, { submissionId: id, publishedUrl: 'https://corner.example.test' });
+        expect(await w.row(id)).not.toHaveProperty('previewHeldAt');
+        await w.manualBuild(id);
+        expect((await w.website(id))!.status).toBe('draft');
+        expect(await reads()).toEqual([expect.objectContaining({ submissionId: id }), expect.objectContaining({ submissionId: id })]);
+        expect(await notice()).toBeNull();
+    });
+
+    it('keeps the hold on a resend when the site was only marked offline, never published', async () => {
+        const w = await world();
+        const id = await readyCapture(w);
+        await w.manualBuild(id);
+        await w.admin.mutation(api.submissions.setUnpublished, { id });
+        await w.reject(id);
+        await w.resend(id);
+        expect(await w.row(id)).toMatchObject({ studioRound: { number: 2 }, unpublishedAt: expect.any(Number) });
+        await w.expectHidden(id);
+        expect((await creatorReads(w, id))[0]).toBeNull();
+        await w.expectSends(id);
+    });
+
+    it('does not take a website address the creator once saved for a published site', async () => {
+        const w = await world();
+        const id = await w.creatorDraft();
+        await w.patch(id, { websiteUrl: 'https://typed-by-creator.example.test', websiteCode: '<html>Typed</html>' });
+        await w.agent.mutation(api.submissions.submit, { id });
+        await w.run(15 * SECOND);
+        await w.answer();
+        const first = (await w.website(id))!.htmlStorageId;
+        await w.expectHidden(id);
+        await w.reject(id);
+        await w.resend(id);
+        // The rejected capture's draft is gone, and the new one gets its own.
+        expect(await w.website(id)).not.toHaveProperty('htmlStorageId');
+        expect(await w.row(id)).toMatchObject({ studioRound: { number: 2 }, studioDraft: { status: 'waiting' } });
+        expect(await creatorReads(w, id)).toEqual([null, null, null]);
+        await w.answer();
+        expect((await w.website(id))!.htmlStorageId).not.toBe(first);
+        await w.expectHidden(id);
+        expect(await creatorReads(w, id)).toEqual([null, null, null]);
+        await w.expectSends(id);
+    });
+
+    it('ignores a website address from a creator, so the capture still gets its automatic draft', async () => {
+        const w = await world();
+        const id = await w.creatorDraft();
+        const address = { websiteUrl: 'https://typed-by-creator.example.test', websiteCode: '<html>Typed</html>' };
+        await w.agent.mutation(api.submissions.update, { id, city: 'Pasig', ...address });
+        const saved = await w.row(id);
+        expect(saved.city).toBe('Pasig');
+        for (const field of Object.keys(address)) expect(saved).not.toHaveProperty(field);
+        await w.agent.mutation(api.submissions.submit, { id });
+        await w.run(15 * SECOND);
+        await w.answer();
+        expect(await w.row(id)).toMatchObject({ studioDraft: { status: 'ready', attempt: 1 }, previewHeldAt: expect.any(Number) });
+        await w.expectHidden(id);
+        await w.admin.mutation(api.submissions.update, { id, ...address });
+        expect(await w.row(id)).toMatchObject(address);
     });
 });
 

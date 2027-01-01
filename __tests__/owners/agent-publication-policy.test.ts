@@ -18,6 +18,7 @@ const modules = {
     './changeRequests.ts': () => import('../../convex/changeRequests'),
     './buildProgress.ts': () => import('../../convex/buildProgress'),
     './admin.ts': () => import('../../convex/admin'),
+    './studioDraft.ts': () => import('../../convex/studioDraft'),
     './ownerEmails.ts': () => import('../../convex/ownerEmails'),
 };
 const NOW = Date.UTC(2026, 10, 3, 12);
@@ -51,7 +52,9 @@ async function setup(fields: Partial<Doc<'submissions'>> = {}) {
     const jobs = () => t.run(ctx => ctx.db.system.query('_scheduled_functions').collect());
     const build = () => admin.mutation(api.generatedWebsites.upsert, { submissionId: ids.id, templateName: 'business:CA',
         extractedContent: {}, htmlContent: '<html>Private owner preview</html>', status: 'draft' });
-    return { t, ...ids, owner, agent, admin, row, jobs, build };
+    /** The admin presses "Send private preview". */
+    const send = () => admin.mutation(api.studioDraft.claimPreviewSend, { submissionId: ids.id });
+    return { t, ...ids, owner, agent, admin, row, jobs, build, send };
 }
 
 describe('new paid-order publication policy', () => {
@@ -127,21 +130,24 @@ describe('new paid-order publication policy', () => {
         await expect(admin.query(internal.ownerPayments.checkoutContextInternal, { token: 'before-free-grant' })).rejects.toThrow('cannot be paid for');
     });
 
-    it('makes committed agent HTML privately reviewable and prepares owner linking before the preview email', async () => {
-        const { t, agent, admin, owner, id, row, build, jobs } = await setup();
+    it('keeps built agent HTML hidden until the admin sends it, then opens it to the linked owner', async () => {
+        const { t, agent, admin, owner, id, row, build, send, jobs } = await setup();
         await agent.mutation(api.submissions.submit, { id });
         expect((await owner.query(api.ownerApp.getSubmission, { submissionId: id })).phase).toBe('building');
         await build();
-        expect((await row())?.previewReadyAt).toBe(NOW);
+        expect(await row()).toMatchObject({ previewHeldAt: NOW });
+        expect((await owner.query(api.ownerApp.getSubmission, { submissionId: id })).phase).toBe('building');
+        expect(await owner.query(api.ownerApp.getPreview, { submissionId: id })).toMatchObject({ ready: false, inlineHtml: null });
+        expect(await send()).toEqual({ send: true, claimedAt: NOW });
+        expect(await row()).toMatchObject({ previewReadyAt: NOW, previewEmailSentAt: NOW });
         expect(await owner.query(api.ownerApp.getPreview, { submissionId: id })).toMatchObject({ ready: true, isLive: false, inlineHtml: '<html>Private owner preview</html>' });
         expect((await owner.query(api.ownerApp.getBuild, { submissionId: id })).doneCount).toBe(4);
         expect(await t.query(api.generatedWebsites.getPublishedBySubmissionId, { submissionId: id })).toBeNull();
         expect(await admin.query(api.generatedWebsites.publicationCheck, { submissionId: id })).toEqual({ allowed: false, reason: 'unpaid' });
         expect(await t.run(ctx => ctx.db.query('ownerInvites').collect())).toEqual([expect.objectContaining({ submissionId: id, email: 'owner@example.test' })]);
-        const count = (await jobs()).filter(job => job.name === 'ownerEmails:send' && (job.args[0] as any).kind === 'preview_ready').length;
-        expect(count).toBe(1);
+        // The admin's send is the only preview email, so nothing else queues one.
         await t.mutation(internal.buildProgress.setStep, { submissionId: id, step: 'building_site', status: 'done' });
-        expect((await jobs()).filter(job => job.name === 'ownerEmails:send' && (job.args[0] as any).kind === 'preview_ready')).toHaveLength(1);
+        expect((await jobs()).filter(job => job.name === 'ownerEmails:send' && (job.args[0] as { kind: string }).kind === 'preview_ready')).toEqual([]);
     });
 
     it('recognizes built agent previews when an older build omitted the owner progress timestamp', async () => {
@@ -153,8 +159,9 @@ describe('new paid-order publication policy', () => {
     });
 
     it('requires the linked owner’s approval on both token paths and at checkout, including admin calls', async () => {
-        const { t, owner, agent, admin, id, build } = await setup({ status: 'submitted', publishPolicy: 'pay_then_publish' });
+        const { t, owner, agent, admin, id, build, send } = await setup({ status: 'submitted', publishPolicy: 'pay_then_publish' });
         await build();
+        await send();
         for (const caller of [owner, agent, admin]) await expect(caller.mutation(api.ownerPayments.createPayToken, { submissionId: id, kind: 'full' })).rejects.toThrow('Looks good');
         await expect(t.action(api.paymentTokens.createPaymentToken, { submissionId: id, referenceCode: 'REF', amount: 1 })).rejects.toThrow('Looks good');
         await t.run(ctx => ctx.db.insert('paymentTokens', { submissionId: id, token: 'old', referenceCode: 'REF', amount: 4999, status: 'pending', createdAt: NOW, expiresAt: NOW + 1000 }));
@@ -165,8 +172,8 @@ describe('new paid-order publication policy', () => {
     });
 
     it('keeps deposits private, publishes only after the full balance, and retains creator credit exactly once', async () => {
-        const { t, owner, admin, id, creatorId, build, row } = await setup({ status: 'submitted', publishPolicy: 'pay_then_publish' });
-        await build(); await owner.mutation(api.ownerApp.approvePreview, { submissionId: id });
+        const { t, owner, admin, id, creatorId, build, send, row } = await setup({ status: 'submitted', publishPolicy: 'pay_then_publish' });
+        await build(); await send(); await owner.mutation(api.ownerApp.approvePreview, { submissionId: id });
         const deposit = await owner.mutation(api.ownerPayments.createPayToken, { submissionId: id, kind: 'deposit', amount: 500 });
         await t.mutation(internal.ownerPayments.applyTokenPayment, { token: deposit.token, provider: 'manual', triggeredBy: 'test', amountReceived: 500 });
         expect(await t.mutation(internal.ownerApp.publishIfReady, { submissionId: id })).toEqual({ published: false, reason: 'unpaid' });
@@ -192,18 +199,19 @@ describe('new paid-order publication policy', () => {
     });
 
     it('resets a rejected policy capture’s old preview so it cannot be approved until rebuilt', async () => {
-        const { t, owner, agent, id, build } = await setup({ status: 'rejected', publishPolicy: 'pay_then_publish', previewReadyAt: NOW - 1000, ownerApprovedAt: NOW - 1000 });
+        const { t, owner, agent, id, build, send } = await setup({ status: 'rejected', publishPolicy: 'pay_then_publish', previewReadyAt: NOW - 1000, ownerApprovedAt: NOW - 1000 });
         await t.run(ctx => ctx.db.insert('generatedWebsites', { submissionId: id, status: 'draft', htmlContent: '<html>Rejected old preview</html>' }));
         await agent.mutation(api.submissions.submit, { id });
         expect((await owner.query(api.ownerApp.getSubmission, { submissionId: id })).phase).toBe('building');
         expect(await owner.query(api.ownerApp.getPreview, { submissionId: id })).toMatchObject({ ready: false, htmlUrl: null, inlineHtml: null });
         await expect(owner.mutation(api.ownerApp.approvePreview, { submissionId: id })).rejects.toThrow('still being built');
         await build();
+        await send();
         expect((await owner.query(api.ownerApp.getSubmission, { submissionId: id })).phase).toBe('ready_to_check');
     });
 
     it('revokes only the old invitation owner when a rejected private capture is corrected to another owner', async () => {
-        const { t, owner, agent, admin, id, build } = await setup();
+        const { t, owner, agent, admin, id, build, send } = await setup();
         await agent.mutation(api.submissions.submit, { id });
         const corrected = t.withIdentity({ subject: 'correct-owner', email: 'correct@example.test', emailVerified: true });
         await corrected.mutation(api.owners.ensure, {});
@@ -221,6 +229,7 @@ describe('new paid-order publication policy', () => {
         expect(await corrected.query(api.ownerApp.getSubmission, { submissionId: id })).toMatchObject({ submissionId: id, phase: 'building' });
         expect(await t.run(ctx => ctx.db.query('websiteOwnerships').withIndex('by_owner', q => q.eq('businessOwnerId', managerId)).collect())).toHaveLength(1);
         await build();
+        await send();
         expect(await corrected.mutation(api.ownerApp.approvePreview, { submissionId: id })).toEqual({ next: 'pay' });
     });
 
@@ -233,8 +242,8 @@ describe('new paid-order publication policy', () => {
     });
 
     it('cancels approval and pay links for changes and requires another review after resolution', async () => {
-        const { t, owner, admin, id, build } = await setup({ status: 'submitted', publishPolicy: 'pay_then_publish' });
-        await build(); await owner.mutation(api.ownerApp.approvePreview, { submissionId: id });
+        const { t, owner, admin, id, build, send } = await setup({ status: 'submitted', publishPolicy: 'pay_then_publish' });
+        await build(); await send(); await owner.mutation(api.ownerApp.approvePreview, { submissionId: id });
         const token = await owner.mutation(api.ownerPayments.createPayToken, { submissionId: id, kind: 'full' });
         const request = await owner.mutation(api.ownerApp.requestChange, { submissionId: id, text: 'Update our opening hours.' });
         expect((await t.query(internal.paymentTokens.getByTokenInternal, { token: token.token }))?.status).toBe('cancelled');

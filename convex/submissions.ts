@@ -14,7 +14,7 @@ import { captureDesignBusinessType, normalizeCaptureBusinessType, validCaptureDe
 import { canReadPrivateSubmission } from './lib/submissionAccess';
 import { isCaptureShopLead } from './lib/shopCaptureProgress';
 import { interviewRecordingFingerprint } from './lib/interviewRecording';
-import { isOwnerApp, publishPolicyFor } from './lib/ownerApp';
+import { isOwnerApp, opensWhenSent, publishPolicyFor } from './lib/ownerApp';
 import { resetOwnerApproval } from './lib/ownerAuth';
 import { startStudioRound } from './lib/studioRound';
 import { ensureSubmissionOwnerLink } from './owners';
@@ -607,6 +607,11 @@ export const update = mutation({
             ['amount', 'creatorPayout', 'platformFee', 'websiteUrl', 'websiteCode'].some(key => key in filteredUpdates)) {
             throw new Error('Use capture pricing to change a rejected capture’s price');
         }
+        if (editor.role !== 'admin') {
+            // Where Tendso published the site. Set by a creator, it would make an unsent capture look published.
+            delete filteredUpdates.websiteUrl;
+            delete filteredUpdates.websiteCode;
+        }
         const attributedAccount = await ctx.db.get(submission.creatorId);
         if (submission.contentSource === 'owner_intake' || attributedAccount?.role === 'affiliate') {
             // Shared publish/transcription callers can still edit content. They
@@ -929,17 +934,21 @@ export const submit = mutation({
             : 'standard';
         const website = await ctx.db.query('generatedWebsites')
             .withIndex('by_submissionId', q => q.eq('submissionId', args.id)).first();
+        const published = website?.status === 'published' || !!website?.publishedUrl || !!website?.publishedAt;
+        const built = !!(website?.htmlStorageId || website?.htmlContent?.trim());
         // Only a first, unpublished field-agent send opts in. Rejected legacy
         // orders and any order with a public history retain their old contract.
         const newAgentPolicy = !isResubmission && !submission.publishPolicy
             && !isOwnerApp(submission) && submission.contentSource !== 'owner_intake'
-            && !submission.giveawayApplication && !isComped(submission)
-            && !website?.publishedUrl && !website?.publishedAt && website?.status !== 'published';
+            && !submission.giveawayApplication && !isComped(submission) && !published;
+        const publishPolicy = newAgentPolicy ? 'pay_then_publish' as const : submission.publishPolicy;
         const resetPreview = newAgentPolicy || submission.publishPolicy === 'pay_then_publish';
         const pendingBuild = { status: 'pending', updatedAt: Date.now() };
         await ctx.db.patch(args.id, {
             status: 'submitted',
-            ...(newAgentPolicy ? { publishPolicy: 'pay_then_publish' as const } : {}),
+            ...(newAgentPolicy ? { publishPolicy } : {}),
+            // Built before this send: on a draft saved by older code, or for the capture that was rejected.
+            ...(built && !published && opensWhenSent({ ...submission, publishPolicy }) ? { previewHeldAt: Date.now() } : {}),
             ...(resetPreview ? { ownerApprovedAt: undefined, previewReadyAt: undefined, buildSteps: {
                 reading_interview: pendingBuild, writing_pages: pendingBuild, polishing_photos: pendingBuild, building_site: pendingBuild,
             } } : {}),
