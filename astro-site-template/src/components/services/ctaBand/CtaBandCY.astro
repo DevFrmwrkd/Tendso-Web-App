@@ -1,0 +1,19 @@
+---
+/** services / CtaBandCY: a coral band with a closing line and one button. */
+import { newTab, type PriceBoard } from '../priceBoard';
+interface Props { board: PriceBoard; }
+const { headline, button } = Astro.props.board.band;
+---
+{(headline || button.text) && (
+  <section class="pb-closing">
+    <div class="pb-wrap">
+      {headline && <h2 class="pb-h2" data-field="ctaBand.headline" set:html={headline}></h2>}
+      {button.text && <a class="btn btn--band" href={button.href} {...newTab(button.href)} data-field="ctaBand.cta.text" data-href-field="ctaBand.cta.href">{button.text}</a>}
+    </div>
+  </section>
+)}
+<style>
+  .pb-closing { margin-top: clamp(24px, 2.8vw, 40px); padding: clamp(36px, 4.4vw, 64px) 0; text-align: center; background-color: var(--accent); color: var(--on-accent-fill); }
+  .pb-closing .pb-h2:last-child { margin-bottom: 0; }
+  .pb-closing a:focus-visible { outline-color: var(--on-accent-fill); }
+</style>

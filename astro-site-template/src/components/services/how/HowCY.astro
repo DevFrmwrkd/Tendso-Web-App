@@ -1,0 +1,28 @@
+---
+/** services / HowCY: numbered steps in one ruled box. The numbers follow the steps on the page. */
+import { columnsFor, type PriceBoard } from '../priceBoard';
+interface Props { board: PriceBoard; }
+const { shown, ids, how: steps } = Astro.props.board;
+const cols = columnsFor(steps.rows.length, 4);
+---
+{shown.how && (
+  <section class="pb-part" id={ids.how}>
+    <div class="pb-wrap">
+      {steps.headline && <h2 class="pb-h2" data-field="how.headline" set:html={steps.headline}></h2>}
+      <div class="pb-box pb-split">
+        <ol class="pb-cells" data-cols={cols} style={`--cols:${cols}`}>
+          {steps.rows.map((row, position) => (
+            <li class="pb-cell">
+              <h3 class="pb-name"><span class="pb-number" aria-hidden="true">{String(position + 1).padStart(2, '0')}</span>{row.title && <span data-field={`how.steps.${row.i}.title`}>{row.title}</span>}</h3>
+              {row.body && <p class="pb-copy" data-field={`how.steps.${row.i}.body`}>{row.body}</p>}
+            </li>
+          ))}
+        </ol>
+      </div>
+    </div>
+  </section>
+)}
+<style>
+  .pb-number { margin-right: .35em; }
+  .pb-cell .pb-name + .pb-copy { margin-top: 6px; }
+</style>

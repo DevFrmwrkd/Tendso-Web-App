@@ -1,0 +1,42 @@
+---
+/**
+ * services / GalleryCY: the photos the banner and About have not used.
+ * One tile grows when the count would leave a hole in the grid.
+ */
+import { galleryLayout, type PriceBoard } from '../priceBoard';
+interface Props { board: PriceBoard; }
+const { shown, ids, gallery: photos, photoAlt } = Astro.props.board;
+---
+{shown.gallery && (
+  <section class="pb-part" id={ids.gallery}>
+    <div class="pb-wrap">
+      {photos.headline && <h2 class="pb-h2" data-field="gallery.headline" set:html={photos.headline}></h2>}
+      <ul class:list={['pb-tiles', galleryLayout(photos.rows.length)]}>
+        {photos.rows.map(row => (
+          <li class="pb-tile">
+            <figure>
+              <img src={row.image} alt={row.caption || photoAlt} loading="lazy" data-image-field={`gallery.items.${row.i}.image`} />
+              {row.caption && <figcaption data-field={`gallery.items.${row.i}.caption`}>{row.caption}</figcaption>}
+            </figure>
+          </li>
+        ))}
+      </ul>
+    </div>
+  </section>
+)}
+<style>
+  .pb-tiles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: clamp(12px, 1.8vw, 20px); }
+  .pb-tiles.pair { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .pb-tile { aspect-ratio: 3 / 2; min-width: 0; }
+  .first-tall .pb-tile:first-child { grid-row: span 2; aspect-ratio: auto; }
+  .first-wide .pb-tile:first-child { grid-column: 1 / -1; aspect-ratio: 21 / 9; }
+  .pb-tile figure { position: relative; height: 100%; overflow: hidden; background-color: var(--card); }
+  .pb-tile img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+  .pb-tile figcaption { position: absolute; left: 0; bottom: 0; max-width: 100%; padding: 8px 12px; background-color: var(--olive); color: var(--on-ink); font-size: 15px; line-height: 1.35; overflow-wrap: anywhere; }
+  @media (max-width: 760px) {
+    .pb-tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+    .pb-tiles .pb-tile:first-child { grid-row: auto; grid-column: auto; aspect-ratio: 3 / 2; }
+    .phone-first-wide .pb-tile:first-child { grid-column: 1 / -1; aspect-ratio: 16 / 9; }
+    .pb-tile figcaption { padding: 6px 9px; font-size: 14px; }
+  }
+</style>

@@ -8,7 +8,7 @@ import { determinePaymentStatus } from '../lib/payments/webhookParser'
 import { REFERRAL_BONUS, PRICING_MODE_COMPED, MIN_DOWN_PAYMENT, isComped, ownerChargeFor } from '../lib/pricing'
 import { hasOutstandingBalance, isOwnerApp, publishPolicyFor } from './lib/ownerApp'
 import { isCreatorAccount } from '../lib/accounts'
-import { validatePaymentPricing } from './lib/paymentPricing'
+import { freeSitePayout, validatePaymentPricing } from './lib/paymentPricing'
 
 // ==================== SHARED CREDIT LOGIC ====================
 // Used by both admin.markPaid (manual) and auto-payment (webhook)
@@ -161,13 +161,16 @@ export async function creditCreatorForPaymentImpl(
         return { credited: false, paidInFull: true, stage }
     }
 
-    const payoutAmount = submission.giveawayApplication ? 0 : submission.creatorPayout ?? 0
+    // Paid orders were checked against their price above. A free one is capped here.
+    const payoutAmount = comped ? freeSitePayout(submission) : submission.creatorPayout ?? 0
 
     // 1. Update submission status
     await ctx.db.patch(args.submissionId, {
         creatorPaidAt: now,
         status: stage === 'deposit' ? 'deposit_paid' : 'completed',
         ...money,
+        // Earnings screens and promo totals read this field, so it must match the credit.
+        ...(comped ? { creatorPayout: payoutAmount } : {}),
     })
 
     // 2. Credit creator balance

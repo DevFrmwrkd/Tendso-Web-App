@@ -1,0 +1,33 @@
+---
+/** services / TestimonialsCY: customers' own words in one ruled box. */
+import { columnsFor, type PriceBoard } from '../priceBoard';
+interface Props { board: PriceBoard; }
+const { shown, ids, testimonials: reviews } = Astro.props.board;
+const cols = columnsFor(reviews.rows.length, 3);
+---
+{shown.testimonials && (
+  <section class="pb-part" id={ids.testimonials}>
+    <div class="pb-wrap">
+      {reviews.headline && <h2 class="pb-h2" data-field="testimonials.headline" set:html={reviews.headline}></h2>}
+      <div class="pb-box pb-split">
+        <ul class="pb-cells" data-cols={cols} style={`--cols:${cols}`}>
+          {reviews.rows.map(row => (
+            <li class="pb-cell">
+              <figure>
+                <blockquote class:list={['pb-copy', { 'pb-quote': !row.quoted }]} data-field={`testimonials.items.${row.i}.quote`}>{row.quote}</blockquote>
+                {row.who && <figcaption class="pb-who" data-field={`testimonials.items.${row.i}.who`}>{row.who}</figcaption>}
+              </figure>
+            </li>
+          ))}
+        </ul>
+      </div>
+    </div>
+  </section>
+)}
+<style>
+  /* Marks the owner did not type, so they stay out of the stored words. */
+  .pb-quote::before { content: "“"; }
+  .pb-quote::after { content: "”"; }
+  .pb-who { margin-top: 12px; font-weight: 700; }
+  .pb-who::before { content: "— "; }
+</style>

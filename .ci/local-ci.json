@@ -2,6 +2,7 @@
   "schemaVersion": 1,
   "setup": [
     "Node 22 and npm ci using the unchanged root workspace lock. Mobile workspace dependencies must be installed.",
+    "The template editor check builds every design: run npm ci --omit=dev in astro-site-template, and have Chrome or Edge installed (or set TENDSO_CHECK_BROWSER). It reads the baseline on origin/main, so fetch main first.",
     "No root build lifecycle is run because it performs nested npm install. Expo checks are local exports, never EAS/Convex deployments.",
     "The reviewed lint baseline records 725 existing errors from unchanged main source. New/changed/duplicate errors and stale allowances fail; original npm run lint and ESLint rules stay unchanged. Existing warnings retain their severity.",
     "Windows cross-drive mobile bundles reuse the exact committed source projection, keeping app/root dependency contexts and normal preview, Android and iOS scripts. No ignored inputs or environment files are copied."
@@ -24,6 +25,22 @@
       "args": [
         "run",
         "check:templates"
+      ]
+    },
+    {
+      "name": "Template editor check cases",
+      "command": "node",
+      "args": [
+        "--test",
+        "scripts/template-editor-check.cases.mjs",
+        "scripts/price-board-words.cases.mjs"
+      ]
+    },
+    {
+      "name": "Template editor check",
+      "command": "node",
+      "args": [
+        "scripts/check-template-editor.mjs"
       ]
     },
     {

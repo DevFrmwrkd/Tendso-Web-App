@@ -70,10 +70,14 @@ const FAMILY_PATTERNS: ReadonlyArray<readonly [RegExp, string]> = [
 /** Where a trade we do not recognise goes. Five designs, so it still varies. */
 const FALLBACK_FAMILY = "generic";
 
-/** The codes a family offers, straight from the catalogue the editor uses. */
+/**
+ * The codes a family offers, straight from the catalogue the editor uses. A
+ * `manualOnly` design is left out: one more code here also changes which design
+ * the shops already hashed into this family get.
+ */
 function codesForFamily(family: string): string[] {
     const entry = TEMPLATE_FAMILIES.find((f) => f.family === family);
-    return entry ? entry.templates.map((t) => t.code) : [];
+    return entry ? entry.templates.filter((t) => !t.manualOnly).map((t) => t.code) : [];
 }
 
 function matchFamily(text: string | undefined | null): string | null {

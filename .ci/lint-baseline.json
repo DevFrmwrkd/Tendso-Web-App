@@ -1603,19 +1603,6 @@
       "reason": "Existing ESLint finding in unchanged reviewed main 3ef820093235c477a38ef75a3cb0ebd7c16ea9b2. New/changed errors are not covered; remove this allowance when fixed."
     },
     {
-      "file": "__tests__/owners/agent-publication-policy.test.ts",
-      "rule": "@typescript-eslint/no-explicit-any",
-      "message": "Unexpected any. Specify a different type.",
-      "column": 96,
-      "endColumn": 99,
-      "sourceLineSha256": "5b99c483d924c0728ce0a10ce1043cc334dff7e54b2416db418ddb815fc254f4",
-      "fatal": false,
-      "reviewedLine": 144,
-      "count": 1,
-      "id": "2cea7a98ff0d1927d3f2901ca99de52168049eb680448dde1db80ae4e1b162c7",
-      "reason": "Existing ESLint finding in unchanged reviewed main 3ef820093235c477a38ef75a3cb0ebd7c16ea9b2. New/changed errors are not covered; remove this allowance when fixed."
-    },
-    {
       "file": "lib/v2/creatorData.ts",
       "rule": "react-hooks/set-state-in-effect",
       "message": "Error: Calling setState synchronously within an effect can trigger cascading renders\n\nEffects are intended to synchronize state between React and external systems such as manually updating the DOM, state management libraries, or other platform APIs. In general, the body of an effect should do one or both of the following:\n* Update external systems with the latest state from React.\n* Subscribe for updates from some external system, calling setState in a callback function when external state changes.\n\nCalling setState synchronously within an effect body causes cascading renders that can hurt performance, and is not recommended. (https://react.dev/learn/you-might-not-need-an-effect).\n\n<repo>/lib/v2/creatorData.ts:199:13\n  197 |     useEffect(() => {\n  198 |         if (!input) {\n> 199 |             setCheck(previous => previous.status === \"idle\" && !previous.key ? previous : { status: \"idle\" });\n      |             ^^^^^^^^ Avoid calling setState() directly within an effect\n  200 |             return;\n  201 |         }\n  202 |         if (CREATORS_SAMPLE) return;",
@@ -8061,19 +8048,6 @@
       "reviewedLine": 321,
       "count": 1,
       "id": "ede771fac8143af0c72cb4586436ec03c1135752993d1700ec8c6bd64b89d0f5",
-      "reason": "Existing ESLint finding in unchanged reviewed main 3ef820093235c477a38ef75a3cb0ebd7c16ea9b2. New/changed errors are not covered; remove this allowance when fixed."
-    },
-    {
-      "file": "__tests__/owners/agent-publication-policy.test.ts",
-      "rule": "@typescript-eslint/no-explicit-any",
-      "message": "Unexpected any. Specify a different type.",
-      "column": 103,
-      "endColumn": 106,
-      "sourceLineSha256": "500c27fbc4cb61fb3bf6ac61242aa3f7e1dc39e326d5ea6d5dfb5f4c5f72d7f2",
-      "fatal": false,
-      "reviewedLine": 141,
-      "count": 1,
-      "id": "edff0c35159d862b20cd22ae0f0944582fad01121d5dfded335f18fcd7613f72",
       "reason": "Existing ESLint finding in unchanged reviewed main 3ef820093235c477a38ef75a3cb0ebd7c16ea9b2. New/changed errors are not covered; remove this allowance when fixed."
     },
     {

@@ -2,6 +2,37 @@
   {
     "id": "barber",
     "businessType": "Barber/Salon",
+    "styles": {
+      "editorial": {
+        "hero": { "cta2": { "text": "Explore cuts & grooming", "href": "#services" } },
+        "services": { "headline": "The little things, done well.", "sub": "Find what you need, then get in touch. We’ll help you plan the details." },
+        "about": { "tag": "Our story", "headline": "A good cut. A little time for yourself." },
+        "gallery": { "headline": "A closer look at the shop." },
+        "how": { "tag": "A little planning", "headline": "Easy from the start." },
+        "faq": { "tag": "Before you come by", "headline": "Good to know." },
+        "location": { "tag": "Come find us", "headline": "Your next fresh start." }
+      },
+      "immersive": {
+        "hero": { "cta2": { "text": "Take a look around", "href": "#services" } },
+        "services": { "headline": "Your style. Well looked after.", "ctaLabel": "Talk to us about what you need", "ctaHref": "#visit" },
+        "about": { "tag": "Our story", "headline": "A good cut starts with a good conversation." },
+        "gallery": { "headline": "A feel for the place." },
+        "how": { "tag": "Before you visit", "headline": "Come as you are." },
+        "faq": { "tag": "A few useful things", "headline": "Good to know.", "sub": "A little planning makes the visit easier. Get in touch if there’s something else you’d like to ask." },
+        "location": { "tag": "We’re right here", "headline": "Let’s make it<br><em>happen.</em>" }
+      },
+      "studio": {
+        "navCtaText": "Visit us",
+        "navCtaHref": "#visit",
+        "hero": { "meta1": "Right here. For you.", "cta2": { "text": "Cuts & grooming", "href": "#services" } },
+        "services": { "headline": "Find your everyday look.", "ctaLabel": "Ask us about it", "ctaHref": "#visit" },
+        "about": { "tag": "About", "headline": "Local people. Thoughtful work." },
+        "gallery": { "headline": "A little look around.", "sub": "A feel for Kanto Cuts, before you visit." },
+        "how": { "tag": "From the first hello", "headline": "A simple way to begin." },
+        "faq": { "tag": "A few useful answers", "headline": "Before you<br>come by.", "sub": "Something else on your mind? Get in touch and we’ll help with your question." },
+        "location": { "tag": "Find us", "headline": "Come say hello.", "sub": "Find us in the neighbourhood. We’ll be happy to see you." }
+      }
+    },
     "siteData": {
       "sample": true,
       "layout": {
@@ -39,6 +70,37 @@
   {
     "id": "repair",
     "businessType": "Auto Shop",
+    "styles": {
+      "editorial": {
+        "hero": { "cta2": { "text": "Explore workshop services", "href": "#services" } },
+        "services": { "headline": "The little things, done well.", "sub": "Find what you need, then get in touch. We’ll help you plan the details." },
+        "about": { "tag": "Our story", "headline": "The people behind the work." },
+        "gallery": { "headline": "Inside the workshop." },
+        "how": { "tag": "A little planning", "headline": "Easy from the start." },
+        "faq": { "tag": "Before you come by", "headline": "Good to know." },
+        "location": { "tag": "Come find us", "headline": "Let’s take a closer look." }
+      },
+      "immersive": {
+        "hero": { "cta2": { "text": "Take a look around", "href": "#services" } },
+        "services": { "headline": "Care for the road ahead.", "ctaLabel": "Talk to us about what you need", "ctaHref": "#visit" },
+        "about": { "tag": "Our story", "headline": "Good work. Clear conversations." },
+        "gallery": { "headline": "A feel for the place." },
+        "how": { "tag": "Before you visit", "headline": "Know what happens next." },
+        "faq": { "tag": "A few useful things", "headline": "Good to know.", "sub": "A little planning makes the visit easier. Get in touch if there’s something else you’d like to ask." },
+        "location": { "tag": "We’re right here", "headline": "Let’s make it<br><em>happen.</em>" }
+      },
+      "studio": {
+        "navCtaText": "Visit us",
+        "navCtaHref": "#visit",
+        "hero": { "meta1": "Right here. For you.", "cta2": { "text": "Workshop services", "href": "#services" } },
+        "services": { "headline": "Tell us what needs attention.", "ctaLabel": "Ask us about it", "ctaHref": "#visit" },
+        "about": { "tag": "About", "headline": "The people behind the work." },
+        "gallery": { "headline": "A little look around.", "sub": "A feel for Talyer Uno, before you visit." },
+        "how": { "tag": "From the first hello", "headline": "A simple way to begin." },
+        "faq": { "tag": "A few useful answers", "headline": "Before you<br>come by.", "sub": "Something else on your mind? Get in touch and we’ll help with your question." },
+        "location": { "tag": "Find us", "headline": "Come say hello.", "sub": "Find us in the neighbourhood. We’ll be happy to see you." }
+      }
+    },
     "siteData": {
       "sample": true,
       "layout": {
@@ -76,6 +138,37 @@
   {
     "id": "spa",
     "businessType": "Spa/Massage",
+    "styles": {
+      "editorial": {
+        "hero": { "cta2": { "text": "Explore time for yourself", "href": "#services" } },
+        "services": { "headline": "The little things, done well.", "sub": "Find what you need, then get in touch. We’ll help you plan the details." },
+        "about": { "tag": "Our story", "headline": "Make a little room for yourself." },
+        "gallery": { "headline": "A place to slow down." },
+        "how": { "tag": "A little planning", "headline": "Easy from the start." },
+        "faq": { "tag": "Before you come by", "headline": "Good to know." },
+        "location": { "tag": "Come find us", "headline": "Find your quiet moment." }
+      },
+      "immersive": {
+        "hero": { "cta2": { "text": "Take a look around", "href": "#services" } },
+        "services": { "headline": "Find your moment of calm.", "ctaLabel": "Talk to us about what you need", "ctaHref": "#visit" },
+        "about": { "tag": "Our story", "headline": "A little space, just for you." },
+        "gallery": { "headline": "A feel for the place." },
+        "how": { "tag": "Before you visit", "headline": "Make a little time." },
+        "faq": { "tag": "A few useful things", "headline": "Good to know.", "sub": "A little planning makes the visit easier. Get in touch if there’s something else you’d like to ask." },
+        "location": { "tag": "We’re right here", "headline": "Let’s make it<br><em>happen.</em>" }
+      },
+      "studio": {
+        "navCtaText": "Arrange a visit",
+        "navCtaHref": "#visit",
+        "hero": { "meta1": "Right here. For you.", "cta2": { "text": "Time for yourself", "href": "#services" } },
+        "services": { "headline": "A little space for yourself.", "ctaLabel": "Ask us about it", "ctaHref": "#visit" },
+        "about": { "tag": "About", "headline": "Slow down. Feel at home." },
+        "gallery": { "headline": "A little look around.", "sub": "A feel for Luntian Spa, before you visit." },
+        "how": { "tag": "From the first hello", "headline": "A simple way to begin." },
+        "faq": { "tag": "A few useful answers", "headline": "Before you<br>come by.", "sub": "Something else on your mind? Get in touch and we’ll help with your question." },
+        "location": { "tag": "Find us", "headline": "Let’s plan your visit.", "sub": "Contact us to confirm the appointment details and what to bring." }
+      }
+    },
     "siteData": {
       "sample": true,
       "layout": {
@@ -113,6 +206,37 @@
   {
     "id": "food",
     "businessType": "Restaurant",
+    "styles": {
+      "editorial": {
+        "hero": { "cta2": { "text": "Explore from the kitchen", "href": "#services" } },
+        "services": { "headline": "Something to look forward to.", "sub": "Take a look at what we make. Ask us about today’s availability when you visit." },
+        "about": { "tag": "Our story", "headline": "Good things, made here." },
+        "gallery": { "headline": "From our place to your table." },
+        "how": { "tag": "A little planning", "headline": "Easy from the start." },
+        "faq": { "tag": "Before you come by", "headline": "Good to know." },
+        "location": { "tag": "Come find us", "headline": "Pull up a chair." }
+      },
+      "immersive": {
+        "hero": { "cta2": { "text": "Take a look around", "href": "#services" } },
+        "services": { "headline": "Something worth coming back for.", "ctaLabel": "Talk to us about what you need", "ctaHref": "#visit" },
+        "about": { "tag": "Our story", "headline": "Made here. Shared here." },
+        "gallery": { "headline": "A feel for the place." },
+        "how": { "tag": "Before you visit", "headline": "Make it part of your day." },
+        "faq": { "tag": "A few useful things", "headline": "Good to know.", "sub": "A little planning makes the visit easier. Get in touch if there’s something else you’d like to ask." },
+        "location": { "tag": "We’re right here", "headline": "Let’s make it<br><em>happen.</em>" }
+      },
+      "studio": {
+        "navCtaText": "Visit us",
+        "navCtaHref": "#visit",
+        "hero": { "meta1": "Made for your day.", "cta2": { "text": "From the kitchen", "href": "#services" } },
+        "services": { "headline": "Find your next favourite.", "ctaLabel": "Plan a visit", "ctaHref": "#visit" },
+        "about": { "tag": "About", "headline": "A little of our story." },
+        "gallery": { "headline": "A little look around.", "sub": "A feel for Kusina ni Tala, before you visit." },
+        "how": { "tag": "Make yourself at home", "headline": "A good day starts here." },
+        "faq": { "tag": "A few useful answers", "headline": "Before you<br>come by.", "sub": "Something else on your mind? Get in touch and we’ll help with your question." },
+        "location": { "tag": "Find us", "headline": "There’s a place for you here.", "sub": "Find us in the neighbourhood. We’ll be happy to see you." }
+      }
+    },
     "siteData": {
       "sample": true,
       "layout": {
@@ -151,6 +275,37 @@
   {
     "id": "clinic",
     "businessType": "Clinic",
+    "styles": {
+      "editorial": {
+        "hero": { "cta2": { "text": "Explore plan your care", "href": "#services" } },
+        "services": { "headline": "The little things, done well.", "sub": "Get in touch to discuss your visit and the services available." },
+        "about": { "tag": "Our story", "headline": "Care starts with a conversation." },
+        "gallery": { "headline": "A space for your visit." },
+        "how": { "tag": "A little planning", "headline": "Easy from the start." },
+        "faq": { "tag": "Before you come by", "headline": "Good to know." },
+        "location": { "tag": "Come find us", "headline": "Plan your next visit." }
+      },
+      "immersive": {
+        "hero": { "cta2": { "text": "Take a look around", "href": "#services" } },
+        "services": { "headline": "Care starts with a conversation.", "ctaLabel": "Talk to us about what you need", "ctaHref": "#visit" },
+        "about": { "tag": "Our story", "headline": "A calmer place to ask your questions." },
+        "gallery": { "headline": "A feel for the place." },
+        "how": { "tag": "Before you visit", "headline": "Plan your visit with confidence." },
+        "faq": { "tag": "A few useful things", "headline": "Good to know.", "sub": "A little planning makes the visit easier. Get in touch if there’s something else you’d like to ask." },
+        "location": { "tag": "We’re right here", "headline": "Let’s make it<br><em>happen.</em>" }
+      },
+      "studio": {
+        "navCtaText": "Arrange a visit",
+        "navCtaHref": "#visit",
+        "hero": { "meta1": "Right here. For you.", "cta2": { "text": "Plan your care", "href": "#services" } },
+        "services": { "headline": "Plan the care you need.", "ctaLabel": "Ask us about it", "ctaHref": "#visit" },
+        "about": { "tag": "About", "headline": "A considered approach to your visit." },
+        "gallery": { "headline": "A little look around.", "sub": "A feel for Mabuti Family Clinic, before you visit." },
+        "how": { "tag": "From the first hello", "headline": "A simple way to begin." },
+        "faq": { "tag": "A few useful answers", "headline": "Before you<br>come by.", "sub": "Something else on your mind? Get in touch and we’ll help with your question." },
+        "location": { "tag": "Find us", "headline": "Let’s plan your visit.", "sub": "Contact us to confirm the appointment details and what to bring." }
+      }
+    },
     "siteData": {
       "sample": true,
       "layout": {
@@ -188,6 +343,37 @@
   {
     "id": "law",
     "businessType": "Law Office",
+    "styles": {
+      "editorial": {
+        "hero": { "cta2": { "text": "Explore how we can help", "href": "#services" } },
+        "services": { "headline": "A place to start.", "sub": "Arrange a conversation about your situation and the work you may need." },
+        "about": { "tag": "Our story", "headline": "Space for a clear conversation." },
+        "gallery": { "headline": "A setting for the next step." },
+        "how": { "tag": "A little planning", "headline": "Easy from the start." },
+        "faq": { "tag": "Before you come by", "headline": "Good to know." },
+        "location": { "tag": "Come find us", "headline": "Bring your questions." }
+      },
+      "immersive": {
+        "hero": { "cta2": { "text": "Take a look around", "href": "#services" } },
+        "services": { "headline": "A considered next step.", "ctaLabel": "Talk to us about what you need", "ctaHref": "#visit" },
+        "about": { "tag": "Our story", "headline": "Room for a clear conversation." },
+        "gallery": { "headline": "A feel for the place." },
+        "how": { "tag": "Before you visit", "headline": "Start with the question in front of you." },
+        "faq": { "tag": "A few useful things", "headline": "Good to know.", "sub": "A little planning makes the visit easier. Get in touch if there’s something else you’d like to ask." },
+        "location": { "tag": "We’re right here", "headline": "Let’s make it<br><em>happen.</em>" }
+      },
+      "studio": {
+        "navCtaText": "Arrange a visit",
+        "navCtaHref": "#visit",
+        "hero": { "meta1": "Right here. For you.", "cta2": { "text": "How we can help", "href": "#services" } },
+        "services": { "headline": "A clear place to start.", "ctaLabel": "Ask us about it", "ctaHref": "#visit" },
+        "about": { "tag": "About", "headline": "A space for a useful conversation." },
+        "gallery": { "headline": "A little look around.", "sub": "A feel for Narra Legal Office, before you visit." },
+        "how": { "tag": "From the first hello", "headline": "A simple way to begin." },
+        "faq": { "tag": "A few useful answers", "headline": "Before you<br>come by.", "sub": "Something else on your mind? Get in touch and we’ll help with your question." },
+        "location": { "tag": "Find us", "headline": "Let’s plan your visit.", "sub": "Contact us to confirm the appointment details and what to bring." }
+      }
+    },
     "siteData": {
       "sample": true,
       "layout": {
@@ -225,6 +411,37 @@
   {
     "id": "craft",
     "businessType": "Craft/Producer",
+    "styles": {
+      "editorial": {
+        "hero": { "cta2": { "text": "Explore from the workshop", "href": "#services" } },
+        "services": { "headline": "Made with a point of view.", "sub": "Find what you need, then get in touch. We’ll help you plan the details." },
+        "about": { "tag": "Our story", "headline": "Thoughtfully made. Carefully finished." },
+        "gallery": { "headline": "An eye for the details." },
+        "how": { "tag": "A little planning", "headline": "Easy from the start." },
+        "faq": { "tag": "Before you come by", "headline": "Good to know." },
+        "location": { "tag": "Come find us", "headline": "Let’s make something together." }
+      },
+      "immersive": {
+        "hero": { "cta2": { "text": "Take a look around", "href": "#services" } },
+        "services": { "headline": "Made with purpose.", "ctaLabel": "Talk to us about what you need", "ctaHref": "#visit" },
+        "about": { "tag": "Our story", "headline": "The people behind the work." },
+        "gallery": { "headline": "A feel for the place." },
+        "how": { "tag": "Before you visit", "headline": "From a first idea to your space." },
+        "faq": { "tag": "A few useful things", "headline": "Good to know.", "sub": "A little planning makes the visit easier. Get in touch if there’s something else you’d like to ask." },
+        "location": { "tag": "We’re right here", "headline": "Let’s make it<br><em>happen.</em>" }
+      },
+      "studio": {
+        "navCtaText": "Visit us",
+        "navCtaHref": "#visit",
+        "hero": { "meta1": "Made with care.", "cta2": { "text": "From the workshop", "href": "#services" } },
+        "services": { "headline": "Made with purpose. Finished with care.", "ctaLabel": "Ask us about it", "ctaHref": "#visit" },
+        "about": { "tag": "About", "headline": "The details make the difference." },
+        "gallery": { "headline": "A closer look at the work.", "sub": "Materials, textures and the thought behind the finish." },
+        "how": { "tag": "From the first hello", "headline": "A simple way to begin." },
+        "faq": { "tag": "A few useful answers", "headline": "Before you<br>come by.", "sub": "Something else on your mind? Get in touch and we’ll help with your question." },
+        "location": { "tag": "Find us", "headline": "Let’s make something considered.", "sub": "Find us in the neighbourhood. We’ll be happy to see you." }
+      }
+    },
     "siteData": {
       "sample": true,
       "layout": {
@@ -262,6 +479,37 @@
   {
     "id": "other",
     "businessType": "Other",
+    "styles": {
+      "editorial": {
+        "hero": { "cta2": { "text": "Explore what’s on the shelves", "href": "#services" } },
+        "services": { "headline": "The little things, done well.", "sub": "Find what you need, then get in touch. We’ll help you plan the details." },
+        "about": { "tag": "Our story", "headline": "A familiar place, close to home." },
+        "gallery": { "headline": "A little look around." },
+        "how": { "tag": "A little planning", "headline": "Easy from the start." },
+        "faq": { "tag": "Before you come by", "headline": "Good to know." },
+        "location": { "tag": "Come find us", "headline": "We’re around the corner." }
+      },
+      "immersive": {
+        "hero": { "cta2": { "text": "Take a look around", "href": "#services" } },
+        "services": { "headline": "Good things, close to home.", "ctaLabel": "Talk to us about what you need", "ctaHref": "#visit" },
+        "about": { "tag": "Our story", "headline": "A familiar place in your neighbourhood." },
+        "gallery": { "headline": "A feel for the place." },
+        "how": { "tag": "Before you visit", "headline": "A simple way to get started." },
+        "faq": { "tag": "A few useful things", "headline": "Good to know.", "sub": "A little planning makes the visit easier. Get in touch if there’s something else you’d like to ask." },
+        "location": { "tag": "We’re right here", "headline": "Let’s make it<br><em>happen.</em>" }
+      },
+      "studio": {
+        "navCtaText": "Visit us",
+        "navCtaHref": "#visit",
+        "hero": { "meta1": "Right here. For you.", "cta2": { "text": "What’s on the shelves", "href": "#services" } },
+        "services": { "headline": "Good things, close to home.", "ctaLabel": "Ask us about it", "ctaHref": "#visit" },
+        "about": { "tag": "About", "headline": "Local people. Thoughtful work." },
+        "gallery": { "headline": "A little look around.", "sub": "A feel for Nena Corner Store, before you visit." },
+        "how": { "tag": "From the first hello", "headline": "A simple way to begin." },
+        "faq": { "tag": "A few useful answers", "headline": "Before you<br>come by.", "sub": "Something else on your mind? Get in touch and we’ll help with your question." },
+        "location": { "tag": "Find us", "headline": "Come say hello.", "sub": "Find us in the neighbourhood. We’ll be happy to see you." }
+      }
+    },
     "siteData": {
       "sample": true,
       "layout": {

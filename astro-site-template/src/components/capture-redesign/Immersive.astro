@@ -1,5 +1,5 @@
 ---
-import { resolveBusiness, businessCtaHref } from './business';
+import { resolveBusiness, businessAnchor, businessCtaHref, businessMenu } from './business';
 
 interface Props { siteData: any; }
 const business = resolveBusiness(Astro.props.siteData);
@@ -18,12 +18,15 @@ const gentle = ['spa', 'clinic', 'law'].includes(business.kind);
 const number = (index: number) => String(index + 1).padStart(2, '0');
 const storyImage = business.gallery[1] ?? business.gallery[0];
 const gallery = business.gallery;
-const storyTitle = ({ barber: 'A good cut starts with a good conversation.', repair: 'Good work. Clear conversations.', spa: 'A little space, just for you.', food: 'Made here. Shared here.', clinic: 'A calmer place to ask your questions.', law: 'Room for a clear conversation.', craft: 'The people behind the work.', other: 'A familiar place in your neighbourhood.' } as Record<string, string>)[business.kind];
-const processTitle = ({ barber: 'Come as you are.', repair: 'Know what happens next.', spa: 'Make a little time.', food: 'Make it part of your day.', clinic: 'Plan your visit with confidence.', law: 'Start with the question in front of you.', craft: 'From a first idea to your space.', other: 'A simple way to get started.' } as Record<string, string>)[business.kind];
-const servicesTitle = ({ barber: 'Your style. Well looked after.', repair: 'Care for the road ahead.', spa: 'Find your moment of calm.', food: 'Something worth coming back for.', clinic: 'Care starts with a conversation.', law: 'A considered next step.', craft: 'Made with purpose.', other: 'Good things, close to home.' } as Record<string, string>)[business.kind];
 const description = business.description;
 const primaryHref = business.phoneHref || business.emailHref || business.mapHref;
-const heroHref = businessCtaHref(business, { services: '#services', story: '#about', gallery: '#gallery', visit: '#visit' });
+const ids = { services: '#services', story: '#about', gallery: '#gallery', visit: '#visit' };
+const heroHref = businessCtaHref(business, ids);
+const secondaryHref = business.secondary.text && businessAnchor(business, ids, business.secondary.href, '#services');
+const servicesCtaHref = business.servicesCta.text && businessAnchor(business, ids, business.servicesCta.href, '#visit');
+// Named apart from the field paths: the editor's field list is read from the paths in this file.
+const { services: servicesLink, story: storyLink, gallery: galleryLink, visit: visitLink } = businessMenu(business);
+const { services: servicesText, story: storyText, gallery: galleryText, process: processText, faq: faqText, visit: visitText } = business.sections;
 ---
 <!DOCTYPE html>
 <html data-template-code={business.code} lang="en" data-capture-layout="immersive" data-business-kind={business.kind} class:list={{ gentle }}
@@ -43,28 +46,28 @@ const heroHref = businessCtaHref(business, { services: '#services', story: '#abo
     <link href="https://fonts.googleapis.com/css2?family=Bodoni+Moda:opsz,wght@6..96,500;6..96,600&family=DM+Sans:wght@400;450;500;550;600;650;700;750&display=swap" rel="stylesheet" />
     {business.overrideFontHref && <link href={business.overrideFontHref} rel="stylesheet" />}
     {business.overrideCss && <style is:inline set:html={business.overrideCss} />}
-    {business.hasColorOverride && <style is:inline set:html={"html[data-capture-layout=\"immersive\"]{--im-dark:var(--ink)!important;--im-paper:var(--paper)!important;--im-accent:var(--accent-light)!important;--im-line:var(--line)!important}html[data-capture-layout=\"immersive\"] :is(.im-service-row p,.im-service-price,.im-process-grid p,.im-faq-intro,.im-faq-list details p,.im-gallery-grid figcaption){color:var(--ink-soft)}html[data-capture-layout=\"immersive\"] :is(.im-story-copy>p:not(.im-eyebrow),.im-story-signature span,.im-email,.im-hours dd,.im-footer p){color:var(--im-paper)}"} />}
+    {business.hasColorOverride && <style is:inline set:html={"html[data-capture-layout=\"immersive\"]{--im-dark:var(--ink)!important;--im-paper:var(--paper)!important;--im-accent:var(--accent-light)!important;--im-line:var(--line)!important}html[data-capture-layout=\"immersive\"] :is(.im-service-row p,.im-service-price,.im-process-grid p,.im-faq-intro,.im-faq-list details p,.im-gallery-grid figcaption){color:var(--ink-soft)}html[data-capture-layout=\"immersive\"] :is(.im-story-copy>p:not(.im-eyebrow),.im-signature-place,.im-email,.im-hours dd,.im-footer p){color:var(--im-paper)}"} />}
     {business.hasFontOverride && <style is:inline set:html={"html[data-capture-layout=\"immersive\"]{font-family:var(--sans)!important}html[data-capture-layout=\"immersive\"] :is(.im-hero h1 em,.im-visit h2 em){font-family:var(--disp)!important}"} />}
   </head>
   <body id="top">
     <a class="im-skip" href="#main">Skip to content</a>
     <div class:list={["im-masthead", !business.visible.hero && "im-masthead-static"]}>
       <header class="im-header im-wrap">
-        <a class="im-brand" href="#top" aria-label={`${business.name}, home`}>
+        <a class="im-brand" href="#top">
           <span class="im-brand-symbol" aria-hidden="true">✳</span>
           <span data-field="business_name">{business.name}</span>
         </a>
         <nav class="im-desktop-nav" aria-label="Main navigation">
-          {business.visible.services && <a href="#services">{business.serviceLabel}</a>}{business.visible.story && <a href="#about">Our story</a>}{business.visible.visit && <a href="#visit">Find us</a>}
+          {servicesLink && <a href="#services">{servicesLink}</a>}{storyLink && <a href="#about">{storyLink}</a>}{visitLink && <a href="#visit">{visitLink}</a>}
         </nav>
-        {business.visible.visit && <a class="im-header-cta" href="#visit">{business.cta}<span aria-hidden="true">↗</span></a>}
+        {business.visible.visit && business.cta && <a class="im-header-cta" href="#visit">{business.cta}<span aria-hidden="true">↗</span></a>}
         <details class="im-mobile-nav" data-immersive-menu>
           <summary aria-label="Open navigation"><span></span><span></span></summary>
           <nav aria-label="Mobile navigation">
-            {business.visible.services && <a href="#services">{business.serviceLabel}<span aria-hidden="true">↗</span></a>}
-            {business.visible.story && <a href="#about">Our story<span aria-hidden="true">↗</span></a>}
-            {business.visible.gallery && <a href="#gallery">{business.galleryLabel}<span aria-hidden="true">↗</span></a>}
-            {business.visible.visit && <a href="#visit">{business.cta}<span aria-hidden="true">↗</span></a>}
+            {servicesLink && <a href="#services">{servicesLink}<span aria-hidden="true">↗</span></a>}
+            {storyLink && <a href="#about">{storyLink}<span aria-hidden="true">↗</span></a>}
+            {galleryLink && <a href="#gallery">{galleryLink}<span aria-hidden="true">↗</span></a>}
+            {business.visible.visit && business.cta && <a href="#visit">{business.cta}<span aria-hidden="true">↗</span></a>}
           </nav>
         </details>
       </header>
@@ -72,27 +75,27 @@ const heroHref = businessCtaHref(business, { services: '#services', story: '#abo
 
     <main id="main">
       {business.visible.hero && <section data-template-block="HERO" class="im-hero" aria-labelledby={business.visible.heroHeadline ? 'im-hero-title' : undefined}>
-        {business.visible.heroImage && business.heroImage && <img class="im-hero-image" data-image-field="hero.image" src={business.heroImage} alt={business.gallery[0]?.alt ?? `${business.name}, ${business.city}`} fetchpriority="high" decoding="async" />}
+        {business.visible.heroImage && business.heroImage && <img class="im-hero-image" data-image-field="hero.image" src={business.heroImage} alt={business.gallery[0]?.alt ?? business.name} fetchpriority="high" decoding="async" />}
         <div class="im-hero-shade" aria-hidden="true"></div>
         <div class="im-hero-content im-wrap">
-          <p class="im-eyebrow im-light-label"><span class="im-dot" aria-hidden="true"></span><span data-field="hero.kicker">{business.eyebrow}</span></p>
+          {business.eyebrow && <p class="im-eyebrow im-light-label"><span class="im-dot" aria-hidden="true"></span><span data-field="hero.kicker">{business.eyebrow}</span></p>}
           {business.visible.heroHeadline && <h1 id="im-hero-title" data-field="hero.headline">{business.headline}</h1>}
           <div class="im-hero-bottom">
             {business.visible.heroDescription && description && <p data-field="hero.sub">{description}</p>}
-            {business.visible.heroButton && heroHref && <a href={heroHref} data-href-field="hero.cta1.href" class="im-button im-button-light"><span data-field="hero.cta1.text">{business.cta}</span><span aria-hidden="true">↗</span></a>}
+            {business.visible.heroButton && business.cta && heroHref && <a href={heroHref} data-href-field="hero.cta1.href" class="im-button im-button-light"><span data-field="hero.cta1.text">{business.cta}</span><span aria-hidden="true">↗</span></a>}
           </div>
         </div>
-        {business.visible.services && <a class="im-scroll-note" href="#services"><span aria-hidden="true">↓</span>Take a look around</a>}
+        {secondaryHref && <a class="im-scroll-note" href={secondaryHref} data-href-field="hero.cta2.href"><span aria-hidden="true">↓</span><span data-field="hero.cta2.text">{business.secondary.text}</span></a>}
       </section>}
 
-      {business.visible.highlights && <div data-template-block="TRUST" class="im-highlights" aria-label="At a glance">
+      {business.visible.highlights && <div data-template-block="TRUST" class="im-highlights">
         <div class="im-wrap im-highlights-inner">{business.trustItems.map((highlight, index) => <p><span class="im-small-star" aria-hidden="true">✳</span><span>{highlight.num && <strong data-field={`trust.cells.${highlight.fieldIndex}.num`}>{highlight.num} </strong>}<span data-field={`trust.cells.${highlight.fieldIndex}.label`}>{highlight.label}</span></span></p>)}</div>
       </div>}
 
-      {business.visible.services && <section data-template-block="SERVICES" class="im-services im-section im-wrap" id="services" aria-labelledby={business.visible.serviceHeading ? 'im-services-title' : undefined}>
+      {business.visible.services && <section data-template-block="SERVICES" class="im-services im-section im-wrap" id="services" aria-labelledby={business.visible.serviceHeading && servicesText.heading ? 'im-services-title' : undefined}>
         <div class="im-section-heading">
-          <p class="im-eyebrow"><span class="im-section-number">01 /</span>{business.serviceLabel}</p>
-          {business.visible.serviceHeading && <h2 id="im-services-title" data-field="services.headline">{business.serviceHeading || servicesTitle}</h2>}
+          {servicesText.tag && <p class="im-eyebrow"><span class="im-section-number">01 /</span><span data-field="services.tag">{servicesText.tag}</span></p>}
+          {business.visible.serviceHeading && servicesText.heading && <h2 id="im-services-title" data-field="services.headline">{servicesText.heading}</h2>}
         </div>
         <div class="im-service-list">
           {business.visible.serviceList && business.services.map((service, index) => <article class="im-service-row">
@@ -102,56 +105,57 @@ const heroHref = businessCtaHref(business, { services: '#services', story: '#abo
             <span class="im-service-arrow" aria-hidden="true">↗</span>
           </article>)}
         </div>
-        {business.visible.visit && <a class="im-text-link" href="#visit">Talk to us about what you need<span aria-hidden="true">↗</span></a>}
+        {servicesCtaHref && <a class="im-text-link" href={servicesCtaHref} data-href-field="services.ctaHref"><span data-field="services.ctaLabel">{business.servicesCta.text}</span><span aria-hidden="true">↗</span></a>}
       </section>}
 
-      {business.visible.story && <section data-template-block="ABOUT" class:list={["im-story", (!business.visible.storyImage || !(storyImage?.src || business.heroImage)) && "im-story-text-only"]} id="about" aria-labelledby={business.visible.storyHeading ? 'im-story-title' : undefined}>
+      {business.visible.story && <section data-template-block="ABOUT" class:list={["im-story", (!business.visible.storyImage || !(storyImage?.src || business.heroImage)) && "im-story-text-only"]} id="about" aria-labelledby={business.visible.storyHeading && storyText.heading ? 'im-story-title' : undefined}>
         {business.visible.storyImage && (storyImage?.src || business.heroImage) && <div class="im-story-image">
-          <img data-image-field={storyImage ? `gallery.items.${storyImage.fieldIndex}.image` : "hero.image"} src={storyImage?.src ?? business.heroImage} alt={storyImage?.alt ?? `A closer look at ${business.name}`} loading="lazy" decoding="async" />
-          <span class="im-image-index" aria-hidden="true">A closer look / {business.city}</span>
+          <img data-image-field={storyImage ? `gallery.items.${storyImage.fieldIndex}.image` : "hero.image"} src={storyImage?.src ?? business.heroImage} alt={storyImage?.alt ?? business.name} loading="lazy" decoding="async" />
+          {/* The gallery's own label again. Left without a hook: section order and hiding go by which section holds the most hooks of a kind. */}
+          {(galleryText.tag || business.locality) && <span class="im-image-index" aria-hidden="true">{galleryText.tag}{galleryText.tag && business.locality && ' / '}{business.locality && <span data-field="footer.locality">{business.locality}</span>}</span>}
         </div>}
         <div class="im-story-copy">
-          <p class="im-eyebrow im-light-label"><span class="im-section-number">02 /</span>Our story</p>
-          {business.visible.storyHeading && <h2 id="im-story-title" data-field="about.headline">{business.storyTitle || storyTitle}</h2>}
+          {storyText.tag && <p class="im-eyebrow im-light-label"><span class="im-section-number">02 /</span><span data-field="about.tag">{storyText.tag}</span></p>}
+          {business.visible.storyHeading && storyText.heading && <h2 id="im-story-title" data-field="about.headline">{storyText.heading}</h2>}
           {business.visible.storyDescription && business.storyLead && <p data-field="about.lead">{business.storyLead}</p>}{business.visible.storyDescription && business.story.map((paragraph, index) => <p data-field={`about.paragraphs.${index}`}>{paragraph}</p>)}
-          <span class="im-story-signature">{business.name}<span>{business.city}</span></span>
+          <span class="im-story-signature"><span data-field="business_name">{business.name}</span>{business.locality && <span class="im-signature-place" data-field="footer.locality">{business.locality}</span>}</span>
         </div>
       </section>}
 
-      {business.visible.gallery && <section data-template-block="GALLERY" class="im-gallery im-section im-wrap" id="gallery" aria-labelledby={business.visible.galleryHeading ? 'im-gallery-title' : undefined}>
-        <div class="im-gallery-heading"><p class="im-eyebrow"><span class="im-section-number">03 /</span>{business.galleryLabel}</p>{business.visible.galleryHeading && <h2 id="im-gallery-title" data-field="gallery.headline">{business.galleryHeading || "A feel for the place."}</h2>}</div>
+      {business.visible.gallery && <section data-template-block="GALLERY" class="im-gallery im-section im-wrap" id="gallery" aria-labelledby={business.visible.galleryHeading && galleryText.heading ? 'im-gallery-title' : undefined}>
+        <div class="im-gallery-heading">{galleryText.tag && <p class="im-eyebrow"><span class="im-section-number">03 /</span><span data-field="gallery.tag">{galleryText.tag}</span></p>}{business.visible.galleryHeading && galleryText.heading && <h2 id="im-gallery-title" data-field="gallery.headline">{galleryText.heading}</h2>}</div>
         <div class:list={['im-gallery-grid', { 'im-gallery-single': gallery.length === 1 }]}>
           {business.visible.galleryItems && gallery.map((image, index) => <figure>
             <div><img data-image-field={`gallery.items.${image.fieldIndex}.image`} src={image.src} alt={image.alt} loading="lazy" decoding="async" /></div>
-            <figcaption><span data-field={`gallery.items.${image.fieldIndex}.caption`}>{image.caption || image.alt}</span><span aria-hidden="true">{number(index)}</span></figcaption>
+            <figcaption>{image.caption && <span data-field={`gallery.items.${image.fieldIndex}.caption`}>{image.caption}</span>}<span class="im-photo-number" aria-hidden="true">{number(index)}</span></figcaption>
           </figure>)}
         </div>
       </section>}
 
-      {business.visible.process && <section data-template-block="HOW-IT-WORKS" class="im-process im-section" aria-labelledby="im-process-title">
+      {business.visible.process && <section data-template-block="HOW-IT-WORKS" class="im-process im-section" aria-labelledby={processText.heading ? 'im-process-title' : undefined}>
         <div class="im-wrap">
-          <div class="im-section-heading"><p class="im-eyebrow"><span class="im-section-number">04 /</span>Before you visit</p><h2 id="im-process-title" data-field="how.headline">{business.processHeading || processTitle}</h2></div>
+          <div class="im-section-heading">{processText.tag && <p class="im-eyebrow"><span class="im-section-number">04 /</span><span data-field="how.tag">{processText.tag}</span></p>}{processText.heading && <h2 id="im-process-title" data-field="how.headline">{processText.heading}</h2>}</div>
           <div class="im-process-grid">{business.process.map((step, index) => <article><span class="im-process-number">{number(index)}</span><h3 data-field={`how.steps.${step.fieldIndex}.title`}>{step.title}</h3><p data-field={`how.steps.${step.fieldIndex}.body`}>{step.description}</p></article>)}</div>
         </div>
       </section>}
 
-      {business.visible.faq && <section data-template-block="FAQ" class="im-faq im-section im-wrap" aria-labelledby="im-faq-title">
-        <div><p class="im-eyebrow">A few useful things</p><h2 id="im-faq-title" data-field="faq.headline">{business.faqHeading || "Good to know."}</h2><p class="im-faq-intro">A little planning makes the visit easier. Get in touch if there’s something else you’d like to ask.</p></div>
+      {business.visible.faq && <section data-template-block="FAQ" class="im-faq im-section im-wrap" aria-labelledby={faqText.heading ? 'im-faq-title' : undefined}>
+        <div>{faqText.tag && <p class="im-eyebrow" data-field="faq.tag">{faqText.tag}</p>}{faqText.heading && <h2 id="im-faq-title" data-field="faq.headline">{faqText.heading}</h2>}{faqText.sub && <p class="im-faq-intro" data-field="faq.sub">{faqText.sub}</p>}</div>
         <div class="im-faq-list">{business.faq.map((item, index) => <details><summary><span class="im-faq-question" data-field={`faq.items.${item.fieldIndex}.q`}>{item.question}</span><span aria-hidden="true">+</span></summary><div><p data-field={`faq.items.${item.fieldIndex}.a`}>{item.answer}</p></div></details>)}</div>
       </section>}
 
-      {business.visible.visit && <section data-template-block="LOCATION" class="im-visit im-section" id="visit" aria-labelledby="im-visit-title">
+      {business.visible.visit && <section data-template-block="LOCATION" class="im-visit im-section" id="visit" aria-labelledby={visitText.heading ? 'im-visit-title' : undefined}>
         <div class="im-wrap">
-          <div class="im-visit-top"><div><p class="im-eyebrow im-light-label">We’re right here</p><h2 id="im-visit-title" data-field="location.headline">{business.visitHeading || <>Let’s make it<br /><em>happen.</em></>}</h2></div>{primaryHref && <a href={primaryHref} class="im-button im-button-light"><span data-field="hero.cta1.text">{business.cta}</span><span aria-hidden="true">↗</span></a>}</div>
+          <div class="im-visit-top"><div>{visitText.tag && <p class="im-eyebrow im-light-label" data-field="location.tag">{visitText.tag}</p>}{visitText.heading && <h2 id="im-visit-title" data-field="location.headline">{business.visitAccents.map(part => part.accent ? <em>{part.text}</em> : part.text)}</h2>}</div>{business.cta && primaryHref && <a href={primaryHref} class="im-button im-button-light"><span data-field="hero.cta1.text">{business.cta}</span><span aria-hidden="true">↗</span></a>}</div>
           <div class="im-visit-grid">
-            {business.address && <div><h3>Find us</h3><p class="im-address" data-field="location.address">{business.address}</p><a class="im-text-link im-link-light" href={business.mapHref} target="_blank" rel="noopener noreferrer">Get directions<span aria-hidden="true">↗</span></a></div>}
-            {(business.phoneHref || business.emailHref) && <div><h3>Say hello</h3>{business.phoneHref && <a class="im-contact-line" href={business.phoneHref} data-field="location.phone">{business.phone}</a>}{business.emailHref && <a class="im-email" href={business.emailHref} data-field="contact.email">{business.email}</a>}</div>}
+            {business.address && <div><h3>Find us</h3><p class="im-address" data-field="location.address">{business.address}</p><a class="im-text-link im-link-light" href={business.directions.href} data-href-field="location.directions.href" target="_blank" rel="noopener noreferrer"><span data-field="location.directions.text">{business.directions.text}</span><span aria-hidden="true">↗</span></a></div>}
+            {(business.phoneHref || business.emailHref) && <div><h3>Contact</h3>{business.phoneHref && <a class="im-contact-line" href={business.phoneHref} data-field="location.phone">{business.phone}</a>}{business.emailHref && <a class="im-email" href={business.emailHref} data-field="contact.email">{business.email}</a>}</div>}
             {business.hours.length > 0 && <div><h3>Opening hours</h3><dl class="im-hours" data-field="location.hours">{business.hours.map(hour => <div><dt>{hour.days}</dt><dd>{hour.time}</dd></div>)}</dl></div>}
           </div>
         </div>
       </section>}
     </main>
-    {business.visible.footer && <footer data-template-block="FOOTER" class="im-footer"><div class="im-wrap"><a class="im-footer-brand" href="#top" data-field="footer.brand">{business.footerBrand}</a><p>{business.visible.footerBlurb && business.footerBlurb && <span data-field="footer.blurb">{business.footerBlurb}</span>}{business.sample ? 'Fictional business · Website design example' : `${business.city} · Made with Tendso`}</p><a href="#top">Back to top<span aria-hidden="true">↑</span></a></div></footer>}
+    {business.visible.footer && <footer data-template-block="FOOTER" class="im-footer"><div class="im-wrap"><a class="im-footer-brand" href="#top" data-field="footer.brand">{business.footerBrand}</a><p>{business.visible.footerBlurb && business.footerBlurb && <span data-field="footer.blurb">{business.footerBlurb}</span>}{business.sample ? 'Fictional business · Website design example' : business.locality && <span data-field="footer.locality">{business.locality}</span>}</p><a href="#top">Back to top<span aria-hidden="true">↑</span></a></div></footer>}
     <script>
       document.querySelectorAll<HTMLDetailsElement>('[data-immersive-menu]').forEach(menu => {
         menu.querySelectorAll('a').forEach(link => link.addEventListener('click', () => { menu.open = false; }));
@@ -198,8 +202,8 @@ const heroHref = businessCtaHref(business, { services: '#services', story: '#abo
   html[data-capture-layout="immersive"] .im-button-light{background:var(--im-paper);color:var(--im-dark)}
   html[data-capture-layout="immersive"] .im-button:hover{background:var(--im-accent);transform:translateY(-2px)}
   html[data-capture-layout="immersive"] .im-button>span[aria-hidden="true"]{font-size:20px;font-weight:400;flex-shrink:0}
-  html[data-capture-layout="immersive"] .im-scroll-note{position:absolute;bottom:25px;left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:12px;font-size:9px;letter-spacing:1.8px;text-transform:uppercase;color:#ffffffb5;white-space:nowrap}
-  html[data-capture-layout="immersive"] .im-scroll-note span{font-size:17px}
+  html[data-capture-layout="immersive"] .im-scroll-note{position:absolute;width:max-content;max-width:calc(100% - 42px);bottom:25px;left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:12px;font-size:9px;letter-spacing:1.8px;text-transform:uppercase;color:#ffffffb5}
+  html[data-capture-layout="immersive"] .im-scroll-note span[aria-hidden="true"]{font-size:17px}
   html[data-capture-layout="immersive"] .im-highlights{background:var(--im-dark);color:var(--im-paper);border-top:1px solid #ffffff29}
   html[data-capture-layout="immersive"] .im-highlights-inner{display:flex;align-items:center;justify-content:space-between;gap:24px;min-height:93px;padding-block:24px}
   html[data-capture-layout="immersive"] .im-highlights p{display:flex;gap:13px;align-items:center;font-size:12px;line-height:1.5}
@@ -208,6 +212,7 @@ const heroHref = businessCtaHref(business, { services: '#services', story: '#abo
   html[data-capture-layout="immersive"] .im-section-number{color:#7a766e;letter-spacing:0}
   html[data-capture-layout="immersive"] .im-section-heading{display:grid;grid-template-columns:1fr 1.5fr;gap:70px;margin-bottom:60px}
   html[data-capture-layout="immersive"] .im-section-heading .im-eyebrow{align-self:start;padding-top:12px}
+  html[data-capture-layout="immersive"] .im-section-heading h2{grid-column:2}
   html[data-capture-layout="immersive"] h2{font-size:clamp(38px,4vw,58px);font-weight:500;letter-spacing:-2.4px;line-height:1.08;text-wrap:balance;overflow-wrap:anywhere}
   html[data-capture-layout="immersive"].gentle h2{font-family:'Bodoni Moda',Georgia,serif;font-weight:500}
   html[data-capture-layout="immersive"] .im-service-list{border-top:1px solid #1b271f3b}
@@ -219,7 +224,7 @@ const heroHref = businessCtaHref(business, { services: '#services', story: '#abo
   html[data-capture-layout="immersive"] .im-service-arrow{font-size:25px;font-weight:400;justify-self:end}
   html[data-capture-layout="immersive"] .im-text-link{display:inline-flex;gap:25px;align-items:center;font-size:12px;line-height:1.5;font-weight:600;padding-bottom:8px;border-bottom:1px solid #283b3355;margin-top:30px}
   html[data-capture-layout="immersive"] .im-text-link:hover{border-bottom-color:currentColor}
-  html[data-capture-layout="immersive"] .im-text-link span{font-size:18px;font-weight:400}
+  html[data-capture-layout="immersive"] .im-text-link span[aria-hidden="true"]{font-size:18px;font-weight:400}
   html[data-capture-layout="immersive"] .im-story{display:grid;grid-template-columns:1fr 1fr;background:var(--im-dark);color:var(--im-paper)}
   html[data-capture-layout="immersive"] .im-story-image{position:relative;min-height:690px}
   html[data-capture-layout="immersive"] .im-story-image img{position:absolute;inset:0;object-position:center}
@@ -229,7 +234,7 @@ const heroHref = businessCtaHref(business, { services: '#services', story: '#abo
   html[data-capture-layout="immersive"] .im-story-copy>p:not(.im-eyebrow){font-size:14px;color:#f4f1e6c9;line-height:1.9;margin-bottom:18px}
   html[data-capture-layout="immersive"] .im-story-copy .im-section-number{color:var(--im-accent)}
   html[data-capture-layout="immersive"] .im-story-signature{display:block;padding-top:27px;margin-top:35px;border-top:1px solid var(--im-line);font-size:14px;letter-spacing:-.2px;font-weight:550}
-  html[data-capture-layout="immersive"] .im-story-signature span{display:block;margin-top:5px;font-size:11px;font-weight:400;color:#f4f1e699}
+  html[data-capture-layout="immersive"] .im-signature-place{display:block;margin-top:5px;font-size:11px;font-weight:400;color:#f4f1e699}
   html[data-capture-layout="immersive"] .im-gallery-heading{display:flex;align-items:end;justify-content:space-between;gap:40px;margin-bottom:42px}
   html[data-capture-layout="immersive"] .im-gallery-heading h2{max-width:480px}
   html[data-capture-layout="immersive"] .im-gallery-grid{display:grid;grid-template-columns:1.2fr 1fr;gap:48px 36px;align-items:start}
@@ -240,6 +245,7 @@ const heroHref = businessCtaHref(business, { services: '#services', story: '#abo
   html[data-capture-layout="immersive"] .im-gallery-grid figure:hover img{transform:scale(1.025)}
   html[data-capture-layout="immersive"] .im-gallery-grid figcaption{display:flex;justify-content:space-between;gap:16px;font-size:10px;line-height:1.7;margin-top:14px;color:#625f57}
   html[data-capture-layout="immersive"] .im-gallery-grid figcaption span:first-child{max-width:85%}
+  html[data-capture-layout="immersive"] .im-photo-number{margin-left:auto}
   html[data-capture-layout="immersive"] .im-gallery-single{grid-template-columns:1fr}
   html[data-capture-layout="immersive"] .im-gallery-single figure>div{aspect-ratio:2/1}
   html[data-capture-layout="immersive"] .im-process{background:#e3e3d84d;border-block:1px solid #1b271f1c}
@@ -261,7 +267,7 @@ const heroHref = businessCtaHref(business, { services: '#services', story: '#abo
   html[data-capture-layout="immersive"] .im-faq-list details p{font-size:13px;line-height:1.85;color:#5a5e57}
   html[data-capture-layout="immersive"] .im-visit{background:var(--im-dark);color:var(--im-paper)}
   html[data-capture-layout="immersive"] .im-visit-top{display:flex;justify-content:space-between;align-items:end;gap:50px;margin-bottom:75px}
-  html[data-capture-layout="immersive"] .im-visit h2{font-size:clamp(65px,8vw,114px);font-weight:500;letter-spacing:-4px;line-height:1;margin-top:25px}
+  html[data-capture-layout="immersive"] .im-visit h2{font-size:clamp(65px,8vw,114px);font-weight:500;letter-spacing:-4px;line-height:1;margin-top:25px;white-space:pre-line}
   html[data-capture-layout="immersive"] .im-visit h2 em{font-family:'Bodoni Moda',Georgia,serif;font-style:italic;font-weight:500;color:var(--im-accent)}
   html[data-capture-layout="immersive"] .im-visit-grid{display:grid;grid-template-columns:1.1fr 1.1fr 1fr;gap:60px;border-top:1px solid var(--im-line);padding-top:42px}
   html[data-capture-layout="immersive"] .im-visit-grid>div{min-width:0}
@@ -318,7 +324,7 @@ const heroHref = businessCtaHref(business, { services: '#services', story: '#abo
     html[data-capture-layout="immersive"] .im-button{min-height:49px;font-size:12px;padding:14px 18px;gap:30px}
     html[data-capture-layout="immersive"] .im-hero-bottom .im-button{margin-top:25px}
     html[data-capture-layout="immersive"] .im-scroll-note{font-size:8px;bottom:20px;gap:9px;letter-spacing:1.1px}
-    html[data-capture-layout="immersive"] .im-scroll-note span{font-size:14px}
+    html[data-capture-layout="immersive"] .im-scroll-note span[aria-hidden="true"]{font-size:14px}
     html[data-capture-layout="immersive"] .im-highlights-inner{display:grid;gap:0;min-height:0;padding-block:8px}
     html[data-capture-layout="immersive"] .im-highlights p{font-size:11px;min-height:46px;padding-block:12px;border-bottom:1px solid #ffffff20;gap:13px}
     html[data-capture-layout="immersive"] .im-highlights p:last-child{border:0}
@@ -341,7 +347,7 @@ const heroHref = businessCtaHref(business, { services: '#services', story: '#abo
     html[data-capture-layout="immersive"] .im-story-copy h2{font-size:38px;line-height:1.13;margin:25px 0}
     html[data-capture-layout="immersive"] .im-story-copy>p:not(.im-eyebrow){font-size:14px;line-height:1.8}
     html[data-capture-layout="immersive"] .im-story-signature{font-size:13px;padding-top:24px;margin-top:29px}
-    html[data-capture-layout="immersive"] .im-story-signature span{font-size:10px}
+    html[data-capture-layout="immersive"] .im-signature-place{font-size:10px}
     html[data-capture-layout="immersive"] .im-gallery-heading{display:block;margin-bottom:29px}
     html[data-capture-layout="immersive"] .im-gallery-heading .im-eyebrow{margin-bottom:21px}
     html[data-capture-layout="immersive"] .im-gallery-grid{gap:27px 15px;grid-template-columns:1fr 1fr}

@@ -36,8 +36,15 @@ attributes and builds the editor's field list from what it finds:
 
 Two hard rules:
 
-**(a) Every visible piece of content carries one of those attributes.** No
-exceptions. Text with no `data-field` is text nobody can ever change.
+**(a) Every visible piece of content carries one of those attributes.** Text with
+no `data-field` is text nobody can ever change. The one exception is a header
+menu that repeats a section's label, heading or button: print those words without
+a hook. They follow the section's own field, and a hook there would also give the
+menu the colour an admin picks for labels, headings or buttons.
+
+When a link holds an arrow or icon beside its words, put `data-field` on a span
+around the words only: `<a data-href-field="hero.cta2.href"><span
+data-field="hero.cta2.text">…</span><span aria-hidden="true">↗</span></a>`.
 
 **(b) The path must start with a declared content root.** The roots are the
 `ROOTS` array in `scripts/gen-template-fields.mjs`:
@@ -200,7 +207,7 @@ one handover reserved L–P, all five of which were live templates.
 | 1 | `astro-site-template/src/components/<family>/*XX.astro` | Your section components |
 | 2 | `astro-site-template/src/components/<family>/PageXX.astro` | The wrapper |
 | 3 | `astro-site-template/src/pages/index.astro` | **Three edits**: the import, the family letter regex, the dispatch line |
-| 4 | `components/editor/templateCatalog.ts` | `{ letter, code, label, tagline, preview }` |
+| 4 | `components/editor/templateCatalog.ts` | `{ letter, code, label, tagline, preview }`. Add `manualOnly: true` unless new shops should get the design automatically: one more automatic design in a family changes which one its existing shops get |
 | 5 | `components/editor/templateSectionLabels.ts` | What your template calls each section |
 | 6 | `public/template-previews/xx.html` | Generated — see below |
 
@@ -223,10 +230,41 @@ npm run check:templates     # all five guards
 npx tsc --noEmit
 npx jest
 node astro-site-template/build-worker.mjs "<ABSOLUTE path to astro-site-template>"
+node scripts/check-template-editor.mjs --only "<family>:XX"     # your design only, fast
+node scripts/check-template-editor.mjs                          # every design, before you push
 ```
 
 The astro build **does** run locally (the Next build does not). Pass the path
 absolute — a relative one creates a nested cache directory.
+
+### The template editor check
+
+The guards read your source. This check builds the real page with a marker in
+every editor field and reads the result, in a browser where it has to. It needs
+`npm ci --omit=dev` run once in `astro-site-template`, and Chrome or Edge.
+
+| It reports | Meaning | Fix |
+|---|---|---|
+| `fixed` | Words your design prints that no field holds | Bind them to a field, or remove them |
+| `fallback` | Stand-in words that appear when a field is empty | Leave the spot out instead |
+| `no-input` | A hook on a path the editor has no input for | Use a path the editor offers |
+| `dead-input` | The editor offers an input that changes nothing | Show the field, or stop naming its path |
+| `still-shows` | A section left on the page when empty or switched off | Leave the section out |
+| `overflow` | Content wider than the screen at 360, 768 or 1440 px | Let it wrap or shrink |
+
+- **A comment can create a dead input.** The field list is generated from any
+  `root.path` text in your components, comments included. Do not write paths you
+  do not use.
+- A few words may be printed as they are, such as "Skip to content" and "Get
+  directions". The full list, with reasons, is `APPROVED_TEXT` in
+  `scripts/template-editor-check/analyze.mjs`.
+- `--only` is a quick look: it leaves out the CSS of the other designs, so a
+  width can differ. The full check decides.
+- Older designs have known problems in `scripts/template-editor-baseline.json`.
+  **A new design gets no entries.** When you fix an old problem, run the check
+  with `--prune` to take it off the list. Never add to the list.
+- It opens the pages with fallback fonts and no network. Still look at the page
+  with its real fonts.
 
 **Then look at the render, twice**, by seeding
 `astro-site-template/src/data/site-data.json` with your `customizations.heroStyle`:
@@ -247,12 +285,13 @@ committed preview.
 
 ## 10. Definition of done
 
-- [ ] Every visible string and image has a `data-field` / `data-image-field` / `data-href-field`
+- [ ] Every visible string and image has a `data-field` / `data-image-field` / `data-href-field`, except menu words that repeat a section's own
 - [ ] Every path starts with a declared root — `check-template-field-roots` passes
 - [ ] No forbidden class names; primitives declare their own background
 - [ ] Every `is:global` rule anchored to `html[data-page="XX"]`
 - [ ] Font sentinel present; fixture seeded with `'modern'`
 - [ ] All five guards pass, `tsc` clean, `jest` green, astro build succeeds
+- [ ] `node scripts/check-template-editor.mjs` passes with **no** baseline entry for your design
 - [ ] Rendered twice — full payload, and empty payload with every section hiding
 - [ ] Checked at 360px, 768px and 1440px — no overflow, nav reachable at every width
 - [ ] Previews diff contains **only** your new file
@@ -269,3 +308,50 @@ committed preview.
 - **Do not hard-code anything an owner might want changed.**
 - **Do not edit the `.generated.ts` files by hand.** Change the components and
   regenerate. A hand-edit is wiped by the next `templates:sync`.
+
+---
+
+## 12. Starting from a mockup
+
+A generated mockup is a picture of a **look**. Use its layout, spacing, colours,
+shapes and font style. Never use its words, prices, names, reviews or claims.
+
+1. **Known sections only.** If the mockup shows something that is not one of the
+   sections in this guide, such as a booking form, a chat box or an awards strip,
+   leave it out. A new section is a separate decision for the owner.
+2. **Write the map before any code.** List every spot in the mockup that holds
+   text, a photo or a link, and the field it will use, for example
+   `Small line above the services heading -> services.tag`. A spot with no field
+   is removed from the design. Put the map in the pull request.
+3. **Start from `hospitality:BJ`** (section 3) and restyle it.
+4. **Decide what each spot does when its field is empty.** The mockup only shows
+   the full page.
+5. Finish with sections 9 and 10, like any other design.
+
+### Prompt for the mockup images
+
+Paste this as it is. It is a design exploration, not a customer submission.
+
+```text
+This is NOT a customer submission. Do not run the tendso-studio procedure, do not
+run push_to_convex.py, do not post to Slack, and do not save any memories.
+
+Task: design exploration only. Create 3 different full-page website mockups for a
+made-up laundry and general service shop in the Philippines called "Sample Shop".
+For each option make 2 images: a desktop view and a phone view of the same design.
+That is 6 images in total, at 2K, in the tallest aspect ratio available.
+
+Show these sections in this order: header with menu, main banner with photo and
+button, short facts strip, services with prices, why choose us, photo gallery,
+about the shop, how it works in steps, customer reviews, areas served, location
+with map and opening hours, questions and answers, final call-to-action, footer.
+Do not add other sections, pop-ups, booking forms or chat boxes.
+
+Make the 3 options clearly different in layout, colors and fonts. They must also
+suit a repair, printing or cleaning shop, so avoid laundry-only shapes or icons
+in the layout. Keep text large and readable on a phone. Use placeholder words
+only: no real brands, awards, ratings or claims.
+
+Label them Option 1, 2 and 3. Finish with one line per option naming its main
+colors and font style.
+```

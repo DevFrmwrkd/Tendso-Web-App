@@ -2,6 +2,7 @@ import { convexTest } from 'convex-test';
 import type { Doc } from '../../convex/_generated/dataModel';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { api, internal } from '../../convex/_generated/api';
+import { freeSitePayout } from '../../convex/lib/paymentPricing';
 import schema from '../../convex/schema';
 
 const modules = {
@@ -105,7 +106,6 @@ describe('stored invoice and commission bounds', () => {
     });
 
     it.each([
-        ['payout', { creatorPayout: 1000000 }],
         ['tiny price', { amount: 1 }],
         ['different otherwise-valid invoice', { amount: 4999, creatorPayout: 2500 }],
     ] satisfies Array<[string, Partial<Doc<'submissions'>>]>)('does not consume an invoice or pay after a post-mint %s change', async (_label, fields) => {
@@ -125,6 +125,16 @@ describe('stored invoice and commission bounds', () => {
         expect((await t.run((ctx) => ctx.db.get(submissionId)))?.creatorPaidAt).toBeUndefined();
         expect(await t.run((ctx) => ctx.db.get(creatorId))).toMatchObject({ balance: 0, totalEarnings: 0 });
         expect(await t.run((ctx) => ctx.db.system.query('_scheduled_functions').collect())).toEqual([]);
+    });
+
+    it('settles on the price when a creator sends another commission after the invoice', async () => {
+        const { t, creator, creatorId, submissionId } = await setup();
+        await t.action(api.paymentTokens.createPaymentToken, { submissionId, referenceCode: 'ND-7K3M-X9P2', amount: 999 });
+        await creator.mutation(api.submissions.update, { id: submissionId, creatorPayout: 1000000 });
+        await t.action(internal.payments.processDeposit, {
+            referenceText: 'Payment ND-7K3M-X9P2', amount: 999, currency: 'PHP', transactionId: 'real-deposit',
+        });
+        expect(await t.run((ctx) => ctx.db.get(creatorId))).toMatchObject({ balance: 500, totalEarnings: 500 });
     });
 
     it('preserves the frozen affiliate commission despite a later page price change and suspension', async () => {
@@ -155,5 +165,80 @@ describe('stored invoice and commission bounds', () => {
             expect(await t.run((ctx) => ctx.db.get(submissionId))).toMatchObject({ status: 'completed', amount: fields.amount });
             expect(await t.run((ctx) => ctx.db.get(creatorId))).toMatchObject({ balance: fields.creatorPayout });
         }
+    });
+});
+
+describe('commission on a website given away free', () => {
+    it.each<[string, Partial<Doc<'submissions'>>, number]>([
+        ['the stored commission', { amount: 4999, creatorPayout: 2500 }, 2500],
+        ['a smaller legacy commission', { amount: 3999, creatorPayout: 500 }, 500],
+        ['nothing when none was stored', { amount: 4999, creatorPayout: undefined }, 0],
+        ['half the price at most', { amount: 999, creatorPayout: 250000 }, 500],
+        ['half the top price at most, whatever the stored price', { amount: 500000, creatorPayout: 250000 }, 2500],
+        ['half the lowest price at most with no stored price', { amount: undefined, creatorPayout: 250000 }, 500],
+        ['no share of a domain', { amount: 1719, creatorPayout: 860, submissionType: 'with_custom_domain', domainCostPHP: 720 }, 500],
+        ['nothing for a negative commission', { creatorPayout: -500 }, 0],
+        ['nothing for a commission that is not a number', { creatorPayout: NaN }, 0],
+        ['nothing for a giveaway application', { giveawayApplication: true, amount: 4999, creatorPayout: 2500 }, 0],
+    ])('credits %s, and records the same amount everywhere', async (_label, fields, expected) => {
+        const { t, creatorId, submissionId } = await setup({ pricingMode: 'comped', ...fields });
+        // What the Give free dialog shows the admin before they confirm.
+        expect(freeSitePayout((await t.run((ctx) => ctx.db.get(submissionId)))!)).toBe(expected);
+        await t.mutation(internal.payments.creditCreatorForPayment, { submissionId, triggeredBy: 'admin:real-admin', comped: true });
+        expect(await t.run((ctx) => ctx.db.get(creatorId))).toMatchObject({ balance: expected, totalEarnings: expected });
+        expect(await t.run((ctx) => ctx.db.get(submissionId))).toMatchObject({ status: 'completed', creatorPayout: expected });
+        const jobs = await t.run((ctx) => ctx.db.system.query('_scheduled_functions').collect());
+        expect(jobs.find((job) => job.name === 'earnings:create')?.args[0]).toMatchObject({ amount: expected });
+    });
+});
+
+describe('who sets the commission', () => {
+    const capture = { businessName: 'Shop', businessType: 'Salon', ownerName: 'Owner', ownerPhone: '09170000001', address: 'Main Street', city: 'Manila' };
+    const withAdmin = async (fields: Partial<Doc<'submissions'>> = {}) => {
+        const w = await setup(fields);
+        await w.t.run((ctx) => ctx.db.insert('creators', { clerkId: 'admin', email: 'admin@example.com', role: 'admin', status: 'active' }));
+        return { ...w, admin: w.t.withIdentity({ subject: 'admin' }), row: (id = w.submissionId) => w.t.run((ctx) => ctx.db.get(id)) };
+    };
+
+    it.each<[string, { amount?: number; creatorPayout?: number }, number, number]>([
+        ['what the apps send today', { amount: 999, creatorPayout: 500 }, 999, 500],
+        ['the web app’s full list price', { amount: 4999, creatorPayout: 2500 }, 4999, 2500],
+        ['a commission above the price’s share', { amount: 999, creatorPayout: 250000 }, 999, 500],
+        ['a price above the band', { amount: 500000, creatorPayout: 250000 }, 500000, 2500],
+        ['a price and no commission', { amount: 3999 }, 3999, 2000],
+        ['neither', {}, 999, 500],
+    ])('works it out from the price when a creator starts a capture with %s', async (_label, money, amount, creatorPayout) => {
+        const { creator, creatorId, row } = await withAdmin();
+        const id = await creator.mutation(api.submissions.create, { creatorId, ...capture, ...money });
+        expect(await row(id)).toMatchObject({ amount, creatorPayout });
+    });
+
+    it('ignores a creator’s figures on an edit and still saves the rest', async () => {
+        const { creator, submissionId, row } = await withAdmin();
+        await creator.mutation(api.submissions.update, { id: submissionId, city: 'Pasig', creatorPayout: 250000, platformFee: 1 });
+        const saved = await row();
+        expect(saved).toMatchObject({ city: 'Pasig', amount: 999, creatorPayout: 500 });
+        expect(saved).not.toHaveProperty('platformFee');
+    });
+
+    it.each<[string, Partial<Doc<'submissions'>>, { platformFee?: number }, number, number, number | undefined]>([
+        ['a standard site', {}, {}, 3999, 2000, undefined],
+        ['a site with a domain', { submissionType: 'with_custom_domain', domainCostPHP: 720 }, {}, 3719, 1500, undefined],
+        ['a site that already has a fee', { platformFee: 499 }, {}, 3999, 2000, 1999],
+        ['a site, with a fee of their own', {}, { platformFee: 1 }, 3999, 2000, 1999],
+    ])('follows a creator’s new price on %s', async (_label, fields, sent, amount, creatorPayout, platformFee) => {
+        const { creator, submissionId, row } = await withAdmin(fields);
+        await creator.mutation(api.submissions.update, { id: submissionId, amount, creatorPayout: 250000, ...sent });
+        const saved = await row();
+        expect(saved).toMatchObject({ amount, creatorPayout });
+        expect(saved!.platformFee).toBe(platformFee);
+    });
+
+    it('keeps an admin’s own figures', async () => {
+        const { admin, creatorId, submissionId, row } = await withAdmin();
+        await admin.mutation(api.submissions.update, { id: submissionId, amount: 3999, creatorPayout: 750, platformFee: 3249 });
+        expect(await row()).toMatchObject({ amount: 3999, creatorPayout: 750, platformFee: 3249 });
+        const id = await admin.mutation(api.submissions.create, { creatorId, ...capture, amount: 3999, creatorPayout: 750 });
+        expect(await row(id)).toMatchObject({ amount: 3999, creatorPayout: 750 });
     });
 });

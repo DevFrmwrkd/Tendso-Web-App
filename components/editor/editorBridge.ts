@@ -12,7 +12,12 @@
  *     Sent when an `<a data-href-field="…">` is clicked. Parent opens a
  *     popover with Text + Link inputs (and a Platform dropdown if
  *     `platformField` is set). Always preventDefault so the link doesn't
- *     navigate inside the iframe.
+ *     navigate inside the iframe. `field` and `text` come from the link's own
+ *     `data-field`, or from the one inside it when the words share the link
+ *     with an arrow or icon.
+ *
+ *   A link with no hook at all, such as a menu word, sends nothing: the frame
+ *   scrolls to the section it names, and never leaves the page.
  *
  *   iframe → parent : { type: "ed:image-click", field }
  *     Sent when an `[data-image-field]` is clicked. Parent opens the
@@ -75,6 +80,35 @@ export const EDITOR_BRIDGE_SCRIPT = `
         return '#' + h(m[1]) + h(m[2]) + h(m[3]);
     }
 
+    // The element that holds a link's words: the link itself, or the hook inside
+    // it where the design keeps an arrow or icon beside the words.
+    function linkWords(link) {
+        return (link.getAttribute('data-field') ? null : link.querySelector('[data-field]')) || link;
+    }
+
+    // A link with no hook, such as a menu word. This frame resolves "#services"
+    // against the editor's own address, so following it would load the editor in
+    // here. Go to the section instead, once the page's own handlers have closed
+    // their menus. Only this window scrolls: scrollIntoView would also move the
+    // editor around the frame.
+    function stayInFrame(e, link) {
+        if (!link) return;
+        e.preventDefault();
+        var href = link.getAttribute('href') || '';
+        if (href.charAt(0) !== '#') return;
+        setTimeout(function () {
+            var section = document.getElementById(href.slice(1));
+            if (!section && href !== '#' && href !== '#top') return;
+            var top = 0;
+            if (section) {
+                top = section.getBoundingClientRect().top + window.pageYOffset
+                    - (parseFloat(window.getComputedStyle(section).scrollMarginTop) || 0)
+                    - (parseFloat(window.getComputedStyle(document.documentElement).scrollPaddingTop) || 0);
+            }
+            window.scrollTo({ top: top });
+        }, 0);
+    }
+
     // ── Click handler — disambiguate link / image / text ─────────────────
     var edColorMode = false;
     document.addEventListener('click', function (e) {
@@ -104,6 +138,8 @@ export const EDITOR_BRIDGE_SCRIPT = `
                         curFg: _cs ? rgbToHex(_cs.color) : '',
                     }, '*');
                 } catch (err) {}
+            } else {
+                stayInFrame(e, target.closest('a[href]'));
             }
             return;
         }
@@ -115,13 +151,14 @@ export const EDITOR_BRIDGE_SCRIPT = `
             e.preventDefault();
             e.stopPropagation();
             focusEl(linkEl);
+            var wordsEl = linkWords(linkEl);
             try {
                 window.parent.postMessage({
                     type: 'ed:link-click',
-                    field: linkEl.getAttribute('data-field') || '',
+                    field: wordsEl.getAttribute('data-field') || '',
                     hrefField: linkEl.getAttribute('data-href-field') || '',
                     platformField: linkEl.getAttribute('data-platform-field') || '',
-                    text: (linkEl.textContent || '').trim(),
+                    text: (wordsEl.textContent || '').trim(),
                     href: linkEl.getAttribute('href') || '',
                     platform: linkEl.getAttribute('data-platform-field')
                         ? (linkEl.textContent || '').trim()
@@ -148,7 +185,10 @@ export const EDITOR_BRIDGE_SCRIPT = `
 
         // 3. Plain text click — focus matching input.
         var textEl = target.closest('[data-field]');
-        if (!textEl) return;
+        if (!textEl) {
+            stayInFrame(e, target.closest('a[href]'));
+            return;
+        }
         e.preventDefault();
         e.stopPropagation();
         focusEl(textEl);
@@ -216,7 +256,9 @@ export const EDITOR_BRIDGE_SCRIPT = `
             // marker wins over the enclosing section: without it, hiding the
             // promises would blank the host copy beside them. Templates with no
             // marker are unaffected and still resolve to their section.
-            var sel = '[data-field^="' + pfx + '."],[data-image-field^="' + pfx + '."],[data-field="' + pfx + '"]';
+            // A whole section that names its block counts as one hook itself, so
+            // it is found even when nothing in it has a hook of that block.
+            var sel = '[data-field^="' + pfx + '."],[data-image-field^="' + pfx + '."],[data-field="' + pfx + '"],section[data-block="' + pfx + '"]';
             var hits = document.querySelectorAll(sel);
             var hosts = [], counts = [], k;
             for (var hi = 0; hi < hits.length; hi++) {
@@ -228,7 +270,8 @@ export const EDITOR_BRIDGE_SCRIPT = `
                 if (at === -1) { hosts.push(host); counts.push(1); } else { counts[at]++; }
             }
             var sec = null, bestN = 0;
-            for (k = 0; k < hosts.length; k++) { if (counts[k] > bestN) { bestN = counts[k]; sec = hosts[k]; } }
+            // Opening hours are stored with the footer but may be drawn elsewhere, so on a tie the real <footer> wins.
+            for (k = 0; k < hosts.length; k++) { if (counts[k] > bestN || (counts[k] === bestN && pfx === 'footer' && hosts[k].tagName === 'FOOTER')) { bestN = counts[k]; sec = hosts[k]; } }
             if (sec) sec.style.display = msg.visible ? '' : 'none';
             return;
         }
@@ -270,7 +313,10 @@ export const EDITOR_BRIDGE_SCRIPT = `
                 : 'a[data-field="' + cssEscape(msg.field) + '"]';
             var anchors = document.querySelectorAll(selector);
             anchors.forEach(function (a) {
-                if (typeof msg.text === 'string') {
+                var words = linkWords(a);
+                if (typeof msg.text === 'string' && words !== a) {
+                    words.textContent = msg.text;
+                } else if (typeof msg.text === 'string') {
                     // For platform links we want the visible label to
                     // mirror the platform name unless an explicit text
                     // override was supplied. We update textContent rather

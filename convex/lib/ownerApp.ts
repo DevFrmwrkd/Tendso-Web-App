@@ -75,20 +75,28 @@ export function publishPolicyFor(s: Pick<Doc<'submissions'>, 'contentSource' | '
 }
 
 /**
- * A Studio first draft no admin has sent yet. Studio's copy and photos are saved
- * before the build that sets `previewHeldAt`, and stay if that build fails or is
- * skipped, so they are held until a site exists. Held means hidden from both the
- * owner and the capturing creator (lib/submissionAccess.ts). A site an admin
- * builds by hand is held only for the owner app, where saving it sets
- * `previewHeldAt` too. A published site is public, so nothing is left to hold.
+ * A creator's paid capture, from the creator app or /submit. Whoever builds its
+ * site, an admin or Studio, it stays hidden until an admin sends the private preview.
+ */
+export function opensWhenSent(s: Pick<Doc<'submissions'>, 'contentSource' | 'publishPolicy' | 'giveawayApplication' | 'pricingMode'>): boolean {
+    return !isOwnerApp(s) && s.contentSource !== 'owner_intake' && publishPolicyFor(s) === 'pay_then_publish';
+}
+
+/**
+ * A website no admin has sent yet. Studio's copy and photos are saved before the
+ * build that sets `previewHeldAt`, and stay if that build fails or is skipped, so
+ * they are held until a site exists. Held means hidden from both the owner and the
+ * capturing creator (lib/submissionAccess.ts). Saving a site an admin built by hand
+ * sets `previewHeldAt` too, for every creator capture and for an owner-app order
+ * whose automatic draft stopped. A published site is public, so nothing is left to hold.
  */
 export function previewHeld(
-    s: Pick<Doc<'submissions'>, 'previewHeldAt' | 'previewReadyAt' | 'studioDraft'>,
+    s: Pick<Doc<'submissions'>, 'previewHeldAt' | 'previewReadyAt' | 'studioDraft' | 'contentSource' | 'publishPolicy' | 'giveawayApplication' | 'pricingMode'>,
     website: Pick<Doc<'generatedWebsites'>, 'status' | 'htmlContent' | 'htmlStorageId'> | null | undefined,
 ): boolean {
     if (website?.status === 'published') return false;
     const built = !!(website?.htmlStorageId || website?.htmlContent?.trim());
-    return !!s.previewHeldAt || (!!s.studioDraft && !s.previewReadyAt && !built);
+    return !!s.previewHeldAt || ((!!s.studioDraft || opensWhenSent(s)) && !s.previewReadyAt && !built);
 }
 
 /** Agent builds may arrive through Studio without the owner-interview progress callback. */
