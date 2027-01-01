@@ -1,5 +1,5 @@
 import type { Doc } from '../_generated/dataModel';
-import { BASE_PRICE, PRICE_CEILING, clampSellPrice, commissionFor, domainAddOnFor } from '../../lib/pricing';
+import { BASE_PRICE, PRICE_CEILING, commissionFor, domainAddOnFor } from '../../lib/pricing';
 
 type StoredPricing = Pick<Doc<'submissions'>,
     'amount' | 'creatorPayout' | 'submissionType' | 'domainCostPHP' | 'domainChargedPHP'>;
@@ -7,7 +7,9 @@ type StoredPricing = Pick<Doc<'submissions'>,
 /** How an order's price splits: half the website price to the creator, without the domain and inside the price band. The rest is the fee. */
 export function splitOrder(order: Omit<StoredPricing, 'creatorPayout'>) {
     const domainCharge = domainAddOnFor(order.submissionType ?? 'standard', order.domainCostPHP, order.domainChargedPHP);
-    const websitePrice = clampSellPrice((order.amount ?? BASE_PRICE) - domainCharge);
+    const asked = (order.amount ?? BASE_PRICE) - domainCharge;
+    // Not rounded first: validatePaymentPricing halves the exact price too, and refuses a commission above that.
+    const websitePrice = Number.isFinite(asked) ? Math.min(Math.max(asked, BASE_PRICE), PRICE_CEILING) : BASE_PRICE;
     const creatorPayout = commissionFor(websitePrice);
     return { creatorPayout, platformFee: websitePrice - creatorPayout };
 }
