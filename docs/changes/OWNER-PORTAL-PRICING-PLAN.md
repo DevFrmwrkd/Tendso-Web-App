@@ -513,7 +513,7 @@ CUSTOM_DOMAIN_ADDON = 500  (flat fallback only)
 | Function | Kind | Use |
 |---|---|---|
 | `submissions.getPricingContext({ creatorId })` | query | Returns `{ approvedCount, priceCeiling, unlocked, threshold, basePrice }`. Drives the slider: show it only when `unlocked` (i.e. `priceCeiling > basePrice`), with range `basePrice … priceCeiling`. |
-| `submissions.setDomainTier({ id, submissionType, requestedDomain?, sellPrice?, domainPricePHP? })` | mutation | Freezes pricing on the submission. `sellPrice` = creator's slider value (clamped server-side to `[BASE_PRICE, priceCeiling]`). `domainPricePHP` = the **real registrar price** from the domain check (frozen to `domainCostPHP`); omit for the standard tier. |
+| `submissions.setDomainTier({ id, submissionType, requestedDomain?, sellPrice?, domainPricePHP? })` | mutation | Freezes pricing on the submission. `sellPrice` = creator's slider value (clamped server-side to `[BASE_PRICE, priceCeiling]`). `domainPricePHP` = the **real registrar price** from the domain check (frozen to `domainCostPHP`); omit for the standard tier. A price above ₱4,999 is refused. |
 | `submissions.submit({ id })` | mutation | Unchanged. |
 
 **Key naming/behavior differences from §2.1–§2.2 (what to change in a stale mobile build):**

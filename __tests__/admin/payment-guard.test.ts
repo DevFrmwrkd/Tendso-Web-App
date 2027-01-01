@@ -2,7 +2,7 @@ import { convexTest } from 'convex-test';
 import type { Doc } from '../../convex/_generated/dataModel';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { api, internal } from '../../convex/_generated/api';
-import { freeSitePayout } from '../../convex/lib/paymentPricing';
+import { freeSitePayout, validatePaymentPricing } from '../../convex/lib/paymentPricing';
 import schema from '../../convex/schema';
 
 const modules = {
@@ -232,6 +232,22 @@ describe('who sets the commission', () => {
         const saved = await row();
         expect(saved).toMatchObject({ amount, creatorPayout });
         expect(saved!.platformFee).toBe(platformFee);
+    });
+
+    it.each<[number, number, Partial<Doc<'submissions'>>]>([
+        [1000.5, 500, {}],
+        [1998.75, 999, {}],
+        [4998.5, 2499, {}],
+        [3720.5, 1500, { submissionType: 'with_custom_domain', domainCostPHP: 720 }],
+    ])('saves a commission the payment check accepts for a price of %s', async (amount, creatorPayout, fields) => {
+        const { creator, creatorId, submissionId, row } = await withAdmin(fields);
+        await creator.mutation(api.submissions.update, { id: submissionId, amount });
+        const edited = (await row())!;
+        expect(edited).toMatchObject({ amount, creatorPayout });
+        expect(validatePaymentPricing(edited)).toMatchObject({ amount, creatorPayout });
+        if (fields.submissionType) return; // a new capture has no domain yet
+        const created = (await row(await creator.mutation(api.submissions.create, { creatorId, ...capture, amount })))!;
+        expect(validatePaymentPricing(created)).toMatchObject({ amount, creatorPayout });
     });
 
     it('keeps an admin’s own figures', async () => {
